@@ -1,0 +1,15 @@
+# Resolved application dependencies, Python 3.11; refresh with a dependency audit.
+certifi==2026.11.20
+charset-normalizer==3.5.3
+dnspython==2.9.2
+idna==3.20
+numpy==1.24.2
+pandas==1.5.3
+pymongo==4.20.2
+python-dateutil==2.9.0.post0
+python-dotenv==1.2.4
+pytz==2026.6
+requests==2.34.2
+TA-Lib==0.4.28
+urllib3==2.8.0
+six==1.17.0

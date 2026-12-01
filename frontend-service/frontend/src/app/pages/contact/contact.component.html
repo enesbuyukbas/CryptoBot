@@ -9,16 +9,18 @@
 <!-- ===== CONTACT CARDS ===== -->
 <section class="contact-section">
   <div class="contacts-grid">
-    <div class="contact-card"
-         *ngFor="let contact of contacts">
-      <div class="card-icon">{{ contact.icon }}</div>
-      <h2 class="card-title">{{ contact.title }}</h2>
-      <p class="card-description">{{ contact.description }}</p>
-      <a class="contact-button"
-              [href]="contact.url" [attr.target]="contact.url.startsWith('https:') ? '_blank' : null" rel="noopener noreferrer"
-              [attr.aria-label]="'İletişim yöntemi: ' + contact.title">
-        {{ contact.buttonText }}
-      </a>
-    </div>
+    @for (contact of contacts; track contact) {
+      <div class="contact-card"
+        >
+        <div class="card-icon">{{ contact.icon }}</div>
+        <h2 class="card-title">{{ contact.title }}</h2>
+        <p class="card-description">{{ contact.description }}</p>
+        <a class="contact-button"
+          [href]="contact.url" [attr.target]="contact.url.startsWith('https:') ? '_blank' : null" rel="noopener noreferrer"
+          [attr.aria-label]="'İletişim yöntemi: ' + contact.title">
+          {{ contact.buttonText }}
+        </a>
+      </div>
+    }
   </div>
 </section>

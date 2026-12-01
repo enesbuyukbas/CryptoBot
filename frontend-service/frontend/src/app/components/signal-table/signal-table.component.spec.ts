@@ -1,5 +1,5 @@
 import { ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testing';
-import { provideHttpClient } from '@angular/common/http';
+import { provideHttpClient, withXhr } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 
 import { SignalTableComponent } from './signal-table.component';
@@ -13,7 +13,7 @@ describe('SignalTableComponent', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [SignalTableComponent],
-      providers: [provideHttpClient(), provideHttpClientTesting()]
+      providers: [provideHttpClient(withXhr()), provideHttpClientTesting()]
     })
     .compileComponents();
 
@@ -85,7 +85,7 @@ describe('SignalTableComponent A08 data lifecycle', () => {
   }
   beforeEach(async () => {
     await TestBed.configureTestingModule({ imports: [SignalTableComponent],
-      providers: [provideHttpClient(), provideHttpClientTesting()] }).compileComponents();
+      providers: [provideHttpClient(withXhr()), provideHttpClientTesting()] }).compileComponents();
     fixture = TestBed.createComponent(SignalTableComponent);
     component = fixture.componentInstance;
     http = TestBed.inject(HttpTestingController);
@@ -212,7 +212,7 @@ describe('SignalTableComponent price precision', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [SignalTableComponent],
-      providers: [provideHttpClient(), provideHttpClientTesting()]
+      providers: [provideHttpClient(withXhr()), provideHttpClientTesting()]
     }).compileComponents();
     fixture = TestBed.createComponent(SignalTableComponent);
     component = fixture.componentInstance;

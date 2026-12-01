@@ -1,5 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { provideHttpClient } from '@angular/common/http';
+import { provideHttpClient, withXhr } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { SignalTableComponent } from './signal-table.component';
 import { Signal } from '../../models/signal.model';
@@ -31,7 +31,7 @@ describe('SignalTable A11 history and identity', () => {
   }
   beforeEach(async () => {
     await TestBed.configureTestingModule({ imports: [SignalTableComponent],
-      providers: [provideHttpClient(), provideHttpClientTesting()] }).compileComponents();
+      providers: [provideHttpClient(withXhr()), provideHttpClientTesting()] }).compileComponents();
     fixture = TestBed.createComponent(SignalTableComponent);
     component = fixture.componentInstance;
     http = TestBed.inject(HttpTestingController);

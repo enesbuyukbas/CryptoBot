@@ -1,53 +1,63 @@
 <div class="container-fluid my-4">
 
-  <div *ngIf="topError" role="alert" class="alert alert-warning">{{ topError }}</div>
-  <div *ngIf="availabilityError" role="alert" class="alert alert-warning">{{ availabilityError }}</div>
-  <div *ngIf="pricesError" role="alert" class="alert alert-warning">{{ pricesError }}</div>
-  <div *ngIf="signalsError && activeTab === 'open'" role="alert" class="alert alert-danger">
-    {{ signalsError }} <button class="btn btn-sm btn-outline-danger" (click)="loadFilteredSignals(true)">Retry</button>
-  </div>
-  <div *ngIf="historyError && activeTab === 'closed'" role="alert" class="alert alert-danger">
-    {{ historyError }} <button class="btn btn-sm btn-outline-danger" (click)="loadHistorySignals(true)">Retry</button>
-  </div>
+  @if (topError) {
+    <div role="alert" class="alert alert-warning">{{ topError }}</div>
+  }
+  @if (availabilityError) {
+    <div role="alert" class="alert alert-warning">{{ availabilityError }}</div>
+  }
+  @if (pricesError) {
+    <div role="alert" class="alert alert-warning">{{ pricesError }}</div>
+  }
+  @if (signalsError && activeTab === 'open') {
+    <div role="alert" class="alert alert-danger">
+      {{ signalsError }} <button class="btn btn-sm btn-outline-danger" (click)="loadFilteredSignals(true)">Retry</button>
+    </div>
+  }
+  @if (historyError && activeTab === 'closed') {
+    <div role="alert" class="alert alert-danger">
+      {{ historyError }} <button class="btn btn-sm btn-outline-danger" (click)="loadHistorySignals(true)">Retry</button>
+    </div>
+  }
   <!-- TOP 3 FEATURED CARDS -->
   <h2 class="mb-3">⭐ Top Signals</h2>
   <div class="row row-cols-1 row-cols-md-3 g-3 mb-5">
-    <div class="col" *ngFor="let s of top3Signals; trackBy: trackBySignalId">
-      <div class="card h-100 shadow-sm border-0 featured-card">
-        <div class="card-body">
-          <div class="d-flex justify-content-between align-items-start">
-            <h5 class="card-title mb-1">{{ s.symbol }}</h5>
-            <span class="badge" [ngClass]="getDirectionClass(s.direction)">
-              {{ getDirectionLabel(s.direction) }}
-            </span>
-          </div>
-
-          <div class="fs-5 fw-semibold mt-1">{{ formatPrice(getEntryPrice(s)) }}</div>
-          <div class="text-muted small" style="display: flex; align-items: center; gap: 6px;">
-            <span>Strength:</span>
-            <span [style.color]="getStrengthColor(s.strength)" style="font-weight: 600;">{{ s.strength }}</span>
-            <span class="ms-2" [ngClass]="getOutcomeClass(s)">{{ getOutcomeLabel(s) }}</span>
-          </div>
-
-          <div class="mt-3 d-flex flex-wrap gap-2 small text-muted">
-            <span>Timeframe: {{ s.timeframe }}</span>
-            <span>ATR: {{ formatPrice(s.atr) }}</span>
-            <span>Target: {{ formatPrice(s.targetPrice) }}</span>
-          </div>
-
-          <div class="mt-2 small text-muted">
-            Opened: {{ formatDateTime(s.openedAt) }} <span class="badge bg-secondary">{{ getRelativeFreshness(s.openedAt) }}</span>
-          </div>
-
-          <div class="mt-2 small">
-            <strong style="color: var(--text-secondary); font-size: 12px;">Reasons:</strong>
-            <div class="d-flex flex-wrap gap-1 mt-1">
-              <span class="reason-badge" [ngClass]="getReasonBadgeClass(reason)" [ngStyle]="getReasonBadgeStyle(reason)" *ngFor="let reason of s.reason">{{ getReasonLabel(reason) }}</span>
+    @for (s of top3Signals; track trackBySignalId($index, s)) {
+      <div class="col">
+        <div class="card h-100 shadow-sm border-0 featured-card">
+          <div class="card-body">
+            <div class="d-flex justify-content-between align-items-start">
+              <h5 class="card-title mb-1">{{ s.symbol }}</h5>
+              <span class="badge" [ngClass]="getDirectionClass(s.direction)">
+                {{ getDirectionLabel(s.direction) }}
+              </span>
+            </div>
+            <div class="fs-5 fw-semibold mt-1">{{ formatPrice(getEntryPrice(s)) }}</div>
+            <div class="text-muted small" style="display: flex; align-items: center; gap: 6px;">
+              <span>Strength:</span>
+              <span [style.color]="getStrengthColor(s.strength)" style="font-weight: 600;">{{ s.strength }}</span>
+              <span class="ms-2" [ngClass]="getOutcomeClass(s)">{{ getOutcomeLabel(s) }}</span>
+            </div>
+            <div class="mt-3 d-flex flex-wrap gap-2 small text-muted">
+              <span>Timeframe: {{ s.timeframe }}</span>
+              <span>ATR: {{ formatPrice(s.atr) }}</span>
+              <span>Target: {{ formatPrice(s.targetPrice) }}</span>
+            </div>
+            <div class="mt-2 small text-muted">
+              Opened: {{ formatDateTime(s.openedAt) }} <span class="badge bg-secondary">{{ getRelativeFreshness(s.openedAt) }}</span>
+            </div>
+            <div class="mt-2 small">
+              <strong style="color: var(--text-secondary); font-size: 12px;">Reasons:</strong>
+              <div class="d-flex flex-wrap gap-1 mt-1">
+                @for (reason of s.reason; track reason) {
+                  <span class="reason-badge" [ngClass]="getReasonBadgeClass(reason)" [ngStyle]="getReasonBadgeStyle(reason)">{{ getReasonLabel(reason) }}</span>
+                }
+              </div>
             </div>
           </div>
         </div>
       </div>
-    </div>
+    }
   </div>
 
   <!-- FILTER SECTION -->
@@ -58,12 +68,16 @@
     <button class="signal-tab-btn" [class.active]="activeTab === 'open'" [attr.aria-pressed]="activeTab === 'open'" (click)="onTabChange('open')">
       <span class="signal-tab-icon">📡</span>
       Active Signals
-      <span class="signal-tab-count" *ngIf="pagedResponse?.totalCount">{{ pagedResponse?.totalCount }}</span>
+      @if (pagedResponse?.totalCount) {
+        <span class="signal-tab-count">{{ pagedResponse?.totalCount }}</span>
+      }
     </button>
     <button class="signal-tab-btn" [class.active]="activeTab === 'closed'" [attr.aria-pressed]="activeTab === 'closed'" (click)="onTabChange('closed')">
       <span class="signal-tab-icon">📋</span>
       History
-      <span class="signal-tab-count signal-tab-count--muted" *ngIf="historyPagedResponse?.totalCount">{{ historyPagedResponse?.totalCount }}</span>
+      @if (historyPagedResponse?.totalCount) {
+        <span class="signal-tab-count signal-tab-count--muted">{{ historyPagedResponse?.totalCount }}</span>
+      }
     </button>
   </div>
 
@@ -74,481 +88,535 @@
         <span class="form-label fw-bold">Timeframe:</span>
         <div class="btn-group" role="group" aria-label="Timeframe">
           <input type="radio" class="btn-check" name="timeframe" id="tf15m"
-                 [checked]="selectedTimeframe === '15m'"
-                 (change)="onTimeframeChange('15m')">
-          <label class="btn btn-outline-primary" for="tf15m">15m</label>
+            [checked]="selectedTimeframe === '15m'"
+            (change)="onTimeframeChange('15m')">
+            <label class="btn btn-outline-primary" for="tf15m">15m</label>
 
-          <input type="radio" class="btn-check" name="timeframe" id="tf1h"
-                 [checked]="selectedTimeframe === '1h'"
-                 (change)="onTimeframeChange('1h')">
-          <label class="btn btn-outline-primary" for="tf1h">1h</label>
+            <input type="radio" class="btn-check" name="timeframe" id="tf1h"
+              [checked]="selectedTimeframe === '1h'"
+              (change)="onTimeframeChange('1h')">
+              <label class="btn btn-outline-primary" for="tf1h">1h</label>
 
-          <input type="radio" class="btn-check" name="timeframe" id="tf4h"
-                 [checked]="selectedTimeframe === '4h'"
-                 (change)="onTimeframeChange('4h')">
-          <label class="btn btn-outline-primary" for="tf4h">4h</label>
+              <input type="radio" class="btn-check" name="timeframe" id="tf4h"
+                [checked]="selectedTimeframe === '4h'"
+                (change)="onTimeframeChange('4h')">
+                <label class="btn btn-outline-primary" for="tf4h">4h</label>
 
-          <input type="radio" class="btn-check" name="timeframe" id="tf1d"
-                 [checked]="selectedTimeframe === '1d'"
-                 (change)="onTimeframeChange('1d')">
-          <label class="btn btn-outline-primary" for="tf1d">1d</label>
-        </div>
-      </div>
-
-      <!-- Other Filters -->
-      <div class="row">
-        <div class="col-12 col-sm-6 col-lg-3 mb-3">
-          <label class="form-label" for="symbol-search">Symbol Search:</label>
-          <input id="symbol-search" maxlength="64" type="text" class="form-control" placeholder="BTC, ETH, CHZ..."
-                 [(ngModel)]="symbolSearch" (change)="onSymbolSearchChange()">
-        </div>
-
-        <div class="col-12 col-sm-6 col-lg-3 mb-3">
-          <label class="form-label" for="signal-direction">Direction:</label>
-          <select id="signal-direction" class="form-select" [(ngModel)]="selectedDirection" (change)="onDirectionChange()">
-            <option value="">All</option>
-            <option value="BUY">BUY (LONG)</option>
-            <option value="SELL">SELL (SHORT)</option>
-          </select>
-        </div>
-
-        <div class="col-12 col-sm-6 col-lg-3 mb-3">
-          <span class="form-label">Minimum Strength:</span>
-          <div class="btn-group w-100" role="group" aria-label="Minimum strength">
-            <ng-container *ngFor="let p of minStrengthPresets; let i = index">
-              <input type="radio" class="btn-check" name="strength" [id]="'str' + i"
-                     [checked]="minStrength === p"
-                     (change)="onStrengthPresetChange(p)">
-              <label class="btn btn-outline-primary btn-sm" [for]="'str' + i">
-                {{ p === 0 ? 'All' : p + '+' }}
-              </label>
-            </ng-container>
-          </div>
-        </div>
-
-        <div class="col-12 col-sm-6 col-lg-3 mb-3">
-          <label class="form-label" for="page-size">Page Size:</label>
-          <select id="page-size" class="form-select" [ngModel]="activeTab === 'closed' ? historyPageSize : pageSize" (ngModelChange)="onPageSizeChange($event)" aria-label="Page size">
-            <option [ngValue]="10">10</option>
-            <option [ngValue]="25">25</option>
-            <option [ngValue]="50">50</option>
-            <option [ngValue]="100">100</option>
-          </select>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <!-- LOADING STATE -->
-  <div *ngIf="isLoading && activeTab === 'open'" class="alert alert-info">
-    <span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>
-    Loading signals...
-  </div>
-
-  <!-- ACTIVE SIGNALS TAB -->
-  <div *ngIf="activeTab === 'open'">
-  <div class="desktop-table">
-  <div class="table-responsive shadow-sm rounded mb-4">
-    <table class="table table-hover table-striped table-bordered align-middle text-center">
-      <thead class="table-dark">
-        <tr>
-          <th scope="col">Coin</th>
-          <th scope="col">Timeframe</th>
-          <th scope="col">Direction</th>
-          <th scope="col">Strength</th>
-          <th scope="col">Entry</th>
-          <th scope="col">Current</th>
-          <th scope="col">Change</th>
-          <th scope="col">Target</th>
-          <th scope="col">Stop Loss</th>
-          <th scope="col">Opened At</th>
-          <th scope="col">Freshness</th>
-          <th scope="col">Outcome</th>
-          <th scope="col">Reasons</th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr *ngFor="let signal of signals; trackBy: trackBySignalId">
-          <td class="fw-semibold">
-            {{ signal.symbol }}
-            <div class="small mt-1" *ngIf="getActiveTimeframes(signal.symbol).length > 0">
-              <span class="badge" style="background: var(--bg-tertiary); color: var(--text-secondary); border-radius: 6px; padding: 2px 8px; font-size: 11px; margin: 2px;" *ngFor="let tf of getActiveTimeframes(signal.symbol)">{{ tf }}</span>
-            </div>
-          </td>
-          <td>{{ signal.timeframe }}</td>
-          <td>
-            <span class="badge" [ngClass]="getDirectionClass(signal.direction)">
-              {{ getDirectionLabel(signal.direction) }}
-            </span>
-          </td>
-          <td>
-            <span [style.color]="getStrengthColor(signal.strength)" style="font-weight: 600;">{{ signal.strength }}</span>
-          </td>
-          <td>{{ formatPrice(getEntryPrice(signal)) }}</td>
-          <td>{{ getCurrentPrice(signal) !== null ? formatPrice(getCurrentPrice(signal)!) : '—' }}</td>
-          <td [ngClass]="getPriceChangeClass(signal)" class="small fw-semibold">
-            {{ getPriceChange(signal) !== null ? ((getPriceChange(signal)! >= 0 ? '+' : '') + getPriceChange(signal)!.toFixed(2) + '%') : '—' }}
-          </td>
-          <td>{{ formatPrice(signal.targetPrice) }}</td>
-          <td>{{ formatPrice(signal.stopLoss) }}</td>
-          <td class="small">{{ formatDateTime(signal.openedAt) }}</td>
-          <td class="small">{{ getRelativeFreshness(signal.openedAt) }}</td>
-          <td><span [ngClass]="getOutcomeClass(signal)">{{ getOutcomeLabel(signal) }}</span></td>
-          <td class="reasons-cell">
-            <button type="button" class="reasons-badge cursor-pointer" style="background: rgba(56, 189, 248, 0.12); color: #38bdf8; border: 1px solid rgba(56, 189, 248, 0.25);"
-                  [attr.data-popover-id]="getReasonPopoverId(signal)"
-                  [attr.aria-expanded]="openPopoverId === getReasonPopoverId(signal)"
-                  [attr.aria-controls]="openPopoverId === getReasonPopoverId(signal) ? getReasonPopoverId(signal) + '-content' : null"
-                  (click)="toggleReasonPopover(getReasonPopoverId(signal), $event)"
-                  >
-              {{ getReasonSummary(signal.reason) }}
-            </button>
-            <!-- Reasons Popover -->
-            <div class="reasons-popover" role="region" [attr.aria-label]="signal.symbol + ' reasons'"
-                 [id]="getReasonPopoverId(signal) + '-content'"
-                 *ngIf="openPopoverId === getReasonPopoverId(signal) && popoverPosition"
-                 [style.top.px]="popoverPosition.top"
-                 [style.left.px]="popoverPosition.left"
-                 (click)="$event.stopPropagation()">
-              <div class="reasons-popover-header">
-                <strong>{{ signal.symbol }} - Reasons</strong>
+                <input type="radio" class="btn-check" name="timeframe" id="tf1d"
+                  [checked]="selectedTimeframe === '1d'"
+                  (change)="onTimeframeChange('1d')">
+                  <label class="btn btn-outline-primary" for="tf1d">1d</label>
+                </div>
               </div>
-              <div class="reasons-popover-body">
-                <span *ngFor="let reason of signal.reason" class="reason-badge" [ngClass]="getReasonBadgeClass(reason)" [ngStyle]="getReasonBadgeStyle(reason)">
-                  {{ getReasonLabel(reason) }}
-                </span>
-              </div>
-            </div>
-          </td>
-        </tr>
-        <tr *ngIf="signals.length === 0 && !isLoading && !signalsError">
-          <td colspan="13" class="text-muted py-4">No signals found</td>
-        </tr>
-      </tbody>
-    </table>
-  </div>
-  </div><!-- /.desktop-table -->
 
-  <!-- MOBILE SIGNAL LIST (visible ≤ 768px) -->
-  <div class="mobile-signal-list">
-    <div *ngIf="signals.length === 0 && !isLoading && !signalsError" class="text-muted text-center py-5">
-      No signals found
-    </div>
-    <div class="signal-mobile-card" *ngFor="let signal of signals; trackBy: trackBySignalId">
-      <!-- Card header: symbol + direction badge -->
-      <div class="signal-card-head">
-        <div class="signal-card-symbol">
-          {{ signal.symbol }}
-          <div class="mt-1" *ngIf="getActiveTimeframes(signal.symbol).length > 0">
-            <span
-              class="badge"
-              style="background: var(--bg-tertiary); color: var(--text-secondary); border-radius: 6px; padding: 2px 8px; font-size: 10px; margin: 2px;"
-              *ngFor="let tf of getActiveTimeframes(signal.symbol)">{{ tf }}</span>
-          </div>
-        </div>
-        <span class="badge" [ngClass]="getDirectionClass(signal.direction)">
-          {{ getDirectionLabel(signal.direction) }}
-        </span>
-      </div>
-      <!-- Card body: 2-column info grid -->
-      <div class="signal-card-body">
-        <div class="signal-card-row">
-          <span class="signal-card-label">Timeframe</span>
-          <span class="signal-card-value">{{ signal.timeframe }}</span>
-        </div>
-        <div class="signal-card-row">
-          <span class="signal-card-label">Strength</span>
-          <span class="signal-card-value" [style.color]="getStrengthColor(signal.strength)" style="font-weight: 600;">{{ signal.strength }}</span>
-        </div>
-        <div class="signal-card-row">
-          <span class="signal-card-label">Entry</span>
-          <span class="signal-card-value">{{ formatPrice(getEntryPrice(signal)) }}</span>
-        </div>
-        <div class="signal-card-row">
-          <span class="signal-card-label">Current</span>
-          <span class="signal-card-value">{{ getCurrentPrice(signal) !== null ? formatPrice(getCurrentPrice(signal)!) : '—' }}</span>
-        </div>
-        <div class="signal-card-row">
-          <span class="signal-card-label">Change</span>
-          <span class="signal-card-value" [ngClass]="getPriceChangeClass(signal)" style="font-weight: 600;">
-            {{ getPriceChange(signal) !== null ? ((getPriceChange(signal)! >= 0 ? '+' : '') + getPriceChange(signal)!.toFixed(2) + '%') : '—' }}
-          </span>
-        </div>
-        <div class="signal-card-row">
-          <span class="signal-card-label">Outcome</span>
-          <span class="signal-card-value" [ngClass]="getOutcomeClass(signal)">{{ getOutcomeLabel(signal) }}</span>
-        </div>
-        <div class="signal-card-row">
-          <span class="signal-card-label">Target</span>
-          <span class="signal-card-value">{{ formatPrice(signal.targetPrice) }}</span>
-        </div>
-        <div class="signal-card-row">
-          <span class="signal-card-label">Stop Loss</span>
-          <span class="signal-card-value">{{ formatPrice(signal.stopLoss) }}</span>
-        </div>
-        <div class="signal-card-row">
-          <span class="signal-card-label">Opened At</span>
-          <span class="signal-card-value" style="font-size: 0.8rem;">{{ formatDateTime(signal.openedAt) }}</span>
-        </div>
-        <div class="signal-card-row">
-          <span class="signal-card-label">Freshness</span>
-          <span class="signal-card-value">{{ getRelativeFreshness(signal.openedAt) }}</span>
-        </div>
-      </div>
-      <!-- Reasons -->
-      <div class="signal-card-reasons">
-        <span class="signal-card-label">Reasons</span>
-        <div class="d-flex flex-wrap gap-1 mt-1">
-          <span
-            *ngFor="let reason of signal.reason"
-            class="reason-badge"
-            [ngClass]="getReasonBadgeClass(reason)"
-            [ngStyle]="getReasonBadgeStyle(reason)">
-            {{ getReasonLabel(reason) }}
-          </span>
-        </div>
-      </div>
-    </div>
-  </div><!-- /.mobile-signal-list -->
+              <!-- Other Filters -->
+              <div class="row">
+                <div class="col-12 col-sm-6 col-lg-3 mb-3">
+                  <label class="form-label" for="symbol-search">Symbol Search:</label>
+                  <input id="symbol-search" maxlength="64" type="text" class="form-control" placeholder="BTC, ETH, CHZ..."
+                    [(ngModel)]="symbolSearch" (change)="onSymbolSearchChange()">
+                  </div>
 
-  <!-- PAGINATION -->
-  <nav aria-label="Page navigation" class="pagination-wrapper">
-    <div class="text-muted small" style="order: -1; width: 100%;">
-      Showing {{ signals.length ? ((currentPage - 1) * pageSize) + 1 : 0 }} to {{ signals.length ? getMin(currentPage * pageSize, pagedResponse?.totalCount || 0) : 0 }}
-      of {{ pagedResponse?.totalCount || 0 }} signals
-    </div>
+                  <div class="col-12 col-sm-6 col-lg-3 mb-3">
+                    <label class="form-label" for="signal-direction">Direction:</label>
+                    <select id="signal-direction" class="form-select" [(ngModel)]="selectedDirection" (change)="onDirectionChange()">
+                      <option value="">All</option>
+                      <option value="BUY">BUY (LONG)</option>
+                      <option value="SELL">SELL (SHORT)</option>
+                    </select>
+                  </div>
 
-    <!-- Desktop pagination (hidden on mobile) -->
-    <ul class="pagination mb-0 d-none d-sm-flex">
-      <li class="page-item" [class.disabled]="currentPage === 1">
-        <button type="button" class="page-link page-link--nav page-link--text" (click)="onPageChange(currentPage - 1)" aria-label="Previous" [disabled]="isLoading || currentPage <= 1">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-            <path d="M15 18l-6-6 6-6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-          </svg>
-          Previous
-        </button>
-      </li>
+                  <div class="col-12 col-sm-6 col-lg-3 mb-3">
+                    <span class="form-label">Minimum Strength:</span>
+                    <div class="btn-group w-100" role="group" aria-label="Minimum strength">
+                      @for (p of minStrengthPresets; track p; let i = $index) {
+                        <input type="radio" class="btn-check" name="strength" [id]="'str' + i"
+                          [checked]="minStrength === p"
+                          (change)="onStrengthPresetChange(p)">
+                          <label class="btn btn-outline-primary btn-sm" [for]="'str' + i">
+                            {{ p === 0 ? 'All' : p + '+' }}
+                          </label>
+                        }
+                      </div>
+                    </div>
 
-      <li class="page-item" [class.active]="p === currentPage" *ngFor="let p of getPageNumbers()">
-        <span class="page-link" *ngIf="p === -1">&hellip;</span>
-        <button type="button" class="page-link" *ngIf="p !== -1" (click)="onPageChange(p)" [attr.aria-current]="p === currentPage ? 'page' : null">
-          {{ p }}
-        </button>
-      </li>
-
-      <li class="page-item" [class.disabled]="currentPage === (pagedResponse?.totalPages || 1)">
-        <button type="button" class="page-link page-link--nav page-link--text" (click)="onPageChange(currentPage + 1)" aria-label="Next" [disabled]="isLoading || currentPage >= (pagedResponse?.totalPages || 0)">
-          Next
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-            <path d="M9 18l6-6-6-6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-          </svg>
-        </button>
-      </li>
-    </ul>
-
-    <!-- Mobile pagination (hidden on sm+) -->
-    <ul class="pagination mb-0 d-flex d-sm-none">
-      <li class="page-item" [class.disabled]="currentPage === 1">
-        <button type="button" class="page-link page-link--nav" (click)="onPageChange(currentPage - 1)" aria-label="Previous" [disabled]="isLoading || currentPage <= 1">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-            <path d="M15 18l-6-6 6-6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-          </svg>
-        </button>
-      </li>
-
-      <li class="page-item" [class.active]="p === currentPage" *ngFor="let p of getMobilePageNumbers()">
-        <span class="page-link" *ngIf="p === -1">&hellip;</span>
-        <button type="button" class="page-link" *ngIf="p !== -1" (click)="onPageChange(p)" [attr.aria-current]="p === currentPage ? 'page' : null">
-          {{ p }}
-        </button>
-      </li>
-
-      <li class="page-item" [class.disabled]="currentPage === (pagedResponse?.totalPages || 1)">
-        <button type="button" class="page-link page-link--nav" (click)="onPageChange(currentPage + 1)" aria-label="Next" [disabled]="isLoading || currentPage >= (pagedResponse?.totalPages || 0)">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-            <path d="M9 18l6-6-6-6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-          </svg>
-        </button>
-      </li>
-    </ul>
-  </nav>
-  </div><!-- /.active tab -->
-
-  <!-- HISTORY TAB (closed signals) -->
-  <div *ngIf="activeTab === 'closed'">
-
-    <div *ngIf="isHistoryLoading" class="alert alert-info">
-      <span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>
-      Loading history...
-    </div>
-
-    <!-- History Desktop Table -->
-    <div class="desktop-table">
-      <div class="table-responsive shadow-sm rounded mb-4">
-        <table class="table table-hover table-striped table-bordered align-middle text-center">
-          <thead class="table-dark">
-            <tr>
-              <th scope="col">Coin</th>
-              <th scope="col">Timeframe</th>
-              <th scope="col">Direction</th>
-              <th scope="col">Strength</th>
-              <th scope="col">Entry</th>
-              <th scope="col">Target</th>
-              <th scope="col">Stop Loss</th>
-              <th scope="col">Outcome</th>
-              <th scope="col">Outcome Price</th>
-              <th scope="col">Opened At</th>
-              <th scope="col">Reasons</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr *ngFor="let signal of historySignals; trackBy: trackBySignalId">
-              <td class="fw-semibold">{{ signal.symbol }}</td>
-              <td>{{ signal.timeframe }}</td>
-              <td>
-                <span class="badge" [ngClass]="getDirectionClass(signal.direction)">
-                  {{ getDirectionLabel(signal.direction) }}
-                </span>
-              </td>
-              <td>
-                <span [style.color]="getStrengthColor(signal.strength)" style="font-weight: 600;">{{ signal.strength }}</span>
-              </td>
-              <td>{{ formatPrice(getEntryPrice(signal)) }}</td>
-              <td>{{ formatPrice(signal.targetPrice) }}</td>
-              <td>{{ formatPrice(signal.stopLoss) }}</td>
-              <td><span [ngClass]="getOutcomeClass(signal)">{{ getOutcomeLabel(signal) }}</span></td>
-              <td>{{ signal.outcomePrice ? formatPrice(signal.outcomePrice) : '—' }}</td>
-              <td class="small">{{ formatDateTime(signal.openedAt) }}</td>
-              <td class="reasons-cell">
-                <button type="button" class="reasons-badge" style="background: rgba(56, 189, 248, 0.12); color: #38bdf8; border: 1px solid rgba(56, 189, 248, 0.25);"
-                      [attr.data-popover-id]="getReasonPopoverId(signal)"
-                  [attr.aria-expanded]="openPopoverId === getReasonPopoverId(signal)"
-                  [attr.aria-controls]="openPopoverId === getReasonPopoverId(signal) ? getReasonPopoverId(signal) + '-content' : null"
-                      (click)="toggleReasonPopover(getReasonPopoverId(signal), $event)">
-                  {{ getReasonSummary(signal.reason) }}
-                </button>
-                <div class="reasons-popover" role="region" [attr.aria-label]="signal.symbol + ' reasons'"
-                 [id]="getReasonPopoverId(signal) + '-content'"
-                     *ngIf="openPopoverId === getReasonPopoverId(signal) && popoverPosition"
-                     [style.top.px]="popoverPosition.top"
-                     [style.left.px]="popoverPosition.left"
-                     (click)="$event.stopPropagation()">
-                  <div class="reasons-popover-header"><strong>{{ signal.symbol }} - Reasons</strong></div>
-                  <div class="reasons-popover-body">
-                    <span *ngFor="let reason of signal.reason" class="reason-badge"
-                          [ngClass]="getReasonBadgeClass(reason)" [ngStyle]="getReasonBadgeStyle(reason)">
-                      {{ getReasonLabel(reason) }}
-                    </span>
+                    <div class="col-12 col-sm-6 col-lg-3 mb-3">
+                      <label class="form-label" for="page-size">Page Size:</label>
+                      <select id="page-size" class="form-select" [ngModel]="activeTab === 'closed' ? historyPageSize : pageSize" (ngModelChange)="onPageSizeChange($event)" aria-label="Page size">
+                        <option [ngValue]="10">10</option>
+                        <option [ngValue]="25">25</option>
+                        <option [ngValue]="50">50</option>
+                        <option [ngValue]="100">100</option>
+                      </select>
+                    </div>
                   </div>
                 </div>
-              </td>
-            </tr>
-            <tr *ngIf="historySignals.length === 0 && !isHistoryLoading && !historyError">
-              <td colspan="11" class="text-muted py-4">No closed signals found</td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-    </div>
+              </div>
 
-    <!-- History Mobile Cards -->
-    <div class="mobile-signal-list">
-      <div *ngIf="historySignals.length === 0 && !isHistoryLoading && !historyError" class="text-muted text-center py-5">
-        No closed signals found
-      </div>
-      <div class="signal-mobile-card" *ngFor="let signal of historySignals; trackBy: trackBySignalId">
-        <div class="signal-card-head">
-          <div class="signal-card-symbol">{{ signal.symbol }}</div>
-          <span class="badge" [ngClass]="getDirectionClass(signal.direction)">{{ getDirectionLabel(signal.direction) }}</span>
-        </div>
-        <div class="signal-card-body">
-          <div class="signal-card-row">
-            <span class="signal-card-label">Timeframe</span>
-            <span class="signal-card-value">{{ signal.timeframe }}</span>
-          </div>
-          <div class="signal-card-row">
-            <span class="signal-card-label">Strength</span>
-            <span class="signal-card-value" [style.color]="getStrengthColor(signal.strength)" style="font-weight:600;">{{ signal.strength }}</span>
-          </div>
-          <div class="signal-card-row">
-            <span class="signal-card-label">Entry</span>
-            <span class="signal-card-value">{{ formatPrice(getEntryPrice(signal)) }}</span>
-          </div>
-          <div class="signal-card-row">
-            <span class="signal-card-label">Target</span>
-            <span class="signal-card-value">{{ formatPrice(signal.targetPrice) }}</span>
-          </div>
-          <div class="signal-card-row">
-            <span class="signal-card-label">Stop Loss</span>
-            <span class="signal-card-value">{{ formatPrice(signal.stopLoss) }}</span>
-          </div>
-          <div class="signal-card-row">
-            <span class="signal-card-label">Outcome</span>
-            <span class="signal-card-value" [ngClass]="getOutcomeClass(signal)">{{ getOutcomeLabel(signal) }}</span>
-          </div>
-          <div class="signal-card-row">
-            <span class="signal-card-label">Outcome Price</span>
-            <span class="signal-card-value">{{ signal.outcomePrice ? formatPrice(signal.outcomePrice) : '—' }}</span>
-          </div>
-          <div class="signal-card-row">
-            <span class="signal-card-label">Opened At</span>
-            <span class="signal-card-value" style="font-size:0.8rem;">{{ formatDateTime(signal.openedAt) }}</span>
-          </div>
-        </div>
-        <div class="signal-card-reasons">
-          <span class="signal-card-label">Reasons</span>
-          <div class="d-flex flex-wrap gap-1 mt-1">
-            <span *ngFor="let reason of signal.reason" class="reason-badge"
-                  [ngClass]="getReasonBadgeClass(reason)" [ngStyle]="getReasonBadgeStyle(reason)">
-              {{ getReasonLabel(reason) }}
-            </span>
-          </div>
-        </div>
-      </div>
-    </div>
+              <!-- LOADING STATE -->
+              @if (isLoading && activeTab === 'open') {
+                <div class="alert alert-info">
+                  <span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>
+                  Loading signals...
+                </div>
+              }
 
-    <!-- History Pagination -->
-    <nav aria-label="History page navigation" class="pagination-wrapper">
-      <div class="text-muted small" style="order: -1; width: 100%;">
-        Showing {{ historySignals.length ? ((historyCurrentPage - 1) * historyPageSize) + 1 : 0 }} to {{ historySignals.length ? getMin(historyCurrentPage * historyPageSize, historyPagedResponse?.totalCount || 0) : 0 }}
-        of {{ historyPagedResponse?.totalCount || 0 }} signals
-      </div>
-      <ul class="pagination mb-0 d-none d-sm-flex">
-        <li class="page-item" [class.disabled]="historyCurrentPage === 1">
-          <button type="button" class="page-link page-link--nav page-link--text" (click)="onHistoryPageChange(historyCurrentPage - 1)" [disabled]="isHistoryLoading || historyCurrentPage <= 1">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M15 18l-6-6 6-6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-            Previous
-          </button>
-        </li>
-        <li class="page-item" [class.active]="p === historyCurrentPage" *ngFor="let p of getHistoryPageNumbers()">
-          <span class="page-link" *ngIf="p === -1">&hellip;</span>
-          <button type="button" class="page-link" *ngIf="p !== -1" (click)="onHistoryPageChange(p)" [attr.aria-current]="p === historyCurrentPage ? 'page' : null">{{ p }}</button>
-        </li>
-        <li class="page-item" [class.disabled]="historyCurrentPage === (historyPagedResponse?.totalPages || 1)">
-          <button type="button" class="page-link page-link--nav page-link--text" (click)="onHistoryPageChange(historyCurrentPage + 1)" [disabled]="isHistoryLoading || historyCurrentPage >= (historyPagedResponse?.totalPages || 0)">
-            Next
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M9 18l6-6-6-6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-          </button>
-        </li>
-      </ul>
-      <ul class="pagination history-mobile-pagination mb-0 d-flex d-sm-none" *ngIf="(historyPagedResponse?.totalPages || 0) > 1">
-        <li class="page-item">
-          <button type="button" class="page-link page-link--nav" aria-label="Previous history page"
-                  [disabled]="isHistoryLoading || historyCurrentPage <= 1" (click)="onHistoryPageChange(historyCurrentPage - 1)">‹</button>
-        </li>
-        <li class="page-item" [class.active]="p === historyCurrentPage" *ngFor="let p of getHistoryMobilePageNumbers()">
-          <span class="page-link" *ngIf="p === -1">&hellip;</span>
-          <button type="button" class="page-link" *ngIf="p !== -1" [disabled]="isHistoryLoading"
-                  [attr.aria-current]="p === historyCurrentPage ? 'page' : null" (click)="onHistoryPageChange(p)">{{ p }}</button>
-        </li>
-        <li class="page-item">
-          <button type="button" class="page-link page-link--nav" aria-label="Next history page"
-                  [disabled]="isHistoryLoading || historyCurrentPage >= (historyPagedResponse?.totalPages || 0)"
-                  (click)="onHistoryPageChange(historyCurrentPage + 1)">›</button>
-        </li>
-      </ul>
-    </nav>
+              <!-- ACTIVE SIGNALS TAB -->
+              @if (activeTab === 'open') {
+                <div>
+                  <div class="desktop-table">
+                    <div class="table-responsive shadow-sm rounded mb-4">
+                      <table class="table table-hover table-striped table-bordered align-middle text-center">
+                        <thead class="table-dark">
+                          <tr>
+                            <th scope="col">Coin</th>
+                            <th scope="col">Timeframe</th>
+                            <th scope="col">Direction</th>
+                            <th scope="col">Strength</th>
+                            <th scope="col">Entry</th>
+                            <th scope="col">Current</th>
+                            <th scope="col">Change</th>
+                            <th scope="col">Target</th>
+                            <th scope="col">Stop Loss</th>
+                            <th scope="col">Opened At</th>
+                            <th scope="col">Freshness</th>
+                            <th scope="col">Outcome</th>
+                            <th scope="col">Reasons</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          @for (signal of signals; track trackBySignalId($index, signal)) {
+                            <tr>
+                              <td class="fw-semibold">
+                                {{ signal.symbol }}
+                                @if (getActiveTimeframes(signal.symbol).length > 0) {
+                                  <div class="small mt-1">
+                                    @for (tf of getActiveTimeframes(signal.symbol); track tf) {
+                                      <span class="badge" style="background: var(--bg-tertiary); color: var(--text-secondary); border-radius: 6px; padding: 2px 8px; font-size: 11px; margin: 2px;">{{ tf }}</span>
+                                    }
+                                  </div>
+                                }
+                              </td>
+                              <td>{{ signal.timeframe }}</td>
+                              <td>
+                                <span class="badge" [ngClass]="getDirectionClass(signal.direction)">
+                                  {{ getDirectionLabel(signal.direction) }}
+                                </span>
+                              </td>
+                              <td>
+                                <span [style.color]="getStrengthColor(signal.strength)" style="font-weight: 600;">{{ signal.strength }}</span>
+                              </td>
+                              <td>{{ formatPrice(getEntryPrice(signal)) }}</td>
+                              <td>{{ getCurrentPrice(signal) !== null ? formatPrice(getCurrentPrice(signal)!) : '—' }}</td>
+                              <td [ngClass]="getPriceChangeClass(signal)" class="small fw-semibold">
+                                {{ getPriceChange(signal) !== null ? ((getPriceChange(signal)! >= 0 ? '+' : '') + getPriceChange(signal)!.toFixed(2) + '%') : '—' }}
+                              </td>
+                              <td>{{ formatPrice(signal.targetPrice) }}</td>
+                              <td>{{ formatPrice(signal.stopLoss) }}</td>
+                              <td class="small">{{ formatDateTime(signal.openedAt) }}</td>
+                              <td class="small">{{ getRelativeFreshness(signal.openedAt) }}</td>
+                              <td><span [ngClass]="getOutcomeClass(signal)">{{ getOutcomeLabel(signal) }}</span></td>
+                              <td class="reasons-cell">
+                                <button type="button" class="reasons-badge cursor-pointer" style="background: rgba(56, 189, 248, 0.12); color: #38bdf8; border: 1px solid rgba(56, 189, 248, 0.25);"
+                                  [attr.data-popover-id]="getReasonPopoverId(signal)"
+                                  [attr.aria-expanded]="openPopoverId === getReasonPopoverId(signal)"
+                                  [attr.aria-controls]="openPopoverId === getReasonPopoverId(signal) ? getReasonPopoverId(signal) + '-content' : null"
+                                  (click)="toggleReasonPopover(getReasonPopoverId(signal), $event)"
+                                  >
+                                  {{ getReasonSummary(signal.reason) }}
+                                </button>
+                                <!-- Reasons Popover -->
+                                @if (openPopoverId === getReasonPopoverId(signal) && popoverPosition) {
+                                  <div class="reasons-popover" role="region" [attr.aria-label]="signal.symbol + ' reasons'"
+                                    [id]="getReasonPopoverId(signal) + '-content'"
+                                    [style.top.px]="popoverPosition.top"
+                                    [style.left.px]="popoverPosition.left"
+                                    (click)="$event.stopPropagation()">
+                                    <div class="reasons-popover-header">
+                                      <strong>{{ signal.symbol }} - Reasons</strong>
+                                    </div>
+                                    <div class="reasons-popover-body">
+                                      @for (reason of signal.reason; track reason) {
+                                        <span class="reason-badge" [ngClass]="getReasonBadgeClass(reason)" [ngStyle]="getReasonBadgeStyle(reason)">
+                                          {{ getReasonLabel(reason) }}
+                                        </span>
+                                      }
+                                    </div>
+                                  </div>
+                                }
+                              </td>
+                            </tr>
+                          }
+                          @if (signals.length === 0 && !isLoading && !signalsError) {
+                            <tr>
+                              <td colspan="13" class="text-muted py-4">No signals found</td>
+                            </tr>
+                          }
+                        </tbody>
+                      </table>
+                    </div>
+                  </div><!-- /.desktop-table -->
+                  <!-- MOBILE SIGNAL LIST (visible ≤ 768px) -->
+                  <div class="mobile-signal-list">
+                    @if (signals.length === 0 && !isLoading && !signalsError) {
+                      <div class="text-muted text-center py-5">
+                        No signals found
+                      </div>
+                    }
+                    @for (signal of signals; track trackBySignalId($index, signal)) {
+                      <div class="signal-mobile-card">
+                        <!-- Card header: symbol + direction badge -->
+                        <div class="signal-card-head">
+                          <div class="signal-card-symbol">
+                            {{ signal.symbol }}
+                            @if (getActiveTimeframes(signal.symbol).length > 0) {
+                              <div class="mt-1">
+                                @for (tf of getActiveTimeframes(signal.symbol); track tf) {
+                                  <span
+                                    class="badge"
+                                    style="background: var(--bg-tertiary); color: var(--text-secondary); border-radius: 6px; padding: 2px 8px; font-size: 10px; margin: 2px;"
+                                  >{{ tf }}</span>
+                                }
+                              </div>
+                            }
+                          </div>
+                          <span class="badge" [ngClass]="getDirectionClass(signal.direction)">
+                            {{ getDirectionLabel(signal.direction) }}
+                          </span>
+                        </div>
+                        <!-- Card body: 2-column info grid -->
+                        <div class="signal-card-body">
+                          <div class="signal-card-row">
+                            <span class="signal-card-label">Timeframe</span>
+                            <span class="signal-card-value">{{ signal.timeframe }}</span>
+                          </div>
+                          <div class="signal-card-row">
+                            <span class="signal-card-label">Strength</span>
+                            <span class="signal-card-value" [style.color]="getStrengthColor(signal.strength)" style="font-weight: 600;">{{ signal.strength }}</span>
+                          </div>
+                          <div class="signal-card-row">
+                            <span class="signal-card-label">Entry</span>
+                            <span class="signal-card-value">{{ formatPrice(getEntryPrice(signal)) }}</span>
+                          </div>
+                          <div class="signal-card-row">
+                            <span class="signal-card-label">Current</span>
+                            <span class="signal-card-value">{{ getCurrentPrice(signal) !== null ? formatPrice(getCurrentPrice(signal)!) : '—' }}</span>
+                          </div>
+                          <div class="signal-card-row">
+                            <span class="signal-card-label">Change</span>
+                            <span class="signal-card-value" [ngClass]="getPriceChangeClass(signal)" style="font-weight: 600;">
+                              {{ getPriceChange(signal) !== null ? ((getPriceChange(signal)! >= 0 ? '+' : '') + getPriceChange(signal)!.toFixed(2) + '%') : '—' }}
+                            </span>
+                          </div>
+                          <div class="signal-card-row">
+                            <span class="signal-card-label">Outcome</span>
+                            <span class="signal-card-value" [ngClass]="getOutcomeClass(signal)">{{ getOutcomeLabel(signal) }}</span>
+                          </div>
+                          <div class="signal-card-row">
+                            <span class="signal-card-label">Target</span>
+                            <span class="signal-card-value">{{ formatPrice(signal.targetPrice) }}</span>
+                          </div>
+                          <div class="signal-card-row">
+                            <span class="signal-card-label">Stop Loss</span>
+                            <span class="signal-card-value">{{ formatPrice(signal.stopLoss) }}</span>
+                          </div>
+                          <div class="signal-card-row">
+                            <span class="signal-card-label">Opened At</span>
+                            <span class="signal-card-value" style="font-size: 0.8rem;">{{ formatDateTime(signal.openedAt) }}</span>
+                          </div>
+                          <div class="signal-card-row">
+                            <span class="signal-card-label">Freshness</span>
+                            <span class="signal-card-value">{{ getRelativeFreshness(signal.openedAt) }}</span>
+                          </div>
+                        </div>
+                        <!-- Reasons -->
+                        <div class="signal-card-reasons">
+                          <span class="signal-card-label">Reasons</span>
+                          <div class="d-flex flex-wrap gap-1 mt-1">
+                            @for (reason of signal.reason; track reason) {
+                              <span
+                                class="reason-badge"
+                                [ngClass]="getReasonBadgeClass(reason)"
+                                [ngStyle]="getReasonBadgeStyle(reason)">
+                                {{ getReasonLabel(reason) }}
+                              </span>
+                            }
+                          </div>
+                        </div>
+                      </div>
+                    }
+                  </div><!-- /.mobile-signal-list -->
+                  <!-- PAGINATION -->
+                  <nav aria-label="Page navigation" class="pagination-wrapper">
+                    <div class="text-muted small" style="order: -1; width: 100%;">
+                      Showing {{ signals.length ? ((currentPage - 1) * pageSize) + 1 : 0 }} to {{ signals.length ? getMin(currentPage * pageSize, pagedResponse?.totalCount || 0) : 0 }}
+                      of {{ pagedResponse?.totalCount || 0 }} signals
+                    </div>
+                    <!-- Desktop pagination (hidden on mobile) -->
+                    <ul class="pagination mb-0 d-none d-sm-flex">
+                      <li class="page-item" [class.disabled]="currentPage === 1">
+                        <button type="button" class="page-link page-link--nav page-link--text" (click)="onPageChange(currentPage - 1)" aria-label="Previous" [disabled]="isLoading || currentPage <= 1">
+                          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                            <path d="M15 18l-6-6 6-6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                          </svg>
+                          Previous
+                        </button>
+                      </li>
+                      @for (p of getPageNumbers(); track p) {
+                        <li class="page-item" [class.active]="p === currentPage">
+                          @if (p === -1) {
+                            <span class="page-link">&hellip;</span>
+                          }
+                          @if (p !== -1) {
+                            <button type="button" class="page-link" (click)="onPageChange(p)" [attr.aria-current]="p === currentPage ? 'page' : null">
+                              {{ p }}
+                            </button>
+                          }
+                        </li>
+                      }
+                      <li class="page-item" [class.disabled]="currentPage === (pagedResponse?.totalPages || 1)">
+                        <button type="button" class="page-link page-link--nav page-link--text" (click)="onPageChange(currentPage + 1)" aria-label="Next" [disabled]="isLoading || currentPage >= (pagedResponse?.totalPages || 0)">
+                          Next
+                          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                            <path d="M9 18l6-6-6-6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                          </svg>
+                        </button>
+                      </li>
+                    </ul>
+                    <!-- Mobile pagination (hidden on sm+) -->
+                    <ul class="pagination mb-0 d-flex d-sm-none">
+                      <li class="page-item" [class.disabled]="currentPage === 1">
+                        <button type="button" class="page-link page-link--nav" (click)="onPageChange(currentPage - 1)" aria-label="Previous" [disabled]="isLoading || currentPage <= 1">
+                          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                            <path d="M15 18l-6-6 6-6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                          </svg>
+                        </button>
+                      </li>
+                      @for (p of getMobilePageNumbers(); track p) {
+                        <li class="page-item" [class.active]="p === currentPage">
+                          @if (p === -1) {
+                            <span class="page-link">&hellip;</span>
+                          }
+                          @if (p !== -1) {
+                            <button type="button" class="page-link" (click)="onPageChange(p)" [attr.aria-current]="p === currentPage ? 'page' : null">
+                              {{ p }}
+                            </button>
+                          }
+                        </li>
+                      }
+                      <li class="page-item" [class.disabled]="currentPage === (pagedResponse?.totalPages || 1)">
+                        <button type="button" class="page-link page-link--nav" (click)="onPageChange(currentPage + 1)" aria-label="Next" [disabled]="isLoading || currentPage >= (pagedResponse?.totalPages || 0)">
+                          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                            <path d="M9 18l6-6-6-6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                          </svg>
+                        </button>
+                      </li>
+                    </ul>
+                  </nav>
+                </div>
+                }<!-- /.active tab -->
 
-  </div><!-- /.history tab -->
+                <!-- HISTORY TAB (closed signals) -->
+                @if (activeTab === 'closed') {
+                  <div>
+                    @if (isHistoryLoading) {
+                      <div class="alert alert-info">
+                        <span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>
+                        Loading history...
+                      </div>
+                    }
+                    <!-- History Desktop Table -->
+                    <div class="desktop-table">
+                      <div class="table-responsive shadow-sm rounded mb-4">
+                        <table class="table table-hover table-striped table-bordered align-middle text-center">
+                          <thead class="table-dark">
+                            <tr>
+                              <th scope="col">Coin</th>
+                              <th scope="col">Timeframe</th>
+                              <th scope="col">Direction</th>
+                              <th scope="col">Strength</th>
+                              <th scope="col">Entry</th>
+                              <th scope="col">Target</th>
+                              <th scope="col">Stop Loss</th>
+                              <th scope="col">Outcome</th>
+                              <th scope="col">Outcome Price</th>
+                              <th scope="col">Opened At</th>
+                              <th scope="col">Reasons</th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            @for (signal of historySignals; track trackBySignalId($index, signal)) {
+                              <tr>
+                                <td class="fw-semibold">{{ signal.symbol }}</td>
+                                <td>{{ signal.timeframe }}</td>
+                                <td>
+                                  <span class="badge" [ngClass]="getDirectionClass(signal.direction)">
+                                    {{ getDirectionLabel(signal.direction) }}
+                                  </span>
+                                </td>
+                                <td>
+                                  <span [style.color]="getStrengthColor(signal.strength)" style="font-weight: 600;">{{ signal.strength }}</span>
+                                </td>
+                                <td>{{ formatPrice(getEntryPrice(signal)) }}</td>
+                                <td>{{ formatPrice(signal.targetPrice) }}</td>
+                                <td>{{ formatPrice(signal.stopLoss) }}</td>
+                                <td><span [ngClass]="getOutcomeClass(signal)">{{ getOutcomeLabel(signal) }}</span></td>
+                                <td>{{ signal.outcomePrice ? formatPrice(signal.outcomePrice) : '—' }}</td>
+                                <td class="small">{{ formatDateTime(signal.openedAt) }}</td>
+                                <td class="reasons-cell">
+                                  <button type="button" class="reasons-badge" style="background: rgba(56, 189, 248, 0.12); color: #38bdf8; border: 1px solid rgba(56, 189, 248, 0.25);"
+                                    [attr.data-popover-id]="getReasonPopoverId(signal)"
+                                    [attr.aria-expanded]="openPopoverId === getReasonPopoverId(signal)"
+                                    [attr.aria-controls]="openPopoverId === getReasonPopoverId(signal) ? getReasonPopoverId(signal) + '-content' : null"
+                                    (click)="toggleReasonPopover(getReasonPopoverId(signal), $event)">
+                                    {{ getReasonSummary(signal.reason) }}
+                                  </button>
+                                  @if (openPopoverId === getReasonPopoverId(signal) && popoverPosition) {
+                                    <div class="reasons-popover" role="region" [attr.aria-label]="signal.symbol + ' reasons'"
+                                      [id]="getReasonPopoverId(signal) + '-content'"
+                                      [style.top.px]="popoverPosition.top"
+                                      [style.left.px]="popoverPosition.left"
+                                      (click)="$event.stopPropagation()">
+                                      <div class="reasons-popover-header"><strong>{{ signal.symbol }} - Reasons</strong></div>
+                                      <div class="reasons-popover-body">
+                                        @for (reason of signal.reason; track reason) {
+                                          <span class="reason-badge"
+                                            [ngClass]="getReasonBadgeClass(reason)" [ngStyle]="getReasonBadgeStyle(reason)">
+                                            {{ getReasonLabel(reason) }}
+                                          </span>
+                                        }
+                                      </div>
+                                    </div>
+                                  }
+                                </td>
+                              </tr>
+                            }
+                            @if (historySignals.length === 0 && !isHistoryLoading && !historyError) {
+                              <tr>
+                                <td colspan="11" class="text-muted py-4">No closed signals found</td>
+                              </tr>
+                            }
+                          </tbody>
+                        </table>
+                      </div>
+                    </div>
+                    <!-- History Mobile Cards -->
+                    <div class="mobile-signal-list">
+                      @if (historySignals.length === 0 && !isHistoryLoading && !historyError) {
+                        <div class="text-muted text-center py-5">
+                          No closed signals found
+                        </div>
+                      }
+                      @for (signal of historySignals; track trackBySignalId($index, signal)) {
+                        <div class="signal-mobile-card">
+                          <div class="signal-card-head">
+                            <div class="signal-card-symbol">{{ signal.symbol }}</div>
+                            <span class="badge" [ngClass]="getDirectionClass(signal.direction)">{{ getDirectionLabel(signal.direction) }}</span>
+                          </div>
+                          <div class="signal-card-body">
+                            <div class="signal-card-row">
+                              <span class="signal-card-label">Timeframe</span>
+                              <span class="signal-card-value">{{ signal.timeframe }}</span>
+                            </div>
+                            <div class="signal-card-row">
+                              <span class="signal-card-label">Strength</span>
+                              <span class="signal-card-value" [style.color]="getStrengthColor(signal.strength)" style="font-weight:600;">{{ signal.strength }}</span>
+                            </div>
+                            <div class="signal-card-row">
+                              <span class="signal-card-label">Entry</span>
+                              <span class="signal-card-value">{{ formatPrice(getEntryPrice(signal)) }}</span>
+                            </div>
+                            <div class="signal-card-row">
+                              <span class="signal-card-label">Target</span>
+                              <span class="signal-card-value">{{ formatPrice(signal.targetPrice) }}</span>
+                            </div>
+                            <div class="signal-card-row">
+                              <span class="signal-card-label">Stop Loss</span>
+                              <span class="signal-card-value">{{ formatPrice(signal.stopLoss) }}</span>
+                            </div>
+                            <div class="signal-card-row">
+                              <span class="signal-card-label">Outcome</span>
+                              <span class="signal-card-value" [ngClass]="getOutcomeClass(signal)">{{ getOutcomeLabel(signal) }}</span>
+                            </div>
+                            <div class="signal-card-row">
+                              <span class="signal-card-label">Outcome Price</span>
+                              <span class="signal-card-value">{{ signal.outcomePrice ? formatPrice(signal.outcomePrice) : '—' }}</span>
+                            </div>
+                            <div class="signal-card-row">
+                              <span class="signal-card-label">Opened At</span>
+                              <span class="signal-card-value" style="font-size:0.8rem;">{{ formatDateTime(signal.openedAt) }}</span>
+                            </div>
+                          </div>
+                          <div class="signal-card-reasons">
+                            <span class="signal-card-label">Reasons</span>
+                            <div class="d-flex flex-wrap gap-1 mt-1">
+                              @for (reason of signal.reason; track reason) {
+                                <span class="reason-badge"
+                                  [ngClass]="getReasonBadgeClass(reason)" [ngStyle]="getReasonBadgeStyle(reason)">
+                                  {{ getReasonLabel(reason) }}
+                                </span>
+                              }
+                            </div>
+                          </div>
+                        </div>
+                      }
+                    </div>
+                    <!-- History Pagination -->
+                    <nav aria-label="History page navigation" class="pagination-wrapper">
+                      <div class="text-muted small" style="order: -1; width: 100%;">
+                        Showing {{ historySignals.length ? ((historyCurrentPage - 1) * historyPageSize) + 1 : 0 }} to {{ historySignals.length ? getMin(historyCurrentPage * historyPageSize, historyPagedResponse?.totalCount || 0) : 0 }}
+                        of {{ historyPagedResponse?.totalCount || 0 }} signals
+                      </div>
+                      <ul class="pagination mb-0 d-none d-sm-flex">
+                        <li class="page-item" [class.disabled]="historyCurrentPage === 1">
+                          <button type="button" class="page-link page-link--nav page-link--text" (click)="onHistoryPageChange(historyCurrentPage - 1)" [disabled]="isHistoryLoading || historyCurrentPage <= 1">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M15 18l-6-6 6-6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                            Previous
+                          </button>
+                        </li>
+                        @for (p of getHistoryPageNumbers(); track p) {
+                          <li class="page-item" [class.active]="p === historyCurrentPage">
+                            @if (p === -1) {
+                              <span class="page-link">&hellip;</span>
+                            }
+                            @if (p !== -1) {
+                              <button type="button" class="page-link" (click)="onHistoryPageChange(p)" [attr.aria-current]="p === historyCurrentPage ? 'page' : null">{{ p }}</button>
+                            }
+                          </li>
+                        }
+                        <li class="page-item" [class.disabled]="historyCurrentPage === (historyPagedResponse?.totalPages || 1)">
+                          <button type="button" class="page-link page-link--nav page-link--text" (click)="onHistoryPageChange(historyCurrentPage + 1)" [disabled]="isHistoryLoading || historyCurrentPage >= (historyPagedResponse?.totalPages || 0)">
+                            Next
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M9 18l6-6-6-6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                          </button>
+                        </li>
+                      </ul>
+                      @if ((historyPagedResponse?.totalPages || 0) > 1) {
+                        <ul class="pagination history-mobile-pagination mb-0 d-flex d-sm-none">
+                          <li class="page-item">
+                            <button type="button" class="page-link page-link--nav" aria-label="Previous history page"
+                            [disabled]="isHistoryLoading || historyCurrentPage <= 1" (click)="onHistoryPageChange(historyCurrentPage - 1)">‹</button>
+                          </li>
+                          @for (p of getHistoryMobilePageNumbers(); track p) {
+                            <li class="page-item" [class.active]="p === historyCurrentPage">
+                              @if (p === -1) {
+                                <span class="page-link">&hellip;</span>
+                              }
+                              @if (p !== -1) {
+                                <button type="button" class="page-link" [disabled]="isHistoryLoading"
+                                [attr.aria-current]="p === historyCurrentPage ? 'page' : null" (click)="onHistoryPageChange(p)">{{ p }}</button>
+                              }
+                            </li>
+                          }
+                          <li class="page-item">
+                            <button type="button" class="page-link page-link--nav" aria-label="Next history page"
+                              [disabled]="isHistoryLoading || historyCurrentPage >= (historyPagedResponse?.totalPages || 0)"
+                            (click)="onHistoryPageChange(historyCurrentPage + 1)">›</button>
+                          </li>
+                        </ul>
+                      }
+                    </nav>
+                  </div>
+                  }<!-- /.history tab -->
 
-</div>
+                </div>

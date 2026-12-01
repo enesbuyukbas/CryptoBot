@@ -1,4 +1,4 @@
-import { Component, signal, OnDestroy, WritableSignal } from '@angular/core';
+import { Component, signal, OnDestroy, WritableSignal, ChangeDetectionStrategy } from '@angular/core';
 import { Observable, Subscription, timeout } from 'rxjs';
 import { CommonModule } from '@angular/common';
 import { MetricsService } from '../../services/metrics.service';
@@ -9,6 +9,7 @@ import { MetricCard } from '../../models/metric-card.model';
   standalone: true,
   imports: [CommonModule],
   templateUrl: './hero.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./hero.component.css']
 })
 export class HeroComponent implements OnDestroy {

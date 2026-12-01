@@ -1,0 +1,7 @@
+# Build context allowlist. Local environments and credentials never enter Docker.
+**
+!*.py
+!requirements.txt
+!requirements.lock.txt
+!requirements-build.txt
+!Dockerfile

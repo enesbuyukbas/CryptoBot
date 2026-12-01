@@ -1,11 +1,12 @@
-import { Component } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { Component, ChangeDetectionStrategy } from '@angular/core';
+
 
 @Component({
   selector: 'app-guide',
   standalone: true,
-  imports: [CommonModule],
+  imports: [],
   templateUrl: './guide.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./guide.component.css']
 })
 export class GuideComponent {

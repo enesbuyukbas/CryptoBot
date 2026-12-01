@@ -1,4 +1,4 @@
-import { Component, HostListener, inject, OnDestroy, OnInit } from '@angular/core';
+import { Component, HostListener, inject, OnDestroy, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { Observable, Subscription, timeout } from 'rxjs';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -12,6 +12,7 @@ import { SignalFilter, SignalPagedResponse } from '../../models/signal-filter.mo
   standalone: true,
   imports: [CommonModule, FormsModule],
   templateUrl: './signal-table.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./signal-table.component.css']
 })
 export class SignalTableComponent implements OnInit, OnDestroy {

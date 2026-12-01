@@ -1,5 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { provideHttpClient } from '@angular/common/http';
+import { provideHttpClient, withXhr } from '@angular/common/http';
 import { provideHttpClientTesting, HttpTestingController } from '@angular/common/http/testing';
 import { Router, provideRouter } from '@angular/router';
 import { Title } from '@angular/platform-browser';
@@ -15,7 +15,7 @@ describe('A12 API configuration', () => {
   for (const base of ['', 'https://offline.invalid/backend']) {
     it('uses one base for signal and metric requests: ' + (base || 'same origin'), () => {
       TestBed.configureTestingModule({providers: [
-        provideHttpClient(), provideHttpClientTesting(), {provide: API_BASE_URL, useValue: base}
+        provideHttpClient(withXhr()), provideHttpClientTesting(), {provide: API_BASE_URL, useValue: base}
       ]});
       const http = TestBed.inject(HttpTestingController);
       TestBed.inject(SignalService).getSignals().subscribe();
@@ -37,7 +37,7 @@ describe('A12 routes and navigation', () => {
   let http: HttpTestingController;
   beforeEach(async () => {
     await TestBed.configureTestingModule({imports: [AppComponent],
-      providers: [provideRouter(routes), provideHttpClient(), provideHttpClientTesting()]}).compileComponents();
+      providers: [provideRouter(routes), provideHttpClient(withXhr()), provideHttpClientTesting()]}).compileComponents();
     http = TestBed.inject(HttpTestingController); router = TestBed.inject(Router);
     fixture = TestBed.createComponent(AppComponent); fixture.detectChanges();
   });

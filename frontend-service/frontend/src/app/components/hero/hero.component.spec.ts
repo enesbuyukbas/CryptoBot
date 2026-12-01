@@ -1,5 +1,5 @@
 import { ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testing';
-import { provideHttpClient } from '@angular/common/http';
+import { provideHttpClient, withXhr } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { HeroComponent } from './hero.component';
 import { MetricCard } from '../../models/metric-card.model';
@@ -33,7 +33,7 @@ describe('Hero A09 metrics', () => {
     hidden = false;
     spyOnProperty(document, 'hidden', 'get').and.callFake(() => hidden);
     await TestBed.configureTestingModule({ imports: [HeroComponent],
-      providers: [provideHttpClient(), provideHttpClientTesting()] }).compileComponents();
+      providers: [provideHttpClient(withXhr()), provideHttpClientTesting()] }).compileComponents();
     http = TestBed.inject(HttpTestingController);
     fixture = TestBed.createComponent(HeroComponent);
     component = fixture.componentInstance;
