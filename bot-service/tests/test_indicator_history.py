@@ -166,7 +166,7 @@ class JobHistoryGateTests(unittest.TestCase):
             import jobs
         with patch.object(jobs, 'fetch_klines', return_value=frame(np.full(1999, 100.))) as fetch, patch.object(
                 jobs, 'add_indicators') as calculate, patch.object(jobs, 'save_signal_if_new') as save:
-            self.assertEqual(jobs.process_single_symbol('TESTUSDT', '1d'), 'no_signal')
+            self.assertEqual(jobs.process_single_symbol('TESTUSDT', '1d').status, 'insufficient_history')
             fetch.assert_called_once_with('TESTUSDT', '1d', limit=2000)
             calculate.assert_not_called()
             save.assert_not_called()

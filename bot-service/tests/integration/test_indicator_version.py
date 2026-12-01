@@ -23,10 +23,14 @@ class IndicatorVersionPersistenceTests(unittest.TestCase):
     @classmethod
     def tearDownClass(cls):
         cls.db.drop_collection('signals')
+        cls.db.drop_collection('legacy_scan_receipts')
+        cls.db.drop_collection('legacy_scan_scopes')
         cls.client.close()
 
     def setUp(self):
         self.db.drop_collection('signals')
+        self.db.drop_collection('legacy_scan_receipts')
+        self.db.drop_collection('legacy_scan_scopes')
         self.guard = patch.object(repository, 'get_db', return_value=self.db)
         self.guard.start()
         self.addCleanup(self.guard.stop)

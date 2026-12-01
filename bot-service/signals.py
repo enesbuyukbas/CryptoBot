@@ -102,7 +102,7 @@ def calculate_atr_based_levels(entry_price: float, atr_value: float, direction: 
     }
 
 
-def generate_signal(df: pd.DataFrame, symbol: str, timeframe: str) -> Optional[Dict]:
+def generate_signal(df: pd.DataFrame, symbol: str, timeframe: str, *, strict: bool = False) -> Optional[Dict]:
     """
     Teknik indikatörlere göre BUY/SELL sinyali üretir.
     
@@ -130,6 +130,8 @@ def generate_signal(df: pd.DataFrame, symbol: str, timeframe: str) -> Optional[D
         Sinyal dictionary veya None
     """
     if df is None or len(df) < 2:
+        if strict:
+            raise ValueError('Insufficient calculated rows')
         logger.debug(f"⚠️ {symbol} - {timeframe}: Yetersiz veri")
         return None
     
@@ -141,8 +143,12 @@ def generate_signal(df: pd.DataFrame, symbol: str, timeframe: str) -> Optional[D
         required_fields = ['close', 'adx', 'plus_di', 'minus_di', 'roc', 'ema20', 'ema50', 'ema200', 'rsi', 'volume', 'atr', 'close_time']
         for field in required_fields:
             if pd.isna(last_row.get(field)):
+                if strict:
+                    raise ValueError(f'Missing calculated field: {field}')
                 logger.debug(f"⚠️ {symbol} - {timeframe}: {field} eksik")
                 return None
+            if strict and field != 'close_time' and not isfinite(last_row[field]):
+                raise ValueError(f'Nonfinite calculated field: {field}')
         
         # ================== TEMEL FİLTRELER ==================
         
@@ -321,6 +327,8 @@ def generate_signal(df: pd.DataFrame, symbol: str, timeframe: str) -> Optional[D
         try:
             atr_levels = calculate_atr_based_levels(last_row['close'], last_row['atr'], direction, timeframe)
         except ValueError as exc:
+            if strict:
+                raise
             logger.warning(f"{symbol} - {timeframe}: Invalid price levels; signal skipped: {exc}")
             return None
         entry_price = float(last_row['close'])
@@ -362,6 +370,8 @@ def generate_signal(df: pd.DataFrame, symbol: str, timeframe: str) -> Optional[D
         return signal
         
     except Exception as e:
+        if strict:
+            raise
         logger.error(f"❌ {symbol} - {timeframe} sinyal oluşturma hatası: {e}")
         import traceback
         traceback.print_exc()

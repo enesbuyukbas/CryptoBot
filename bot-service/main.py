@@ -16,8 +16,8 @@ import argparse
 from datetime import datetime
 
 from config import TIMEFRAMES
-from repository import init_indexes, get_top_signals_by_strength
-from jobs import run_job_for_timeframe, run_job_for_all_timeframes, check_signal_outcomes
+from repository import get_top_signals_by_strength
+from runner import execute_run, DEFAULT_RUN_SECONDS
 
 logger = logging.getLogger(__name__)
 
@@ -92,97 +92,25 @@ def show_top_signals(limit: int = 10):
 
 
 def main():
-    """
-    Ana program giriş noktası.
-    """
-    # Başlangıç zamanı
-    start_time = datetime.now()
-    
-    logger.info(f"▶ Bot başlıyor | {start_time.strftime('%Y-%m-%d %H:%M:%S')}")
-    
-    # Argümanları parse et
     try:
         args = parse_arguments()
-    except SystemExit:
-        return 1
-    
-    # MongoDB index'lerini oluştur
-    try:
-        logger.info("🔧 MongoDB index'leri kontrol ediliyor...")
-        init_indexes()
-        logger.info("✅ MongoDB hazır\n")
-    except Exception as e:
-        logger.error(f"❌ MongoDB başlatma hatası: {e}")
-        return 1
-    
-    # İşlemi başlat
-    try:
-        if args.timeframe == 'all':
-            # Tüm timeframe'ler için çalıştır
-            stats = run_job_for_all_timeframes(TIMEFRAMES)
-        else:
-            # Tek timeframe için çalıştır
-            stats = run_job_for_timeframe(args.timeframe)
-        
-        # En güçlü sinyalleri göster
-        if args.show_top > 0:
-            show_top_signals(limit=args.show_top)
-        
+        report = execute_run(args.timeframe, show_top=(
+            lambda: show_top_signals(limit=args.show_top)) if args.show_top > 0 else None)
+        return 0 if report['status'] == 'ok' else 1
     except KeyboardInterrupt:
-        logger.warning("\n⚠️ Program kullanıcı tarafından durduruldu (Ctrl+C)")
         return 130
-    
-    except Exception as e:
-        logger.error(f"\n❌ Beklenmeyen hata: {e}")
-        import traceback
-        traceback.print_exc()
-        return 1
-    
-    # Bitiş zamanı ve özet
-    end_time = datetime.now()
-    duration = (end_time - start_time).total_seconds()
-    
-    logger.info(f"✔ Tamamlandı | süre={duration:.1f}s")
-    
-    return 0
+    except SystemExit as exc:
+        return exc.code
 
 
 def handler(event: dict, context) -> dict:
-    """
-    AWS Lambda entry point.
-    EventBridge payload: {"timeframe": "1h"}
-    """
-    start_time = datetime.now()
-    timeframe = event.get("timeframe", "").strip()
-
-    valid = {"15m", "1h", "4h", "1d", "all"}
-    if timeframe not in valid:
-        logger.error(f"Geçersiz timeframe: '{timeframe}'. Beklenen: {valid}")
-        return {"status": "error", "message": f"Invalid timeframe: {timeframe}"}
-
-    logger.info(f"▶ Lambda başlıyor | timeframe={timeframe}")
-
-    try:
-        init_indexes()
-    except Exception as e:
-        logger.error(f"MongoDB başlatma hatası: {e}")
-        return {"status": "error", "message": str(e)}
-
-    try:
-        if timeframe == "all":
-            from config import TIMEFRAMES
-            stats = run_job_for_all_timeframes(TIMEFRAMES)
-        else:
-            check_signal_outcomes()          # açık sinyallerin TP/SL durumunu güncelle
-            stats = run_job_for_timeframe(timeframe)
-    except Exception as e:
-        logger.error(f"İşlem hatası: {e}")
-        return {"status": "error", "message": str(e)}
-
-    duration = (datetime.now() - start_time).total_seconds()
-    logger.info(f"✔ Tamamlandı | süre={duration:.1f}s")
-    return {"status": "ok", "timeframe": timeframe, "duration_seconds": round(duration, 1)}
+    timeframe = event.get('timeframe') if isinstance(event, dict) else None
+    timeframe = timeframe.strip() if isinstance(timeframe, str) else timeframe
+    seconds = DEFAULT_RUN_SECONDS
+    if context is not None:
+        seconds = min(seconds, max(0, context.get_remaining_time_in_millis() / 1000 - 2))
+    return execute_run(timeframe, seconds=seconds)
 
 
-if __name__ == "__main__":
+if __name__ == '__main__':
     sys.exit(main())
