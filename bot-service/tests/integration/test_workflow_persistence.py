@@ -18,6 +18,7 @@ from mongo_test_support import connect_test_database
 from work_budget import WorkBudget
 
 
+@patch.dict(os.environ, {'SIGNAL_PIPELINE_MODE': 'legacy'})
 class WorkflowPersistenceTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):

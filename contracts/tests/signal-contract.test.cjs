@@ -151,7 +151,7 @@ function assertTransition(previous, next) {
 }
 
 test('approved scope and durations are fixed without activating runtime policy', () => {
-  assert.equal(policy.activation, 'design_only');
+  assert.equal(policy.activation, 'explicit_opt_in');
   assert.equal(policy.activeLimit, 1);
   assert.deepEqual(policy.activeScope, ['venue', 'market', 'symbol', 'timeframe', 'strategy.id']);
   assert.deepEqual(policy.validitySeconds, { '15m': 14400, '1h': 86400, '4h': 345600, '1d': 1209600 });

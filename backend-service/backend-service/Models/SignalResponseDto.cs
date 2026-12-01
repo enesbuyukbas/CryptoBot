@@ -4,6 +4,13 @@ namespace backend_service.Models
 {
     public class SignalResponseDto
     {
+        public string RecordClass { get; set; } = "legacy_unverified";
+        public string SignalId { get; set; } = default!;
+        public DateTime? FirstOpenedAt { get; set; }
+        public System.Text.Json.JsonElement? Contract { get; set; }
+        public DateTime? EndedAt { get; set; }
+        public bool IsActionable { get; set; }
+
         [JsonPropertyName("id")]
         public string Id { get; set; } = default!;
 

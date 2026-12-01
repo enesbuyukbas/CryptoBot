@@ -70,8 +70,9 @@ def main():
         env = os.environ.copy()
         env.pop("MONGODB_URI", None)
         env["CRYPTOBOT_TEST_MONGODB_URI"] = uri
-        result = subprocess.run([sys.executable, "-m", "unittest", "discover", "-s",
-            "bot-service/tests/integration", "-v"], cwd=ROOT, env=env, timeout=240)
+        command = ([sys.executable, "bot-service/tests/e2e/run.py"] if "--a14" in sys.argv else
+                   [sys.executable, "-m", "unittest", "discover", "-s", "bot-service/tests/integration", "-v"])
+        result = subprocess.run(command, cwd=ROOT, env=env, timeout=240)
         return result.returncode
     finally:
         if client is not None:

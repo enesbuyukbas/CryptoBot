@@ -22,7 +22,7 @@ class SymbolResult:
     candle_closed_at: str | None = None
 
 
-def process_single_symbol(symbol, timeframe):
+def process_single_symbol(symbol, timeframe, *, writer=None):
     try:
         checkpoint()
         df = fetch_klines(symbol, timeframe, limit=CANDLE_LIMIT)
@@ -40,6 +40,8 @@ def process_single_symbol(symbol, timeframe):
         checkpoint()
         if signal is None:
             return SymbolResult('no_signal', candle)
+        if writer is not None:
+            return SymbolResult(writer(signal, df), candle)
         if not save_signal_if_new(signal):
             return SymbolResult('persistence_error', candle)
         return SymbolResult('signal', candle)
@@ -50,7 +52,7 @@ def process_single_symbol(symbol, timeframe):
         return SymbolResult('calculation_error')
 
 
-def run_job_for_timeframe(timeframe, *, budget=None):
+def run_job_for_timeframe(timeframe, *, budget=None, writer=None):
     budget = budget or WorkBudget(240)
     with budget.activate():
         symbols = get_spot_symbols()
@@ -67,7 +69,7 @@ def run_job_for_timeframe(timeframe, *, budget=None):
     def work(symbol):
         try:
             with budget.activate():
-                return process_single_symbol(symbol, timeframe)
+                return process_single_symbol(symbol, timeframe, writer=writer) if writer else process_single_symbol(symbol, timeframe)
         except DeadlineExceeded:
             return SymbolResult('deadline')
 
@@ -122,7 +124,7 @@ def run_job_for_timeframe(timeframe, *, budget=None):
                 oldest_candle_closed_at=min(candles) if candles else None)
 
 
-def run_job_for_all_timeframes(timeframes, *, budget=None):
+def run_job_for_all_timeframes(timeframes, *, budget=None, writer=None):
     # Outcome checking belongs to the shared entrypoint, exactly once per run.
     budget = budget or WorkBudget(240)
     results = {}
@@ -131,7 +133,7 @@ def run_job_for_all_timeframes(timeframes, *, budget=None):
             results[timeframe] = {'status': 'error', 'reason': 'deadline', 'successful': 0}
             continue
         try:
-            results[timeframe] = run_job_for_timeframe(timeframe, budget=budget)
+            results[timeframe] = run_job_for_timeframe(timeframe, budget=budget, writer=writer) if writer else run_job_for_timeframe(timeframe, budget=budget)
         except DeadlineExceeded:
             results[timeframe] = {'status': 'error', 'reason': 'deadline', 'successful': 0}
         except Exception as exc:
@@ -155,6 +157,8 @@ def check_signal_outcomes() -> dict:
     """
     checkpoint()
     db = get_db()
+    if db.signal_migration_a05.find_one({'state': {'$in': ['started', 'completed']}}):
+        raise RuntimeError('Legacy outcome writer disabled after migration')
     now = datetime.now(timezone.utc)
 
     open_signals = list(db.signals.find({

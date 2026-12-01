@@ -100,7 +100,7 @@ namespace backend_service.Services
             var projection = new BsonDocument();
             foreach (var name in new[] { "_id", "symbol", "timeframe", "direction", "strength", "reason", "price",
                 "first_price", "stop_loss", "target_price", "risk_reward", "risk_amount", "reward_amount", "atr",
-                "opened_at", "created_at", "updated_at", "tp_hit", "sl_hit", "outcome_price" }) projection.Add(name, 1);
+                "opened_at", "first_opened_at", "created_at", "updated_at", "tp_hit", "sl_hit", "outcome_price" }) projection.Add(name, 1);
             stages.Add(new BsonDocument("$facet", new BsonDocument {
                 { "items", new BsonArray {
                     new BsonDocument("$skip", (long)(query.Page - 1) * query.PageSize),
@@ -115,6 +115,8 @@ namespace backend_service.Services
             return new SignalResponseDto
             {
                 Id = signal.Id.ToString(),
+                SignalId = signal.Id.ToString(),
+                FirstOpenedAt = signal.FirstOpenedAt,
                 Symbol = signal.Symbol,
                 Timeframe = signal.Timeframe,
                 Direction = signal.Direction,

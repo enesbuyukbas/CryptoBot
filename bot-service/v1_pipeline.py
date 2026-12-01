@@ -1,0 +1,114 @@
+"""Explicitly activated v1 workflow; no connection or startup work on import."""
+from datetime import datetime, timedelta, timezone
+import re
+from contract_candidate import build_candidate, strategy_definition
+from contract_repository import ContractRepository, StaleRevision
+from history_provider import BinanceHistoryProvider
+from outcome_evaluator import evaluate, stamp
+from signal_contract import require, utc, TERMINAL
+from signal_migration import TTL_NAME, TTL_FILTER
+from work_budget import checkpoint
+
+
+class V1Pipeline:
+    def __init__(self, database, get_json, revision, *, clock=None):
+        require(isinstance(revision, str) and re.fullmatch('[a-f0-9]{40}', revision),
+                'SIGNAL_IMPLEMENTATION_REVISION must identify the deployed source commit')
+        self.clock = clock or (lambda: datetime.now(timezone.utc))
+        self.repo = ContractRepository(database, clock=self.clock)
+        self.history = BinanceHistoryProvider(get_json)
+        self.get_json = get_json
+        self.strategy = strategy_definition(revision)
+
+    def initialize(self):
+        require(self.repo.db.signal_migration_a05.find_one({'state': 'completed'}) is not None,
+                'Reviewed migration must complete before v1 activation')
+        require(self.repo.db.signal_migration_a05.find_one({'state': 'started'}) is None,
+                'Incomplete migration blocks activation')
+        require(not any('expireAfterSeconds' in spec for spec in self.repo.db.signals.index_information().values()),
+                'Legacy deletion indexes must be removed before activation')
+        self.repo.initialize()
+        ttl = self.repo.signals.index_information().get(TTL_NAME, {})
+        require(ttl.get('key') == [('retentionUntilDate', 1)] and ttl.get('expireAfterSeconds') == 0
+                and ttl.get('partialFilterExpression') == TTL_FILTER, 'Reviewed retention index is missing or changed')
+        self.repo.signals.create_index([('contract.status', 1), ('contract.timeframe', 1),
+            ('contract.endedAt', -1), ('_id', -1)], name='v1_history')
+        self.repo.signals.create_index([('contract.status', 1), ('contract.timeframe', 1),
+            ('contract.validUntil', 1)], name='v1_active_validity')
+
+    def resolve(self, document, *, replacement=None):
+        contract = document['contract']
+        cursor = utc(contract['coverage']['checkedThrough'] or contract['entry']['observedAt'])
+        now = self.clock()
+        through = min(now, utc(contract['validUntil']), cursor + timedelta(minutes=500))
+        if replacement:
+            through = min(through, utc(replacement['entry']['observedAt']))
+        # Known gaps can span a previous larger window. Never shorten that retry.
+        if contract['coverage']['gaps']:
+            through = max(through, utc(contract['coverage']['gaps'][-1]['to']))
+        history = self.history.load(contract, through=stamp(through))
+        return evaluate(contract, history, through=stamp(through), evaluated_at=stamp(now), replacement=replacement)
+
+    def check_outcomes(self):
+        checked, pending = 0, 0
+        # Oldest unchecked signals first; a bounded invocation never claims full coverage.
+        cursor = self.repo.signals.find({'contract.status': 'open'}).sort([
+            ('contract.coverage.checkedThrough', 1), ('_id', 1)]).limit(501)
+        for index, document in enumerate(cursor):
+            if index == 500:
+                pending += 1
+                break
+            checkpoint()
+            try:
+                target = min(self.clock(), utc(document['contract']['validUntil']))
+                result = self.resolve(document)
+                self.repo.commit_evaluation(str(document['_id']), document['revision'], result)
+                checked += 1
+                if result['coverage']['status'] == 'gap' or (result['status'] == 'open' and
+                        utc(result['coverage']['checkedThrough']) < target):
+                    pending += 1
+            except StaleRevision:
+                pending += 1
+        return {'status': 'partial' if pending else 'ok', 'checked': checked, 'pending': pending,
+                'method': 'chronological-intervals-v1'}
+
+    def save_analysis(self, analysis, frame):
+        analyzed_at = stamp(self.clock())
+        quote = self.get_json('/api/v3/ticker/price', {'symbol': analysis['symbol']})
+        require(quote.get('symbol') == analysis['symbol'], 'Quote symbol mismatch')
+        quote_at = stamp(self.clock())
+        candidate = build_candidate(analysis, frame.iloc[-1], self.strategy, analyzed_at=analyzed_at,
+            quote_price=float(quote['price']), quote_at=quote_at, published_at=stamp(self.clock()))
+        for _ in range(3):
+            checkpoint()
+            active = self.repo.get_active(candidate)
+            resolution = None
+            if active:
+                c = active['contract']
+                incompatible = c['direction'] != candidate['direction'] or c['strategy']['version'] != candidate['strategy']['version']
+                if incompatible or self.clock() >= utc(c['validUntil']):
+                    resolution = self.resolve(active, replacement=candidate if incompatible else None)
+                    if resolution['status'] not in TERMINAL:
+                        self.repo.commit_evaluation(str(active['_id']), active['revision'], resolution)
+                        return 'history_pending'
+            try:
+                self.repo.record_observation(candidate, resolved_active=resolution,
+                    expected_active_revision=active['revision'] if resolution else None)
+                return 'signal'
+            except StaleRevision:
+                continue
+        return 'persistence_error'
+
+
+def configured_pipeline():
+    import os
+    from config import SPOT_URL, REQUEST_TIMEOUT, MAX_RETRIES, RETRY_DELAY
+    from repository import get_db
+    from http_client import get
+    def get_json(path, params):
+        response = get(SPOT_URL + path, params=params, timeout=REQUEST_TIMEOUT,
+                       attempts=MAX_RETRIES, retry_delay=RETRY_DELAY)
+        return response.json()
+    revision = os.environ.get('SIGNAL_IMPLEMENTATION_REVISION', '')
+    require(re.fullmatch('[a-f0-9]{40}', revision), 'Deployment revision is required before connection')
+    return V1Pipeline(get_db(), get_json, revision)

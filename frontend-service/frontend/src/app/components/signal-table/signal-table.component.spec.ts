@@ -32,7 +32,7 @@ describe('SignalTableComponent', () => {
     expect(component).toBeTruthy();
 
     const requests = http.match(request =>
-      request.method === 'GET' && request.url.includes('/api/signals/filtered?')
+      request.method === 'GET' && request.url.includes('/api/v1/signals/filtered?')
     );
     expect(requests.some(request => request.request.url.includes('status=open'))).toBeTrue();
     expect(requests.some(request => request.request.url.includes('status=closed'))).toBeTrue();
@@ -70,7 +70,7 @@ describe('SignalTableComponent A08 data lifecycle', () => {
     rewardAmount: 10, atr: 2, openedAt: '2026-12-01T00:00:00Z',
     createdAt: '2026-12-01T00:00:00Z', updatedAt: '2026-12-01T00:00:00Z'
   });
-  const queries = () => http.match(r => r.url.includes('/api/signals/filtered?'));
+  const queries = () => http.match(r => r.url.includes('/api/v1/signals/filtered?'));
   function flushLists(items: Signal[] = []) {
     for (const request of queries()) {
       const params = new URL(request.request.url, 'http://localhost').searchParams;

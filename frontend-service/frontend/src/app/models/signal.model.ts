@@ -1,4 +1,16 @@
 export interface Signal {
+  recordClass?: 'contract_v1' | 'legacy_unverified';
+  signalId?: string;
+  firstOpenedAt?: string | null;
+  endedAt?: string | null;
+  isActionable?: boolean;
+  contract?: {
+    status: 'open' | 'tp_hit' | 'sl_hit' | 'expired' | 'superseded' | 'ambiguous';
+    validUntil: string;
+    endedAt: string | null;
+    entry: { price: number; observedAt: string };
+    coverage: { status: 'pending' | 'complete' | 'gap' };
+  } | null;
   id: string; // Persistent API record identity, including repeated symbols in history.
   symbol: string;
   timeframe: string;

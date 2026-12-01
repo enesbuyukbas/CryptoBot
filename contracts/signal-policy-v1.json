@@ -1,6 +1,6 @@
 {
   "contractVersion": 1,
-  "activation": "design_only",
+  "activation": "explicit_opt_in",
   "activationRequires": ["atomic_writer", "chronological_evaluator", "safe_migration", "reader_support_for_all_six_statuses"],
   "market": "binance_spot",
   "activeScope": ["venue", "market", "symbol", "timeframe", "strategy.id"],

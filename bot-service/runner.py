@@ -1,4 +1,5 @@
 """Shared CLI/Lambda lifecycle. No connection or execution on import."""
+import os
 from datetime import datetime, timezone
 import logging
 from uuid import uuid4
@@ -44,7 +45,15 @@ def persist_run(report):
                 raise
 
 
-def execute_run(timeframe, *, seconds=DEFAULT_RUN_SECONDS, show_top=None):
+def execute_run(timeframe, *, seconds=DEFAULT_RUN_SECONDS, show_top=None, mode=None, pipeline=None):
+    mode = mode or os.environ.get('SIGNAL_PIPELINE_MODE', 'disabled')
+    if mode not in ('legacy', 'v1'):
+        return {'status': 'error', 'reason': 'pipeline_disabled'}
+    if mode == 'v1' and pipeline is None:
+        from v1_pipeline import configured_pipeline
+        pipeline = configured_pipeline()
+    if mode == 'legacy' and pipeline is not None:
+        raise ValueError('Legacy mode cannot accept a v1 pipeline')
     if not isinstance(timeframe, str) or timeframe not in (*TIMEFRAMES, 'all'):
         return {'status': 'error', 'reason': 'invalid_timeframe'}
     report = dict(run_id=uuid4().hex, timeframe=timeframe, started_at=utc_now(),
@@ -53,21 +62,22 @@ def execute_run(timeframe, *, seconds=DEFAULT_RUN_SECONDS, show_top=None):
     started = budget.clock()
     try:
         with budget.activate():
-            init_indexes()
+            pipeline.initialize() if pipeline else init_indexes()
             try:
-                report['outcomes'] = check_signal_outcomes()
+                report['outcomes'] = pipeline.check_outcomes() if pipeline else check_signal_outcomes()
             except DeadlineExceeded:
                 raise
             except Exception as exc:
                 report['outcomes'] = {'status': 'error', 'reason': type(exc).__name__}
             selected = TIMEFRAMES if timeframe == 'all' else [timeframe]
-            report['timeframes'] = run_job_for_all_timeframes(selected, budget=budget)
+            report['timeframes'] = (run_job_for_all_timeframes(selected, budget=budget, writer=pipeline.save_analysis)
+                                    if pipeline else run_job_for_all_timeframes(selected, budget=budget))
             scans = list(report['timeframes'].values())
             all_ok = scans and all(s.get('status') == 'ok' for s in scans)
             some_ok = any(s.get('successful', 0) > 0 for s in scans)
             report['status'] = ('ok' if all_ok and report['outcomes'].get('status') == 'ok'
                                 else 'partial' if some_ok else 'error')
-            if show_top is not None and budget.remaining() > 1:
+            if pipeline is None and show_top is not None and budget.remaining() > 1:
                 show_top()
     except DeadlineExceeded:
         report['reason'] = 'deadline'

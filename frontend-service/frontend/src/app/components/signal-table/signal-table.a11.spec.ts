@@ -15,7 +15,7 @@ describe('SignalTable A11 history and identity', () => {
     createdAt: '2026-12-02T00:00:00Z', updatedAt: '2026-12-02T00:00:00Z', tpHit: true
   });
   function flushEmpty() {
-    for (const req of http.match(r => r.url.includes('/api/signals/filtered?'))) {
+    for (const req of http.match(r => r.url.includes('/api/v1/signals/filtered?'))) {
       const params = new URL(req.request.url, 'http://localhost').searchParams;
       req.flush({ items: [], page: Number(params.get('page')), pageSize: Number(params.get('pageSize')),
         totalCount: 0, totalPages: 0, timeframe: params.get('timeframe') });
@@ -178,5 +178,41 @@ describe('SignalTable A11 history and identity', () => {
         }
       } finally { frame.remove(); }
     }
+  });
+
+  it('A14 distinguishes all terminal states and expiry pending from an actionable signal', () => {
+    const signal = sample('v1');
+    signal.recordClass = 'contract_v1';
+    signal.tpHit = null;
+    signal.contract = { status: 'open', validUntil: new Date(Date.now()+60000).toISOString(),
+      endedAt: null, entry: {price: 100, observedAt: '2026-12-01T01:02:03Z'}, coverage: {status: 'complete'} };
+    expect(component.isActionable(signal)).toBeTrue();
+    const labels = {tp_hit: 'TP Hit', sl_hit: 'SL Hit', expired: 'Expired', superseded: 'Superseded', ambiguous: 'Ambiguous'} as const;
+    for (const status of Object.keys(labels) as (keyof typeof labels)[]) {
+      signal.contract.status = status;
+      expect(component.isActionable(signal)).toBeFalse();
+      expect(component.getOutcomeLabel(signal)).toBe(labels[status]);
+    }
+    signal.contract.status = 'open';
+    signal.contract.validUntil = new Date(Date.now()-1000).toISOString();
+    expect(component.isActionable(signal)).toBeFalse();
+    expect(component.getOutcomeLabel(signal)).toContain('Awaiting result');
+    expect(component.entryTime(signal)).toBe(signal.contract.entry.observedAt);
+    signal.endedAt = '2026-12-02T01:02:03Z';
+    expect(component.historyTime(signal)).toBe(signal.endedAt);
+  });
+
+  it('A14 isolates legacy history and never treats legacy flags as verified results', () => {
+    component.activeTab = 'closed';
+    component.historyCurrentPage = 3;
+    component.toggleLegacyHistory();
+    const req = http.expectOne(r => r.url.includes('/api/v1/signals/legacy?'));
+    expect(req.request.url).toContain('page=1');
+    const legacy = sample('legacy'); legacy.recordClass = 'legacy_unverified';
+    req.flush({items: [legacy], page: 1, pageSize: 10, totalCount: 1, totalPages: 1, timeframe: '15m'});
+    expect(component.getOutcomeLabel(legacy)).toBe('Legacy · unverified');
+    expect(component.isActionable(legacy)).toBeFalse();
+    component.toggleLegacyHistory();
+    http.expectOne(r => r.url.includes('/api/v1/signals/filtered?')).flush({items: [], page: 1, pageSize: 10, totalCount: 0, totalPages: 0, timeframe: '15m'});
   });
 });

@@ -32,6 +32,7 @@ export class SignalTableComponent implements OnInit, OnDestroy {
 
   // Active tab
   activeTab: 'open' | 'closed' = 'open';
+  showLegacyHistory = false;
 
   // All signals for multi-timeframe availability check
   allTimeframeSignals: Map<string, Signal[]> = new Map();
@@ -177,7 +178,7 @@ export class SignalTableComponent implements OnInit, OnDestroy {
     };
 
     this.request('top', this.signalService.getFilteredSignals(topFilter), data => {
-      this.updateTop3Signals(data.items ?? []);
+      this.updateTop3Signals((data.items ?? []).filter(s => this.isActionable(s)));
     }, () => {
       this.topError = 'Top signals could not be updated.';
     }, background);
@@ -197,7 +198,7 @@ export class SignalTableComponent implements OnInit, OnDestroy {
       symbol: this.symbolSearch || undefined,
       direction: this.selectedDirection || undefined,
       minStrength: this.minStrength > 0 ? this.minStrength : undefined,
-      status: 'closed', page: this.historyCurrentPage, pageSize: this.historyPageSize
+      legacy: this.showLegacyHistory, status: 'closed', page: this.historyCurrentPage, pageSize: this.historyPageSize
     };
     this.request('history', this.signalService.getFilteredSignals(filter), data => {
       this.historyPagedResponse = data;
@@ -208,6 +209,12 @@ export class SignalTableComponent implements OnInit, OnDestroy {
       this.historyError = 'History could not be updated. Any displayed data is from the last successful request.';
       this.isHistoryLoading = false;
     }, background);
+  }
+
+  toggleLegacyHistory(): void {
+    this.showLegacyHistory = !this.showLegacyHistory;
+    this.historyCurrentPage = 1;
+    this.loadHistorySignals();
   }
 
   onTabChange(tab: 'open' | 'closed'): void {
@@ -490,7 +497,7 @@ export class SignalTableComponent implements OnInit, OnDestroy {
     timeframes.forEach(tf => {
       if (tf !== this.selectedTimeframe) {
         const signals = this.allTimeframeSignals.get(tf) ?? [];
-        if (signals.some(s => s.symbol === symbol && s.tpHit == null && s.slHit == null &&
+        if (signals.some(s => s.symbol === symbol && this.isActionable(s) && s.tpHit == null && s.slHit == null &&
           s.strength >= this.minStrength && (!this.selectedDirection || s.direction === this.selectedDirection))) {
           active.push(tf);
         }
@@ -687,13 +694,31 @@ export class SignalTableComponent implements OnInit, OnDestroy {
 
   // ==================== OUTCOME ====================
 
+  isActionable(signal: Signal): boolean {
+    return signal.contract ? signal.contract.status === 'open' &&
+      Date.parse(signal.contract.validUntil) > Date.now() && signal.isActionable !== false
+      : signal.recordClass !== 'legacy_unverified';
+  }
+
+  entryTime(signal: Signal): string { return signal.contract?.entry.observedAt ?? signal.openedAt; }
+  historyTime(signal: Signal): string { return signal.endedAt ?? signal.contract?.endedAt ?? signal.openedAt; }
+
   getOutcomeLabel(signal: Signal): string {
+    if (signal.recordClass === 'legacy_unverified') return 'Legacy · unverified';
+    if (signal.contract) {
+      const status = signal.contract.status;
+      if (status === 'open' && !this.isActionable(signal)) return 'Awaiting result · validity ended';
+      if (status === 'open' && signal.contract.coverage.status === 'gap') return 'Open · data gap';
+      return {open: 'Open', tp_hit: 'TP Hit', sl_hit: 'SL Hit', expired: 'Expired',
+        superseded: 'Superseded', ambiguous: 'Ambiguous'}[status];
+    }
     if (signal.tpHit === true) return 'TP Hit';
     if (signal.slHit === true) return 'SL Hit';
     return 'Open';
   }
 
   getOutcomeClass(signal: Signal): string {
+    if (signal.recordClass === 'legacy_unverified') return 'outcome-badge outcome-open';
     if (signal.tpHit === true) return 'outcome-badge outcome-tp';
     if (signal.slHit === true) return 'outcome-badge outcome-sl';
     return 'outcome-badge outcome-open';

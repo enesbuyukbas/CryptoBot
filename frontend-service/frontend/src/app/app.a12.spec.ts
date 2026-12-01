@@ -22,7 +22,7 @@ describe('A12 API configuration', () => {
       const metrics = TestBed.inject(MetricsService);
       metrics.getFng().subscribe(); metrics.getMarketCap().subscribe();
       metrics.getAltseason().subscribe(); metrics.getAverageRsi().subscribe();
-      for (const path of ['/signals', '/metrics/fng', '/metrics/market-cap', '/metrics/altseason', '/metrics/avg-rsi']) {
+      for (const path of ['/v1/signals', '/metrics/fng', '/metrics/market-cap', '/metrics/altseason', '/metrics/avg-rsi']) {
         const request = http.expectOne(base + '/api' + path);
         expect(request.request.method).toBe('GET');
         request.flush({});

@@ -1,8 +1,8 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
   "$id": "urn:trendiepilot:signal-response:1",
-  "title": "Proposed additive signal API response",
-  "description": "A02 design only. All existing flat fields remain unchanged. New status meanings require a contract-aware reader before rollout.",
+  "title": "Additive signal API response",
+  "description": "Additive v1 response with explicit activation. Flat compatibility fields coexist with the authoritative lifecycle contract.",
   "type": "object",
   "additionalProperties": true,
   "required": ["symbol", "timeframe", "direction", "strength", "reason", "price", "firstPrice", "stopLoss", "targetPrice", "riskReward", "riskAmount", "rewardAmount", "atr", "openedAt", "createdAt", "updatedAt", "tpHit", "slHit", "outcomePrice", "signalId", "firstOpenedAt", "recordClass", "contract"],

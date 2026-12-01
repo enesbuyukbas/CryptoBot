@@ -26,6 +26,7 @@ def response(code, retry=None):
                 raise_for_status=Mock(), json=Mock(return_value={}))
 
 
+@patch.dict(os.environ, {'SIGNAL_PIPELINE_MODE': 'legacy'})
 class HttpBudgetTests(unittest.TestCase):
     def setUp(self):
         self.clock = [0.]
@@ -76,6 +77,7 @@ class HttpBudgetTests(unittest.TestCase):
         self.assertEqual(retry_after('bad', 2), 2)
 
 
+@patch.dict(os.environ, {'SIGNAL_PIPELINE_MODE': 'legacy'})
 class WorkflowTests(unittest.TestCase):
     def test_ten_failed_fetches_cannot_be_successful_scan(self):
         with patch.object(jobs, 'get_spot_symbols', return_value=[f'S{i}' for i in range(10)]), patch.object(

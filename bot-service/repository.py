@@ -114,6 +114,8 @@ def save_signal_if_new(signal: Dict) -> bool:
         key = digest([signal['symbol'], signal['timeframe']])
         event = digest([key, observed.isoformat(), signal.get('indicator_calculation_version')])
         db = get_db()
+        if db.signal_migration_a05.find_one({'state': {'$in': ['started', 'completed']}}):
+            raise RuntimeError('Legacy writer disabled after migration')
         def write(session):
             checkpoint()
             db.legacy_scan_scopes.update_one({'_id': key}, {'$inc': {'revision': 1}}, upsert=True, session=session)

@@ -9,7 +9,7 @@ import { API_BASE_URL } from '../api-base-url';
   providedIn: 'root'
 })
 export class SignalService {
-  private apiUrl = `${inject(API_BASE_URL)}/api/signals`;
+  private apiUrl = `${inject(API_BASE_URL)}/api/v1/signals`;
 
   constructor(private http: HttpClient) {}
 
@@ -22,7 +22,7 @@ export class SignalService {
   }
 
   getFilteredSignals(filter: SignalFilter): Observable<SignalPagedResponse> {
-    let url = `${this.apiUrl}/filtered?timeframe=${filter.timeframe}&page=${filter.page}&pageSize=${filter.pageSize}`;
+    let url = `${this.apiUrl}/${filter.legacy ? 'legacy' : 'filtered'}?timeframe=${filter.timeframe}&page=${filter.page}&pageSize=${filter.pageSize}`;
 
     if (filter.symbol) {
       url += `&symbol=${encodeURIComponent(filter.symbol)}`;
