@@ -1,4 +1,5 @@
 import { Component, inject, OnDestroy, OnInit } from '@angular/core';
+import { Observable, Subscription, timeout } from 'rxjs';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { SignalService } from '../../services/signal.service';
@@ -43,6 +44,24 @@ export class SignalTableComponent implements OnInit, OnDestroy {
   currentPage: number = 1;
   pageSize: number = 10;
 
+  signalsError: string | null = null;
+  historyError: string | null = null;
+  topError: string | null = null;
+  pricesError: string | null = null;
+  availabilityError: string | null = null;
+  private destroyed = false;
+  private requests = new Map<string, Subscription>();
+  private priceSymbolsKey = '';
+
+  private request<T>(key: string, source: Observable<T>, next: (value: T) => void,
+                     error: () => void, background = false): void {
+    if (this.destroyed) return;
+    const previous = this.requests.get(key);
+    if (background && previous && !previous.closed) return;
+    previous?.unsubscribe();
+    this.requests.set(key, source.pipe(timeout(15_000)).subscribe({ next, error }));
+  }
+
   // Loading state
   isLoading: boolean = false;
 
@@ -63,15 +82,28 @@ export class SignalTableComponent implements OnInit, OnDestroy {
     this.loadFilteredSignals();
     this.loadHistorySignals();
     this.loadMultiTimeframeData();
+    this.priceRefreshInterval = setInterval(() => {
+      this.loadFilteredSignals(true);
+      this.loadHistorySignals(true);
+      this.loadMultiTimeframeData(true);
+      this.refreshPrices(true);
+    }, this.PRICE_REFRESH_MS);
   }
 
   ngOnDestroy(): void {
+    this.destroyed = true;
+    this.requests.forEach(request => request.unsubscribe());
+    this.requests.clear();
+    this.closeReasonPopover();
     if (this.priceRefreshInterval) {
       clearInterval(this.priceRefreshInterval);
     }
   }
 
-  loadMultiTimeframeData(): void {
+  loadMultiTimeframeData(background = false): void {
+    if (this.destroyed) return;
+    if (!background) this.allTimeframeSignals.clear();
+    this.availabilityError = null;
     // Load all timeframes to show availability badges on symbols
     const timeframes: Array<'15m' | '1h' | '4h' | '1d'> = ['15m', '1h', '4h', '1d'];
     timeframes.forEach(tf => {
@@ -82,19 +114,27 @@ export class SignalTableComponent implements OnInit, OnDestroy {
         symbol: this.symbolSearch || undefined,
         direction: this.selectedDirection ? (this.selectedDirection as 'BUY' | 'SELL') : undefined
       };
-      this.signalService.getFilteredSignals(filter).subscribe({
-        next: (data) => {
-          this.allTimeframeSignals.set(tf, data.items ?? []);
-        },
-        error: (err) => {
-          console.error(`Error loading ${tf} signals:`, err);
-          this.allTimeframeSignals.set(tf, []);
-        }
-      });
+      this.request(`availability-${tf}`, this.signalService.getFilteredSignals(filter), data => {
+        this.allTimeframeSignals.set(tf, data.items ?? []);
+      }, () => {
+        this.allTimeframeSignals.delete(tf);
+        this.availabilityError = 'Timeframe availability could not be updated.';
+      }, background);
     });
   }
 
-  loadFilteredSignals(): void {
+  loadFilteredSignals(background = false): void {
+    if (this.destroyed) return;
+    if (!background) {
+      this.signals = [];
+      this.top3Signals = [];
+      this.pagedResponse = null;
+      this.requests.get('prices')?.unsubscribe();
+      this.currentPrices.clear();
+      this.closeReasonPopover();
+    }
+    this.signalsError = null;
+    this.topError = null;
     this.isLoading = true;
 
     const filter: SignalFilter = {
@@ -107,25 +147,15 @@ export class SignalTableComponent implements OnInit, OnDestroy {
       pageSize: this.pageSize
     };
 
-    this.signalService.getFilteredSignals(filter).subscribe({
-      next: (data) => {
-        this.pagedResponse = data;
-        this.signals = data.items ?? [];
-        this.isLoading = false;
-        // Sayfa/filtre değişse bile yeni sembollerin fiyatını çek
-        this.refreshPrices();
-        // İlk yüklemede interval'i başlat
-        if (!this.priceRefreshInterval) {
-          this.priceRefreshInterval = setInterval(() => this.refreshPrices(), this.PRICE_REFRESH_MS);
-        }
-      },
-      error: (err) => {
-        console.error('Error loading filtered signals:', err);
-        this.signals = [];
-        this.pagedResponse = null;
-        this.isLoading = false;
-      }
-    });
+    this.request('signals', this.signalService.getFilteredSignals(filter), data => {
+      this.pagedResponse = data;
+      this.signals = data.items ?? [];
+      this.isLoading = false;
+      this.refreshPrices();
+    }, () => {
+      this.signalsError = 'Signals could not be updated. Any displayed data is from the last successful request.';
+      this.isLoading = false;
+    }, background);
 
     // Load top 3 from full filtered result (independent of pagination)
     // Query page 1 with large pageSize to get all matching signals
@@ -139,43 +169,37 @@ export class SignalTableComponent implements OnInit, OnDestroy {
       pageSize: 1000 // Get many items to find true top 3
     };
 
-    this.signalService.getFilteredSignals(topFilter).subscribe({
-      next: (data) => {
-        this.updateTop3Signals(data.items ?? []);
-      },
-      error: (err) => {
-        console.error('Error loading top signals:', err);
-        this.top3Signals = [];
-      }
-    });
+    this.request('top', this.signalService.getFilteredSignals(topFilter), data => {
+      this.updateTop3Signals(data.items ?? []);
+    }, () => {
+      this.topError = 'Top signals could not be updated.';
+    }, background);
   }
 
-  loadHistorySignals(): void {
+  loadHistorySignals(background = false): void {
+    if (this.destroyed) return;
+    if (!background) {
+      this.historySignals = [];
+      this.historyPagedResponse = null;
+      this.closeReasonPopover();
+    }
+    this.historyError = null;
     this.isHistoryLoading = true;
-
     const filter: SignalFilter = {
       timeframe: this.selectedTimeframe,
       symbol: this.symbolSearch || undefined,
-      direction: this.selectedDirection ? (this.selectedDirection as 'BUY' | 'SELL') : undefined,
+      direction: this.selectedDirection || undefined,
       minStrength: this.minStrength > 0 ? this.minStrength : undefined,
-      status: 'closed',
-      page: this.historyCurrentPage,
-      pageSize: this.historyPageSize
+      status: 'closed', page: this.historyCurrentPage, pageSize: this.historyPageSize
     };
-
-    this.signalService.getFilteredSignals(filter).subscribe({
-      next: (data) => {
-        this.historyPagedResponse = data;
-        this.historySignals = data.items ?? [];
-        this.isHistoryLoading = false;
-      },
-      error: (err) => {
-        console.error('Error loading history signals:', err);
-        this.historySignals = [];
-        this.historyPagedResponse = null;
-        this.isHistoryLoading = false;
-      }
-    });
+    this.request('history', this.signalService.getFilteredSignals(filter), data => {
+      this.historyPagedResponse = data;
+      this.historySignals = data.items ?? [];
+      this.isHistoryLoading = false;
+    }, () => {
+      this.historyError = 'History could not be updated. Any displayed data is from the last successful request.';
+      this.isHistoryLoading = false;
+    }, background);
   }
 
   onTabChange(tab: 'open' | 'closed'): void {
@@ -217,6 +241,7 @@ export class SignalTableComponent implements OnInit, OnDestroy {
     this.historyCurrentPage = 1;
     this.loadFilteredSignals();
     this.loadHistorySignals();
+    this.loadMultiTimeframeData();
   }
 
   onSymbolSearchChange(): void {
@@ -224,6 +249,7 @@ export class SignalTableComponent implements OnInit, OnDestroy {
     this.historyCurrentPage = 1;
     this.loadFilteredSignals();
     this.loadHistorySignals();
+    this.loadMultiTimeframeData();
   }
 
   onDirectionChange(): void {
@@ -231,6 +257,7 @@ export class SignalTableComponent implements OnInit, OnDestroy {
     this.historyCurrentPage = 1;
     this.loadFilteredSignals();
     this.loadHistorySignals();
+    this.loadMultiTimeframeData();
   }
 
   onStrengthChange(): void {
@@ -238,6 +265,7 @@ export class SignalTableComponent implements OnInit, OnDestroy {
     this.historyCurrentPage = 1;
     this.loadFilteredSignals();
     this.loadHistorySignals();
+    this.loadMultiTimeframeData();
   }
 
   onStrengthPresetChange(preset: number): void {
@@ -246,6 +274,7 @@ export class SignalTableComponent implements OnInit, OnDestroy {
     this.historyCurrentPage = 1;
     this.loadFilteredSignals();
     this.loadHistorySignals();
+    this.loadMultiTimeframeData();
   }
 
   onPageChange(newPage: number): void {
@@ -571,21 +600,27 @@ export class SignalTableComponent implements OnInit, OnDestroy {
 
   // ==================== BİNANCE FİYAT ====================
 
-  loadBinancePrices(signals: Signal[]): void {
-    const symbols = [...new Set(signals.map(s => s.symbol))];
+  loadBinancePrices(signals: Signal[], forceRefresh = false): void {
+    if (this.destroyed) return;
+    const symbols = [...new Set(signals.map(s => s.symbol))].sort();
+    const key = symbols.join(',');
+    if (key !== this.priceSymbolsKey || !symbols.length) {
+      this.requests.get('prices')?.unsubscribe();
+      this.currentPrices.clear();
+      this.priceSymbolsKey = key;
+    }
+    this.pricesError = null;
     if (!symbols.length) return;
-    this.binancePriceService.getPrices(symbols).subscribe(priceMap => {
-      this.currentPrices = priceMap;
-    });
+    this.request('prices', this.binancePriceService.getPrices(symbols, forceRefresh), prices => {
+      this.currentPrices = prices;
+    }, () => {
+      this.currentPrices.clear();
+      this.pricesError = 'Current prices are unavailable.';
+    }, true);
   }
 
-  /** 30s interval ile çağrılır — sadece mevcut tablodaki sembolleri ister */
-  private refreshPrices(): void {
-    const symbols = [...new Set(this.signals.map(s => s.symbol))];
-    if (!symbols.length) return;
-    this.binancePriceService.getPrices(symbols).subscribe(priceMap => {
-      this.currentPrices = priceMap;
-    });
+  private refreshPrices(forceRefresh = false): void {
+    this.loadBinancePrices(this.signals, forceRefresh);
   }
 
   getEntryPrice(signal: Signal): number {

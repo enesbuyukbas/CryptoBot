@@ -1,8 +1,9 @@
-import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 
 import { SignalTableComponent } from './signal-table.component';
+import { Signal } from '../../models/signal.model';
 
 describe('SignalTableComponent', () => {
   let component: SignalTableComponent;
@@ -56,6 +57,151 @@ describe('SignalTableComponent', () => {
     expect(component.pagedResponse?.totalCount).toBe(0);
     expect(component.historyPagedResponse?.totalCount).toBe(0);
     http.expectNone(request => request.url.includes('/api/v3/ticker/price'));
+  });
+});
+
+describe('SignalTableComponent A08 data lifecycle', () => {
+  let fixture: ComponentFixture<SignalTableComponent>;
+  let component: SignalTableComponent;
+  let http: HttpTestingController;
+  const sample = (timeframe = '15m'): Signal => ({
+    symbol: 'TESTUSDT', timeframe, direction: 'BUY', strength: 80, reason: [],
+    price: 100, targetPrice: 110, stopLoss: 95, riskReward: 2, riskAmount: 5,
+    rewardAmount: 10, atr: 2, openedAt: '2026-12-01T00:00:00Z',
+    createdAt: '2026-12-01T00:00:00Z', updatedAt: '2026-12-01T00:00:00Z'
+  });
+  const queries = () => http.match(r => r.url.includes('/api/signals/filtered?'));
+  function flushLists(items: Signal[] = []) {
+    for (const request of queries()) {
+      const params = new URL(request.request.url, 'http://localhost').searchParams;
+      request.flush({ items, page: Number(params.get('page')), pageSize: Number(params.get('pageSize')),
+        totalCount: items.length, totalPages: items.length ? 1 : 0 });
+    }
+  }
+  function flushPrices() {
+    for (const request of http.match(r => r.url.includes('/ticker/price'))) {
+      request.flush([{ symbol: 'TESTUSDT', price: '101' }]);
+    }
+  }
+  beforeEach(async () => {
+    await TestBed.configureTestingModule({ imports: [SignalTableComponent],
+      providers: [provideHttpClient(), provideHttpClientTesting()] }).compileComponents();
+    fixture = TestBed.createComponent(SignalTableComponent);
+    component = fixture.componentInstance;
+    http = TestBed.inject(HttpTestingController);
+  });
+  afterEach(() => {
+    fixture.destroy();
+    http.verify({ ignoreCancelled: true });
+  });
+
+  it('cancels obsolete requests across all lanes on timeframe change', () => {
+    fixture.detectChanges();
+    const old = queries();
+    component.onTimeframeChange('1h');
+    expect(old.every(r => r.cancelled)).toBeTrue();
+    flushLists([sample('1h')]);
+    flushPrices();
+    expect(component.signals[0].timeframe).toBe('1h');
+    expect(component.historySignals[0].timeframe).toBe('1h');
+    expect(component.top3Signals[0].timeframe).toBe('1h');
+  });
+
+  it('cancels obsolete symbol/direction/strength requests and clears old visible data', () => {
+    fixture.detectChanges();
+    flushLists([sample()]); flushPrices();
+    component.symbolSearch = 'OTHER'; component.onSymbolSearchChange();
+    expect(component.signals).toEqual([]);
+    const search = queries();
+    component.selectedDirection = 'SELL'; component.onDirectionChange();
+    expect(search.every(r => r.cancelled)).toBeTrue();
+    const direction = queries();
+    component.onStrengthPresetChange(90);
+    expect(direction.every(r => r.cancelled)).toBeTrue();
+    flushLists();
+  });
+
+  it('renders HTTP errors distinctly from successful empty results and recovers', () => {
+    fixture.detectChanges();
+    for (const request of queries()) request.flush({}, { status: 500, statusText: 'Failure' });
+    fixture.detectChanges();
+    expect(component.signalsError).toBeTruthy();
+    expect(component.historyError).toBeTruthy();
+    expect(fixture.nativeElement.querySelector('[role="alert"]')).toBeTruthy();
+    expect(fixture.nativeElement.textContent).not.toContain('No signals found');
+    component.loadFilteredSignals(true);
+    component.loadHistorySignals(true);
+    flushLists();
+    expect(component.signalsError).toBeNull();
+    expect(component.historyError).toBeNull();
+    expect(component.pagedResponse?.totalCount).toBe(0);
+  });
+
+  it('refreshes signals and closed outcomes at 30 seconds without resetting pages', fakeAsync(() => {
+    fixture.detectChanges(); flushLists([sample()]); flushPrices();
+    component.historyCurrentPage = 2;
+    tick(30_000);
+    const requests = queries();
+    expect(requests.length).toBe(7);
+    for (const request of requests) {
+      const params = new URL(request.request.url, 'http://localhost').searchParams;
+      const closed = params.get('status') === 'closed';
+      if (closed) expect(params.get('page')).toBe('2');
+      request.flush({ items: closed ? [{ ...sample(), tpHit: true }] : [],
+        page: closed ? 2 : 1, pageSize: 10, totalCount: closed ? 1 : 0, totalPages: closed ? 2 : 0 });
+    }
+    // Empty open list cancels the now-unneeded price request.
+    http.match(r => r.url.includes('/ticker/price'));
+    expect(component.signals).toEqual([]);
+    expect(component.historySignals[0].tpHit).toBeTrue();
+    expect(component.historyCurrentPage).toBe(2);
+    fixture.destroy();
+  }));
+
+  it('retains last data with a warning on periodic failure', fakeAsync(() => {
+    fixture.detectChanges(); flushLists([sample()]); flushPrices();
+    tick(30_000);
+    for (const request of queries()) request.flush({}, { status: 500, statusText: 'Failure' });
+    flushPrices();
+    expect(component.signals.length).toBe(1);
+    expect(component.signalsError).toContain('last successful');
+    fixture.destroy();
+  }));
+
+  it('times out stalled requests and can retry on the next refresh', fakeAsync(() => {
+    fixture.detectChanges();
+    const stalled = queries();
+    tick(15_001);
+    expect(stalled.every(r => r.cancelled)).toBeTrue();
+    expect(component.isLoading).toBeFalse();
+    expect(component.signalsError).toBeTruthy();
+    tick(14_999); flushLists();
+    expect(component.signalsError).toBeNull();
+    fixture.destroy();
+  }));
+
+  it('destroys pending requests, refresh timer and scroll listener', fakeAsync(() => {
+    fixture.detectChanges();
+    const pending = queries();
+    const remove = spyOn(window, 'removeEventListener').and.callThrough();
+    component.toggleReasonPopover('test', { target: document.createElement('button') } as unknown as Event);
+    fixture.destroy();
+    expect(pending.every(r => r.cancelled)).toBeTrue();
+    expect(remove).toHaveBeenCalledWith('scroll', jasmine.any(Function), true);
+    tick(60_000);
+    http.expectNone(() => true);
+    expect(component.openPopoverId).toBeNull();
+  }));
+
+  it('cancels stale price requests and surfaces price failures', () => {
+    fixture.detectChanges(); flushLists([sample()]);
+    const prices = http.expectOne(r => r.url.includes('/ticker/price'));
+    component.onTimeframeChange('1h');
+    expect(prices.cancelled).toBeTrue();
+    flushLists([sample('1h')]);
+    http.expectOne(r => r.url.includes('/ticker/price')).flush({}, { status: 500, statusText: 'Failure' });
+    expect(component.pricesError).toBeTruthy();
+    expect(component.currentPrices.size).toBe(0);
   });
 });
 

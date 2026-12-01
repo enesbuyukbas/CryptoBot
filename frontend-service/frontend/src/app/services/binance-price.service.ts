@@ -1,7 +1,7 @@
 import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable, of } from 'rxjs';
-import { map, catchError, tap } from 'rxjs/operators';
+import { map, tap } from 'rxjs/operators';
 
 const CACHE_TTL_MS = 30_000; // 30 saniye
 
@@ -21,7 +21,7 @@ export class BinancePriceService {
    * Verilen sembollerin güncel fiyatlarını Binance'dan çeker.
    * 30 saniye boyunca aynı sembol seti için cache'den döner.
    */
-  getPrices(symbols: string[]): Observable<Map<string, number>> {
+  getPrices(symbols: string[], forceRefresh = false): Observable<Map<string, number>> {
     if (!symbols.length) {
       return of(new Map());
     }
@@ -30,7 +30,7 @@ export class BinancePriceService {
     const now = Date.now();
 
     // Cache geçerliyse direkt döndür
-    if (key === this.cachedSymbolsKey && now - this.cacheTime < CACHE_TTL_MS) {
+    if (!forceRefresh && key === this.cachedSymbolsKey && now - this.cacheTime < CACHE_TTL_MS) {
       return of(new Map(this.cache));
     }
 
@@ -38,13 +38,18 @@ export class BinancePriceService {
     const url = `${this.BASE_URL}?symbols=${encodeURIComponent(symbolsParam)}`;
 
     return this.http.get<{ symbol: string; price: string }[]>(url).pipe(
-      tap(data => {
+      tap({ next: data => {
         this.cache = new Map(data.map(item => [item.symbol, parseFloat(item.price)]));
         this.cacheTime = Date.now();
         this.cachedSymbolsKey = key;
-      }),
-      map(() => new Map(this.cache)),
-      catchError(() => of(new Map<string, number>()))
+      }, error: () => {
+        // A failed forced refresh must not resurrect a still-young cached
+        // quote when the signal response requests prices a moment later.
+        this.cache.clear();
+        this.cachedSymbolsKey = '';
+        this.cacheTime = 0;
+      } }),
+      map(() => new Map(this.cache))
     );
   }
 }

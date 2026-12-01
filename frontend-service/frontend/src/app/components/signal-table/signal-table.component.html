@@ -1,5 +1,14 @@
 <div class="container-fluid my-4">
 
+  <div *ngIf="topError" role="alert" class="alert alert-warning">{{ topError }}</div>
+  <div *ngIf="availabilityError" role="alert" class="alert alert-warning">{{ availabilityError }}</div>
+  <div *ngIf="pricesError" role="alert" class="alert alert-warning">{{ pricesError }}</div>
+  <div *ngIf="signalsError && activeTab === 'open'" role="alert" class="alert alert-danger">
+    {{ signalsError }} <button class="btn btn-sm btn-outline-danger" (click)="loadFilteredSignals(true)">Retry</button>
+  </div>
+  <div *ngIf="historyError && activeTab === 'closed'" role="alert" class="alert alert-danger">
+    {{ historyError }} <button class="btn btn-sm btn-outline-danger" (click)="loadHistorySignals(true)">Retry</button>
+  </div>
   <!-- TOP 3 FEATURED CARDS -->
   <h2 class="mb-3">⭐ Top Signals</h2>
   <div class="row row-cols-1 row-cols-md-3 g-3 mb-5">
@@ -209,7 +218,7 @@
             </div>
           </td>
         </tr>
-        <tr *ngIf="signals.length === 0 && !isLoading">
+        <tr *ngIf="signals.length === 0 && !isLoading && !signalsError">
           <td colspan="13" class="text-muted py-4">No signals found</td>
         </tr>
       </tbody>
@@ -219,7 +228,7 @@
 
   <!-- MOBILE SIGNAL LIST (visible ≤ 768px) -->
   <div class="mobile-signal-list">
-    <div *ngIf="signals.length === 0 && !isLoading" class="text-muted text-center py-5">
+    <div *ngIf="signals.length === 0 && !isLoading && !signalsError" class="text-muted text-center py-5">
       No signals found
     </div>
     <div class="signal-mobile-card" *ngFor="let signal of signals; trackBy: trackBySymbol">
@@ -428,7 +437,7 @@
                 </div>
               </td>
             </tr>
-            <tr *ngIf="historySignals.length === 0 && !isHistoryLoading">
+            <tr *ngIf="historySignals.length === 0 && !isHistoryLoading && !historyError">
               <td colspan="11" class="text-muted py-4">No closed signals found</td>
             </tr>
           </tbody>
@@ -438,7 +447,7 @@
 
     <!-- History Mobile Cards -->
     <div class="mobile-signal-list">
-      <div *ngIf="historySignals.length === 0 && !isHistoryLoading" class="text-muted text-center py-5">
+      <div *ngIf="historySignals.length === 0 && !isHistoryLoading && !historyError" class="text-muted text-center py-5">
         No closed signals found
       </div>
       <div class="signal-mobile-card" *ngFor="let signal of historySignals; trackBy: trackBySymbol">
