@@ -2,6 +2,7 @@ import logging
 import pandas as pd
 import numpy as np
 import talib
+from indicator_policy import INDICATOR_HISTORY_BARS, INDICATOR_CALCULATION_VERSION
 
 from config import (
     EMA_PERIODS,
@@ -35,12 +36,31 @@ def add_indicators(df: pd.DataFrame) -> pd.DataFrame:
     Returns:
         İndikatörlerin eklendiği DataFrame
     """
-    if df is None or len(df) < 200:
-        logger.warning(f"⚠️ Yetersiz veri (mevcut: {len(df) if df is not None else 0}, gerekli: 200)")
-        return df
+    if df is None:
+        return None
 
     try:
-        df = df.copy()
+        # Never let an unfinished candle or a caller's extra history change
+        # this version's fixed, closed-candle calculation window.
+        closed_at = pd.to_datetime(df['close_time'], utc=True, errors='raise')
+        if closed_at.isna().any():
+            raise ValueError('Missing candle timestamp')
+        df = df.loc[closed_at < pd.Timestamp.now(tz='UTC')].tail(INDICATOR_HISTORY_BARS).copy()
+        if len(df) < INDICATOR_HISTORY_BARS:
+            logger.warning('Insufficient closed history: %s/%s', len(df), INDICATOR_HISTORY_BARS)
+            return None
+        if not df.index.is_monotonic_increasing or not df.index.is_unique:
+            raise ValueError('History must be ordered and unique')
+        prices = df[['open', 'high', 'low', 'close']].to_numpy(dtype=float)
+        volumes = df['volume'].to_numpy(dtype=float)
+        if (not np.isfinite(prices).all() or (prices <= 0).any() or
+                not np.isfinite(volumes).all() or (volumes < 0).any() or
+                (df['low'] > df[['open', 'close']].min(axis=1)).any() or
+                (df['high'] < df[['open', 'close']].max(axis=1)).any()):
+            raise ValueError('Invalid OHLCV history')
+        if talib.get_compatibility() != 0 or any(talib.get_unstable_period(name) != 0 for name in
+                ('EMA', 'RSI', 'ATR', 'ADX', 'PLUS_DI', 'MINUS_DI')):
+            raise ValueError('TA-Lib settings do not match the versioned default policy')
         
         # ================== HAREKETLI ORTALAMALAR ==================
         df['ema20'] = talib.EMA(df['close'], timeperiod=EMA_PERIODS['EMA20'])
@@ -71,6 +91,8 @@ def add_indicators(df: pd.DataFrame) -> pd.DataFrame:
         
         # ================== ROC (Rate of Change - Momentum) ==================
         df['roc'] = talib.ROC(df['close'], timeperiod=ROC_PERIOD)
+        df.attrs['indicator_calculation_version'] = INDICATOR_CALCULATION_VERSION
+        df.attrs['indicator_history_bars'] = INDICATOR_HISTORY_BARS
         
         logger.debug(f"✅ İndikatörler hesaplandı (toplam: {len(df)} satır)")
         
@@ -80,7 +102,7 @@ def add_indicators(df: pd.DataFrame) -> pd.DataFrame:
         logger.error(f"❌ İndikatör hesaplama hatası: {e}")
         import traceback
         traceback.print_exc()
-        return df
+        return None
 
 
 def get_trend_direction(df: pd.DataFrame) -> str:

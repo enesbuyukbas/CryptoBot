@@ -328,6 +328,7 @@ def generate_signal(df: pd.DataFrame, symbol: str, timeframe: str) -> Optional[D
         
         # ================== SİNYAL DOKÜMANINI OLUŞTUR ==================
         signal = {
+            'indicator_calculation_version': df.attrs.get('indicator_calculation_version'),
             "symbol": symbol,
             "timeframe": timeframe,
             "direction": direction,

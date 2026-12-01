@@ -204,6 +204,7 @@ def save_signal_if_new(signal: Dict) -> bool:
                         "price": signal.get("price"),
                         "reason": signal.get("reason"),
                         "opened_at": signal.get("opened_at"),
+                        "latest_indicator_calculation_version": signal.get("indicator_calculation_version"),
                         # stop_loss, target_price, risk_reward, risk_amount, reward_amount, atr
                         # ilk açılıştaki değerler korunur — fiyat değişse bile üzerine yazılmaz
                         "expires_at": current_time + timedelta(seconds=open_retention),
@@ -223,6 +224,8 @@ def save_signal_if_new(signal: Dict) -> bool:
         else:
             open_retention = OPEN_SIGNAL_RETENTION_SECONDS.get(timeframe, 30 * 86400)
             signal_to_save = {
+                "indicator_calculation_version": signal.get("indicator_calculation_version"),
+                "latest_indicator_calculation_version": signal.get("indicator_calculation_version"),
                 "symbol": symbol,
                 "timeframe": timeframe,
                 "direction": direction,

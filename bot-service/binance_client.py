@@ -2,6 +2,8 @@ import time
 import logging
 import requests
 import pandas as pd
+import numpy as np
+from indicator_policy import KLINE_PAGE_LIMIT
 from datetime import datetime, timezone
 from typing import List, Optional
 
@@ -105,21 +107,38 @@ def fetch_klines(symbol: str, interval: str, limit: int = CANDLE_LIMIT) -> Optio
         - close_time: Mumun kapanış zamanı (datetime)
     """
     endpoint = "/api/v3/klines"
-    params = {
-        "symbol": symbol,
-        "interval": interval,
-        "limit": limit + 1  # Son mumun incomplete olma ihtimaline karşı
-    }
+    durations = {'15m': 900000, '1h': 3600000, '4h': 14400000, '1d': 86400000}
+    if type(limit) is not int or not 1 <= limit <= 10000 or interval not in durations:
+        raise ValueError('Invalid history limit or unsupported interval')
+    # Freeze the cutoff across pages/retries. A candle closing during fetch
+    # belongs to the next run, not to a partially newer history snapshot.
+    current_time = pd.Timestamp.now(tz=timezone.utc).floor('ms')
+    cutoff_ms = current_time.value // 1_000_000
 
     for attempt in range(MAX_RETRIES):
         try:
-            response = requests.get(
-                SPOT_URL + endpoint,
-                params=params,
-                timeout=REQUEST_TIMEOUT
-            )
-            response.raise_for_status()
-            data = response.json()
+            data = []
+            end_time = cutoff_ms - 1
+            closed_count = 0
+            while closed_count < limit:
+                page_size = min(KLINE_PAGE_LIMIT, limit - closed_count + 1)
+                response = requests.get(SPOT_URL + endpoint, params={
+                    'symbol': symbol, 'interval': interval, 'limit': page_size,
+                    'endTime': int(end_time)}, timeout=REQUEST_TIMEOUT)
+                response.raise_for_status()
+                page = response.json()
+                if not page:
+                    break
+                if not isinstance(page, list) or len(page) > page_size:
+                    raise ValueError('Invalid kline page')
+                opens = [int(row[0]) for row in page]
+                if len(set(opens)) != len(opens) or max(opens) > end_time:
+                    raise ValueError('Duplicate or non-progressing kline page')
+                data.extend(page)
+                closed_count += sum(int(row[6]) < cutoff_ms for row in page)
+                end_time = min(opens) - 1
+                if len(page) < page_size:
+                    break
 
             if not data or len(data) == 0:
                 logger.warning(f"⚠️ {symbol} için veri boş")
@@ -138,22 +157,29 @@ def fetch_klines(symbol: str, interval: str, limit: int = CANDLE_LIMIT) -> Optio
             # Timestamp dönüşümleri (UTC)
             df["open_time"] = pd.to_datetime(df["open_time"], unit="ms", utc=True)
             df["close_time"] = pd.to_datetime(df["close_time"], unit="ms", utc=True)
+            if df[['open_time', 'close_time']].isna().any().any():
+                raise ValueError('Missing candle timestamp')
 
             # Sayısal kolonları float'a çevir
             numeric_columns = ["open", "high", "low", "close", "volume"]
             for col in numeric_columns:
-                df[col] = pd.to_numeric(df[col], errors="coerce")
-
-            # NaN kontrolü
-            df.dropna(subset=["close"], inplace=True)
+                df[col] = pd.to_numeric(df[col], errors="coerce").astype(float)
 
             # Son mum incomplete olabilir, onu çıkar
             # (close_time şu andan küçük olanları al)
-            current_time = pd.Timestamp.now(tz=timezone.utc)
             df = df[df["close_time"] < current_time]
-
-            # İlk CANDLE_LIMIT kadarını al
-            df = df.tail(limit)
+            df = df.sort_values('open_time').tail(limit)
+            if (not np.isfinite(df[numeric_columns].to_numpy()).all() or
+                    (df[['open', 'high', 'low', 'close']] <= 0).any().any() or
+                    (df['volume'] < 0).any() or
+                    (df['low'] > df[['open', 'close']].min(axis=1)).any() or
+                    (df['high'] < df[['open', 'close']].max(axis=1)).any()):
+                raise ValueError('Invalid closed OHLCV history')
+            duration = pd.Timedelta(milliseconds=durations[interval])
+            if (df['open_time'].duplicated().any() or
+                    not df['open_time'].diff().iloc[1:].eq(duration).all() or
+                    not (df['close_time'] - df['open_time']).eq(duration - pd.Timedelta(milliseconds=1)).all()):
+                raise ValueError('Missing or malformed candle interval')
 
             # Gereksiz kolonları kaldır
             df = df[["open_time", "open", "high", "low", "close", "volume", "close_time"]]

@@ -26,8 +26,8 @@ def process_single_symbol(symbol: str, timeframe: str) -> str:
         # 1. Veri çek
         df = fetch_klines(symbol, timeframe, limit=CANDLE_LIMIT)
         
-        if df is None or len(df) < 200:
-            logger.debug(f"⚠️ {symbol} - {timeframe}: Yetersiz veri ({len(df) if df is not None else 0}/200)")
+        if df is None or len(df) < CANDLE_LIMIT:
+            logger.debug(f"⚠️ {symbol} - {timeframe}: Yetersiz veri ({len(df) if df is not None else 0}/{CANDLE_LIMIT})")
             return "no_signal"
         
         # 2. İndikatörleri hesapla
