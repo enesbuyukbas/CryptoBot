@@ -1,4 +1,6 @@
 import logging
+from math import isfinite
+from numbers import Real
 import pandas as pd
 from datetime import datetime, timezone
 from typing import Optional, Dict, List
@@ -44,8 +46,20 @@ def calculate_atr_based_levels(entry_price: float, atr_value: float, direction: 
             "reward_amount": float
         }
     """
-    # Timeframe'e göre risk ayarlarını al
-    risk_settings = TIMEFRAME_RISK_SETTINGS.get(timeframe, {"atr_sl": 2.0, "rr": 2.0})
+    # Raises ValueError for invalid inputs or unrepresentable price levels.
+    # Invalid inputs/rounded levels must never become publishable signals.
+    # Preserve the existing eight-decimal storage convention; this is not
+    # exchange tick-size/order validation (no orders are submitted here).
+    for name, value in (("entry_price", entry_price), ("atr_value", atr_value)):
+        if isinstance(value, bool) or not isinstance(value, Real) or not isfinite(value) or value <= 0:
+            raise ValueError(f"{name} must be a finite positive number")
+    if direction not in ("BUY", "SELL"):
+        raise ValueError("direction must be BUY or SELL")
+    if timeframe not in TIMEFRAME_RISK_SETTINGS:
+        raise ValueError("Unsupported timeframe")
+
+    entry_price, atr_value = float(entry_price), float(atr_value)
+    risk_settings = TIMEFRAME_RISK_SETTINGS[timeframe]
     atr_sl_multiplier = risk_settings["atr_sl"]
     rr = risk_settings["rr"]
     
@@ -59,29 +73,32 @@ def calculate_atr_based_levels(entry_price: float, atr_value: float, direction: 
         stop_loss = entry_price + (atr_value * atr_sl_multiplier)
         target_price = entry_price - (atr_value * atr_sl_multiplier * rr)
         
-    else:
-        # Geçersiz direction
-        return {
-            "stop_loss": entry_price,
-            "target_price": entry_price,
-            "risk_reward": 0,
-            "risk_amount": 0,
-            "reward_amount": 0
-        }
-    
-    # Risk ve reward miktarlarını hesapla
-    risk_amount = abs(entry_price - stop_loss)
-    reward_amount = abs(target_price - entry_price)
-    
-    # Risk/Reward oranını hesapla
-    actual_rr = reward_amount / risk_amount if risk_amount > 0 else 0
+    if not all(isfinite(value) and value > 0 for value in (stop_loss, target_price)):
+        raise ValueError("Stop and target must be finite positive prices")
+
+    stop_loss, target_price = round(stop_loss, 8), round(target_price, 8)
+    valid_order = (
+        0 < stop_loss < entry_price < target_price if direction == "BUY"
+        else 0 < target_price < entry_price < stop_loss
+    )
+    if not valid_order:
+        raise ValueError("Rounded stop, entry and target must be strictly ordered")
+
+    # Derive all published amounts from the published rounded levels.
+    risk_amount = round(abs(entry_price - stop_loss), 8)
+    reward_amount = round(abs(target_price - entry_price), 8)
+    if not all(isfinite(value) and value > 0 for value in (risk_amount, reward_amount)):
+        raise ValueError("Rounded risk and reward must be finite and positive")
+    actual_rr = round(reward_amount / risk_amount, 2)
+    if not isfinite(actual_rr) or actual_rr <= 0:
+        raise ValueError("Risk/reward must be finite and positive")
     
     return {
-        "stop_loss": round(stop_loss, 8),
-        "target_price": round(target_price, 8),
-        "risk_reward": round(actual_rr, 2),
-        "risk_amount": round(risk_amount, 8),
-        "reward_amount": round(reward_amount, 8)
+        "stop_loss": stop_loss,
+        "target_price": target_price,
+        "risk_reward": actual_rr,
+        "risk_amount": risk_amount,
+        "reward_amount": reward_amount
     }
 
 
@@ -301,10 +318,13 @@ def generate_signal(df: pd.DataFrame, symbol: str, timeframe: str) -> Optional[D
             return None
         
         # ================== ATR TABANLI STOP & TARGET HESAPLA ==================
+        try:
+            atr_levels = calculate_atr_based_levels(last_row['close'], last_row['atr'], direction, timeframe)
+        except ValueError as exc:
+            logger.warning(f"{symbol} - {timeframe}: Invalid price levels; signal skipped: {exc}")
+            return None
         entry_price = float(last_row['close'])
         atr_value = float(last_row['atr'])
-        
-        atr_levels = calculate_atr_based_levels(entry_price, atr_value, direction, timeframe)
         
         # ================== SİNYAL DOKÜMANINI OLUŞTUR ==================
         signal = {

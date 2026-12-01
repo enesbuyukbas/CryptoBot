@@ -255,10 +255,15 @@ export class SignalTableComponent implements OnInit, OnDestroy {
     }
   }
 
-  formatPrice(value: number): string {
-    if (value === 0) return '0.00000';
-    if (value < 0.00001) return value.toFixed(8);
-    return value.toFixed(5);
+  formatPrice(value: number | null | undefined): string {
+    if (value == null || !Number.isFinite(value) || value < 0) return '—';
+    // Preserve very small legacy prices instead of displaying a false zero.
+    if (value > 0 && value < 1e-20) return value.toString();
+    return value.toLocaleString('en-US', {
+      useGrouping: false,
+      minimumFractionDigits: 5,
+      maximumFractionDigits: 20
+    });
   }
 
   formatDateTime(dateString: string): string {
