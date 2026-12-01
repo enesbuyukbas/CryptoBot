@@ -1,0 +1,84 @@
+{
+  "contractVersion": 1,
+  "activation": "design_only",
+  "activationRequires": ["atomic_writer", "chronological_evaluator", "safe_migration", "reader_support_for_all_six_statuses"],
+  "market": "binance_spot",
+  "activeScope": ["venue", "market", "symbol", "timeframe", "strategy.id"],
+  "activeLimit": 1,
+  "sameDirectionSameVersion": "append_observation_keep_entry_and_deadline",
+  "oppositeDirectionOrNewStrategyVersion": "resolve_previous_then_supersede_before_opening_replacement",
+  "execution": "theoretical_only",
+  "scenarios": { "BUY": "theoretical_long", "SELL": "theoretical_short" },
+  "entry": {
+    "priceSource": "first_valid_current_quote_fetched_during_signal_generation",
+    "timestampSource": "quote_observed_at_utc",
+    "missingQuote": "do_not_open_signal",
+    "analysisCandleIsEntry": false,
+    "trackingStartsAt": "entry.observedAt"
+  },
+  "validitySeconds": { "15m": 14400, "1h": 86400, "4h": 345600, "1d": 1209600 },
+  "validityStartsAt": "entry.observedAt",
+  "extendValidityOnObservation": false,
+  "retentionDays": 90,
+  "retentionStartsAt": "endedAt",
+  "openSignalTtl": null,
+  "statuses": ["open", "tp_hit", "sl_hit", "superseded", "expired", "ambiguous"],
+  "terminalStatuses": ["tp_hit", "sl_hit", "superseded", "expired", "ambiguous"],
+  "allowedTransitions": {
+    "open": ["open", "tp_hit", "sl_hit", "superseded", "expired", "ambiguous"],
+    "tp_hit": [], "sl_hit": [], "superseded": [], "expired": [], "ambiguous": []
+  },
+  "immutablePaths": [
+    "schemaVersion", "signalId", "venue", "market", "symbol", "timeframe", "direction",
+    "scenario", "strategy", "entry", "publishedAt", "validUntil", "evaluationVersion"
+  ],
+  "observationIdentity": {
+    "fields": ["venue", "market", "symbol", "timeframe", "candleClosedAt", "strategy.id", "strategy.version"],
+    "encoding": "UTF-8 JSON array in listed order, compact separators, no whitespace, UTC millisecond timestamp",
+    "algorithm": "sha256",
+    "prefix": "obs_",
+    "duplicate": "no_new_signal_or_observation",
+    "olderCandle": "must_not_replace_latest_observation"
+  },
+  "outcomeRules": {
+    "firstTouch": "earliest_proven_event_in_contiguous_history",
+    "doubleTouch": "use_finer_data_else_ambiguous",
+    "dataGap": "defer_final_result_and_mark_coverage_gap",
+    "unrecoverableGap": "ambiguous_not_tp_or_sl",
+    "beforeEntry": "exclude",
+    "atOrAfterValidityDeadline": "exclude_from_tp_sl",
+    "pendingPastDeadline": "not_actionable_do_not_extend_deadline_or_release_slot_as_a_win",
+    "supersession": "check_earlier_history_before_superseded_finalization",
+    "expiry": "require_coverage_through_valid_until_before_expired_finalization",
+    "terminalCorrection": "separate_audited_process_not_ordinary_refresh"
+  },
+  "legacy": {
+    "recordClass": "legacy_unverified",
+    "contract": null,
+    "missingInitialValues": "keep_null_never_copy_latest_values",
+    "bothTrue": "conflicting_unverified",
+    "tpTrueOnly": "reported_tp_unverified",
+    "slTrueOnly": "reported_sl_unverified",
+    "bothNullOrMissing": "reported_open_unverified",
+    "bothFalse": "unresolved_unverified",
+    "mixedFalseAndNull": "unresolved_unverified",
+    "automaticHistoricalReclassification": false
+  },
+  "apiCompatibility": {
+    "route": "/api/signals",
+    "existingFields": "preserve_names_types_and_meanings",
+    "additiveFields": ["signalId", "firstOpenedAt", "recordClass", "contract"],
+    "signalId": "existing_Mongo_ObjectId_as_lowercase_24_hex_string",
+    "firstOpenedAt": "existing_first_opened_at_only_else_null_not_current_quote_time",
+    "legacyStatus": "do_not_infer_new_contract_status_from_legacy_flags",
+    "newReaders": "prefer_contract_when_present_otherwise_show_legacy_unverified",
+    "oldReaders": "continue_consuming_unchanged_flat_fields",
+    "terminalCompatibility": "non_tp_sl_terminal_states_cannot_be_expressed_by_legacy_booleans_do_not_roll_out_before_reader_support"
+  },
+  "ownership": {
+    "A02": "contract_schemas_examples_and_offline_validation_only",
+    "A03": "atomic_writer_and_immutable_entry_enforcement",
+    "A04": "chronological_outcome_evaluation_and_checkpointing",
+    "A05": "legacy_migration_and_retention_activation_after_capacity_check"
+  }
+}
