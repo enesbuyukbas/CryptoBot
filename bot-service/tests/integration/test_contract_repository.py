@@ -1,0 +1,281 @@
+from concurrent.futures import ThreadPoolExecutor
+from copy import deepcopy
+from datetime import datetime, timedelta, timezone
+import json
+import os
+from pathlib import Path
+import sys
+from threading import Barrier
+import unittest
+from unittest.mock import patch
+
+from bson import ObjectId
+
+ROOT = Path(__file__).resolve().parents[3]
+sys.path.insert(0, str(ROOT / 'bot-service'))
+sys.path.insert(0, str(ROOT / 'bot-service/tests'))
+from contract_repository import (ContractRepository, ObservationConflict, ResolutionRequired,
+                                 StaleRevision, TerminalStateError)
+from signal_contract import ContractError, observation_id, utc
+from mongo_test_support import connect_test_database
+
+EXAMPLES = json.loads((ROOT / 'contracts/fixtures/signals.json').read_text(encoding='utf-8'))
+
+
+def stamp(dt):
+    return dt.isoformat(timespec='milliseconds').replace('+00:00', 'Z')
+
+
+def candidate(hour=0, direction='BUY', version=None, symbol='TESTUSDT'):
+    c = deepcopy(EXAMPLES['open'])
+    c['signalId'] = str(ObjectId())
+    c['symbol'] = symbol
+    c['direction'] = direction
+    c['scenario'] = 'theoretical_long' if direction == 'BUY' else 'theoretical_short'
+    if version:
+        c['strategy']['version'] = version
+    start = datetime(2026, 12, 1, tzinfo=timezone.utc) + timedelta(hours=hour)
+    obs = c['entry']['analysis']
+    obs.update(candleClosedAt=stamp(start), analyzedAt=stamp(start + timedelta(minutes=1)), direction=direction)
+    obs['observationId'] = observation_id(c, obs)
+    c['latestObservation'] = deepcopy(obs)
+    c['entry']['observedAt'] = stamp(start + timedelta(minutes=2))
+    c['publishedAt'] = stamp(start + timedelta(minutes=3))
+    c['validUntil'] = stamp(start + timedelta(days=1, minutes=2))
+    c['coverage']['from'] = c['entry']['observedAt']
+    if direction == 'SELL':
+        c['entry']['levels'].update(stopLoss=104.6, targetPrice=94.52)
+    return c
+
+
+def resolution(c, status='tp_hit', replacement=None):
+    c = deepcopy(c)
+    end = (utc(replacement['entry']['observedAt']) if replacement else
+           utc(c['entry']['observedAt']) + timedelta(minutes=30))
+    if status == 'expired':
+        end = utc(c['validUntil'])
+    c.update(status=status, endedAt=stamp(end), resolvedAt=stamp(max(end, utc(c['publishedAt'])) + timedelta(seconds=1)),
+             retentionUntil=stamp(end + timedelta(days=90)))
+    c['coverage'].update(status='complete', checkedThrough=stamp(end), gaps=[])
+    reasons = {'tp_hit': 'target_touched', 'sl_hit': 'stop_touched',
+               'expired': 'validity_elapsed', 'superseded': 'direction_changed'}
+    out = dict(touchAt=None, touchPrice=None, observedAt=None, observedPrice=None,
+               uncertainInterval=None, reason=reasons[status], supersededBySignalId=None)
+    if status in ('tp_hit', 'sl_hit'):
+        out.update(touchAt=stamp(end), touchPrice=c['entry']['levels']['targetPrice' if status == 'tp_hit' else 'stopLoss'])
+    if replacement:
+        out['supersededBySignalId'] = replacement['signalId']
+        if replacement['strategy']['version'] != c['strategy']['version']:
+            out['reason'] = 'strategy_changed'
+    c['outcome'] = out
+    return c
+
+
+class RepositoryIntegrationTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.client, cls.db = connect_test_database(os.environ.get('CRYPTOBOT_TEST_MONGODB_URI'))
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.client.close()
+
+    def setUp(self):
+        for name in ('signal_v1', 'signal_observations_v1', 'signal_scopes_v1', 'signal_strategies_v1'):
+            self.db.drop_collection(name)
+        self.now = datetime(2026, 12, 1, 12, tzinfo=timezone.utc)
+        self.repo = ContractRepository(self.db, clock=lambda: self.now)
+        self.repo.initialize()
+
+    def race(self, functions):
+        barrier = Barrier(len(functions))
+        def run(fn):
+            barrier.wait(timeout=10)
+            try:
+                return fn()
+            except (StaleRevision, TerminalStateError) as exc:
+                return exc
+        with ThreadPoolExecutor(max_workers=len(functions)) as pool:
+            return list(pool.map(run, functions))
+
+    def test_concurrent_replays_create_exactly_one_signal(self):
+        cs = [candidate() for _ in range(8)]
+        results = self.race([lambda c=c: self.repo.record_observation(c) for c in cs])
+        self.assertEqual(sum(r.action == 'created' for r in results), 1)
+        self.assertEqual(len({r.signal_id for r in results}), 1)
+        self.assertEqual(self.repo.signals.count_documents({}), 1)
+        self.assertEqual(self.repo.observations.count_documents({}), 1)
+        self.assertIsNotNone(self.repo.get_active(cs[0]))
+
+    def test_concurrent_refreshes_never_regress_or_change_entry(self):
+        c = candidate()
+        self.repo.record_observation(c)
+        cs = [candidate(h) for h in range(1, 7)]
+        self.race([lambda c=c: self.repo.record_observation(c) for c in cs])
+        stored = self.repo.get_active(c)['contract']
+        self.assertEqual(stored['latestObservation'], cs[-1]['latestObservation'])
+        for field in ('entry', 'validUntil', 'publishedAt', 'signalId'):
+            self.assertEqual(stored[field], c[field])
+        self.assertEqual(self.repo.signals.count_documents({}), 1)
+        self.assertEqual(self.repo.observations.count_documents({}), 7)
+
+    def test_retry_time_is_ignored_but_changed_evidence_rejected(self):
+        c = candidate()
+        first = self.repo.record_observation(c)
+        retry = candidate()
+        retry['entry']['analysis']['analyzedAt'] = '2026-12-01T00:01:30.000Z'
+        retry['latestObservation'] = deepcopy(retry['entry']['analysis'])
+        self.assertEqual(self.repo.record_observation(retry).signal_id, first.signal_id)
+        retry['entry']['analysis']['strength'] = 1
+        retry['latestObservation'] = deepcopy(retry['entry']['analysis'])
+        with self.assertRaises(ObservationConflict):
+            self.repo.record_observation(retry)
+        self.assertEqual(self.repo.observations.count_documents({}), 1)
+
+    def test_strategy_definition_is_immutable_across_scopes(self):
+        self.repo.record_observation(candidate())
+        other = candidate(symbol='OTHERUSDT')
+        key = next(iter(other['strategy']['parameters']))
+        other['strategy']['parameters'][key] += 1
+        with self.assertRaises(ObservationConflict):
+            self.repo.record_observation(other)
+        self.assertEqual(self.repo.scopes.count_documents({}), 1)
+
+    def test_closure_race_has_one_winner_and_cannot_reopen(self):
+        c = candidate()
+        self.repo.record_observation(c)
+        results = self.race([lambda status=s: self.repo.commit_evaluation(c['signalId'], 1, resolution(c, status))
+                             for s in ('tp_hit', 'sl_hit')])
+        self.assertEqual(sum(isinstance(r, TerminalStateError) for r in results), 1)
+        self.assertIsNone(self.repo.get_active(c))
+        closed = self.repo.get_signal(c['signalId'])
+        self.assertEqual(self.repo.commit_evaluation(c['signalId'], 1, closed['contract']).action, 'duplicate')
+        with self.assertRaises(TerminalStateError):
+            self.repo.commit_evaluation(c['signalId'], 2, c)
+        self.assertEqual(self.repo.record_observation(candidate()).action, 'duplicate')
+        newer = candidate(1)
+        self.repo.record_observation(newer)
+        self.repo.commit_evaluation(newer['signalId'], 1, resolution(newer))
+        self.assertIsNone(self.repo.get_active(c))
+        self.assertEqual(self.repo.signals.count_documents({'contract.status': 'open'}), 0)
+
+    def test_direction_replacement_requires_resolution_and_is_atomic(self):
+        c, new = candidate(), candidate(1, 'SELL')
+        self.repo.record_observation(c)
+        with self.assertRaises(ResolutionRequired):
+            self.repo.record_observation(new)
+        self.assertEqual(self.repo.observations.count_documents({}), 1)
+        self.repo.record_observation(new, resolved_active=resolution(c, 'superseded', new), expected_active_revision=1)
+        self.assertEqual(self.repo.get_signal(c['signalId'])['contract']['status'], 'superseded')
+        self.assertEqual(str(self.repo.get_active(new)['_id']), new['signalId'])
+        self.assertEqual(self.repo.signals.count_documents({'contract.status': 'open'}), 1)
+
+    def test_delayed_preclosure_quote_cannot_open_new_signal(self):
+        c = candidate()
+        self.repo.record_observation(c)
+        self.repo.commit_evaluation(c['signalId'], 1, resolution(c))
+        self.assertEqual(self.repo.record_observation(candidate(0.25)).action, 'ignored_stale')
+        self.assertIsNone(self.repo.get_active(c))
+        self.assertEqual(self.repo.signals.count_documents({}), 1)
+
+    def test_retired_strategy_cannot_replace_new_version(self):
+        c, new = candidate(), candidate(version='2-example')
+        self.repo.record_observation(c)
+        self.repo.record_observation(new, resolved_active=resolution(c, 'superseded', new), expected_active_revision=1)
+        self.assertEqual(self.repo.record_observation(candidate(2)).action, 'ignored_stale')
+        self.assertEqual(str(self.repo.get_active(c)['_id']), new['signalId'])
+
+    def test_stale_evaluator_and_replacement_cannot_overwrite_refresh(self):
+        c = candidate()
+        self.repo.record_observation(c)
+        self.repo.record_observation(candidate(1))
+        with self.assertRaises(StaleRevision):
+            self.repo.commit_evaluation(c['signalId'], 1, resolution(c))
+        new = candidate(2, 'SELL')
+        with self.assertRaises(StaleRevision):
+            self.repo.record_observation(new, resolved_active=resolution(c, 'superseded', new), expected_active_revision=1)
+        self.assertEqual(self.repo.signals.count_documents({}), 1)
+        self.assertEqual(self.repo.get_active(c)['revision'], 2)
+
+    def test_checkpoint_cannot_regress_and_outcome_commits_with_checkpoint(self):
+        c = candidate()
+        self.repo.record_observation(c)
+        checked = deepcopy(c)
+        checked['coverage'].update(status='complete', checkedThrough='2026-12-01T00:20:00.000Z')
+        self.repo.commit_evaluation(c['signalId'], 1, checked)
+        with self.assertRaises(ContractError):
+            self.repo.commit_evaluation(c['signalId'], 2, c)
+        terminal = resolution(c)
+        self.repo.commit_evaluation(c['signalId'], 2, terminal)
+        self.assertEqual(self.repo.get_signal(c['signalId'])['contract'], terminal)
+
+    def test_gap_cannot_be_reported_as_confirmed_hit(self):
+        c = candidate()
+        self.repo.record_observation(c)
+        result = resolution(c)
+        result['coverage'].update(status='gap', checkedThrough=None,
+                                 gaps=[{'from': c['entry']['observedAt'], 'to': result['endedAt']}])
+        with self.assertRaises(ContractError):
+            self.repo.commit_evaluation(c['signalId'], 1, result)
+        self.assertEqual(self.repo.get_active(c)['revision'], 1)
+
+    def test_evaluation_rejects_entry_changes_and_noninteger_revision(self):
+        c = candidate()
+        self.repo.record_observation(c)
+        changed = resolution(c)
+        changed['entry']['analysis']['strength'] = 1
+        with self.assertRaises(ContractError):
+            self.repo.commit_evaluation(c['signalId'], 1, changed)
+        with self.assertRaises(ContractError):
+            self.repo.commit_evaluation(c['signalId'], True, resolution(c))
+        self.assertEqual(self.repo.get_active(c)['contract'], c)
+
+    def test_evaluation_failure_rolls_back_outcome_and_checkpoint(self):
+        c = candidate()
+        self.repo.record_observation(c)
+        with patch.object(self.repo.scopes, 'update_one', side_effect=RuntimeError('injected failure')):
+            with self.assertRaisesRegex(RuntimeError, 'injected'):
+                self.repo.commit_evaluation(c['signalId'], 1, resolution(c))
+        self.assertEqual(self.repo.get_active(c)['contract'], c)
+        self.assertEqual(self.repo.get_active(c)['revision'], 1)
+
+    def test_creation_failure_rolls_back_all_four_collections(self):
+        c = candidate()
+        with patch.object(self.repo.observations, 'insert_one', side_effect=RuntimeError('injected failure')):
+            with self.assertRaisesRegex(RuntimeError, 'injected'):
+                self.repo.record_observation(c)
+        for collection in (self.repo.signals, self.repo.observations, self.repo.scopes, self.repo.strategies):
+            self.assertEqual(collection.count_documents({}), 0)
+        self.assertEqual(self.repo.record_observation(c).action, 'created')
+
+    def test_replacement_failure_restores_old_active_and_receipts(self):
+        c, new = candidate(), candidate(1, 'SELL')
+        self.repo.record_observation(c)
+        with patch.object(self.repo.observations, 'insert_one', side_effect=RuntimeError('injected failure')):
+            with self.assertRaisesRegex(RuntimeError, 'injected'):
+                self.repo.record_observation(new, resolved_active=resolution(c, 'superseded', new), expected_active_revision=1)
+        self.assertEqual(self.repo.get_active(c)['contract'], c)
+        self.assertEqual(self.repo.signals.count_documents({}), 1)
+        self.assertEqual(self.repo.observations.count_documents({}), 1)
+
+    def test_expired_active_requires_resolution_before_new_open(self):
+        c = candidate()
+        self.repo.record_observation(c)
+        self.now += timedelta(days=1)
+        new = candidate(25)
+        with self.assertRaises(ResolutionRequired):
+            self.repo.record_observation(new)
+        self.repo.record_observation(new, resolved_active=resolution(c, 'expired'), expected_active_revision=1)
+        self.assertEqual(self.repo.get_signal(c['signalId'])['contract']['status'], 'expired')
+
+    def test_reinitialize_preserves_replay_and_has_no_ttl(self):
+        c = candidate()
+        self.repo.record_observation(c)
+        other = ContractRepository(self.db, clock=lambda: self.now)
+        other.initialize()
+        self.assertEqual(other.record_observation(candidate()).action, 'duplicate')
+        self.assertEqual(set(self.db.list_collection_names()),
+                         {'__test_guard', 'signal_v1', 'signal_scopes_v1', 'signal_observations_v1', 'signal_strategies_v1'})
+        for name in self.db.list_collection_names():
+            for index in self.db[name].list_indexes():
+                self.assertNotIn('expireAfterSeconds', index)
