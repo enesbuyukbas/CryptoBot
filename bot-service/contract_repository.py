@@ -133,8 +133,13 @@ class ContractRepository:
             require(utc(updated["resolvedAt"]) <= now, "Cannot commit a future resolution")
         through = updated["coverage"]["checkedThrough"]
         require(through is None or utc(through) <= now, "Cannot checkpoint future history")
+        change = {"$set": {"contract": updated}, "$inc": {"revision": 1}}
+        if updated['status'] in TERMINAL:
+            change['$set']['retentionUntilDate'] = utc(updated['retentionUntil'])
+        else:
+            change['$unset'] = {'retentionUntilDate': ''}
         result = self.signals.update_one({"_id": current["_id"], "revision": expected_revision,
-            "contract.status": "open"}, {"$set": {"contract": updated}, "$inc": {"revision": 1}}, session=session)
+            "contract.status": "open"}, change, session=session)
         if result.matched_count != 1:
             raise StaleRevision("Conditional signal update lost its revision")
         return WriteResult("evaluated", str(current["_id"]), expected_revision + 1)
