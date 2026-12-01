@@ -14,10 +14,10 @@ namespace backend_service.Models
         public int PageSize { get; set; }
 
         [JsonPropertyName("totalCount")]
-        public int TotalCount { get; set; }
+        public long TotalCount { get; set; }
 
         [JsonPropertyName("totalPages")]
-        public int TotalPages { get; set; }
+        public long TotalPages { get; set; }
 
         [JsonPropertyName("timeframe")]
         public string Timeframe { get; set; } = default!;

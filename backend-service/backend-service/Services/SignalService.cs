@@ -1,157 +1,116 @@
-﻿using backend_service.Models;
+using backend_service.Models;
 using Microsoft.Extensions.Options;
+using MongoDB.Bson;
+using MongoDB.Bson.Serialization;
 using MongoDB.Driver;
-using MongoDB.Driver.Linq;
+using System.Text.RegularExpressions;
 
 namespace backend_service.Services
 {
     public class SignalService
     {
         private readonly IMongoCollection<Signal> _signalsCollection;
+        private readonly TimeProvider _clock;
+        private static readonly TimeSpan QueryMaxTime = TimeSpan.FromSeconds(5);
 
-        public SignalService(IOptions<MongoDBSettings> mongoDBSettings)
+        public SignalService(IOptions<MongoDBSettings> settings, TimeProvider clock)
+            : this(new MongoClient(settings.Value.ConnectionString)
+                .GetDatabase(settings.Value.DatabaseName).GetCollection<Signal>(settings.Value.SignalsCollection), clock) { }
+
+        // Explicit collection injection enables isolated tests without reading application settings.
+        public SignalService(IMongoCollection<Signal> collection, TimeProvider clock)
         {
-            var client = new MongoClient(mongoDBSettings.Value.ConnectionString);
-            var database = client.GetDatabase(mongoDBSettings.Value.DatabaseName);
-            _signalsCollection = database.GetCollection<Signal>(mongoDBSettings.Value.SignalsCollection);
+            _signalsCollection = collection;
+            _clock = clock;
         }
 
-        public async Task<List<Signal>> GetSignalsAsync() =>
-            await _signalsCollection.Find(signal => true).ToListAsync();
+        private static SortDefinition<Signal> StableSort => Builders<Signal>.Sort
+            .Descending(s => s.OpenedAt).Descending(s => s.Strength).Descending(s => s.Id);
 
-        public async Task<List<Signal>> GetTopSignalsAsync()
+        public async Task<List<Signal>> GetSignalsAsync(SignalPageQuery query, CancellationToken ct = default)
         {
-            // Sadece açık sinyalleri getir (tp_hit ve sl_hit her ikisi de null olmalı)
-            var filter = Builders<Signal>.Filter.And(
-                Builders<Signal>.Filter.Eq(s => s.TpHit, null),
-                Builders<Signal>.Filter.Eq(s => s.SlHit, null)
-            );
-            return await _signalsCollection.Find(filter)
-                .SortByDescending(s => s.Strength)
-                .ThenByDescending(s => s.OpenedAt)
-                .Limit(3)
-                .ToListAsync();
+            query.EnsureValid();
+            ct.ThrowIfCancellationRequested();
+            return await _signalsCollection.Find(Builders<Signal>.Filter.Empty, new FindOptions { MaxTime = QueryMaxTime })
+                .Sort(StableSort).Skip(checked((query.Page - 1) * query.PageSize)).Limit(query.PageSize).ToListAsync(ct);
         }
 
-        public async Task<SignalPagedResponseDto> GetFilteredSignalsAsync(
-            string timeframe,
-            string? symbol = null,
-            string? direction = null,
-            int? minStrength = null,
-            string? status = null,
-            int page = 1,
-            int pageSize = 25)
+        public async Task<List<Signal>> GetTopSignalsAsync(CancellationToken ct = default)
         {
-            // Validate inputs
-            if (page < 1) page = 1;
-            if (pageSize < 1 || pageSize > 1000) pageSize = 25;
+            ct.ThrowIfCancellationRequested();
+            var f = Builders<Signal>.Filter;
+            return await _signalsCollection.Find(f.Eq(s => s.TpHit, null) & f.Eq(s => s.SlHit, null),
+                    new FindOptions { MaxTime = QueryMaxTime })
+                .Sort(Builders<Signal>.Sort.Descending(s => s.Strength).Descending(s => s.OpenedAt).Descending(s => s.Id))
+                .Limit(3).ToListAsync(ct);
+        }
 
-            // Determine freshness window based on timeframe and status
-            var cutoffDate = status == "closed"
-                ? timeframe switch
-                {
-                    "15m" => DateTime.UtcNow.AddDays(-3),
-                    "1h"  => DateTime.UtcNow.AddDays(-7),
-                    "4h"  => DateTime.UtcNow.AddDays(-15),
-                    "1d"  => DateTime.UtcNow.AddDays(-30),
-                    _     => DateTime.UtcNow.AddDays(-7)
-                }
-                : timeframe switch
-                {
-                    "15m" => DateTime.UtcNow.AddHours(-24),
-                    "1h" => DateTime.UtcNow.AddDays(-3),
-                    "4h" => DateTime.UtcNow.AddDays(-7),
-                    "1d" => DateTime.UtcNow.AddDays(-30),
-                    _ => DateTime.UtcNow.AddHours(-24)
-                };
-
-            // Build base filter
-            var filterBuilder = Builders<Signal>.Filter;
-            var filters = new List<FilterDefinition<Signal>>
-            {
-                filterBuilder.Eq(s => s.Timeframe, timeframe),
-                filterBuilder.Gte(s => s.OpenedAt, cutoffDate)
-            };
-
-            // Add optional filters
-            if (!string.IsNullOrEmpty(symbol))
-            {
-                filters.Add(filterBuilder.Regex(s => s.Symbol, new MongoDB.Bson.BsonRegularExpression(symbol, "i"))); // case-insensitive
-            }
-
-            if (!string.IsNullOrEmpty(direction))
-            {
-                filters.Add(filterBuilder.Eq(s => s.Direction, direction));
-            }
-
-            if (minStrength.HasValue)
-            {
-                filters.Add(filterBuilder.Gte(s => s.Strength, minStrength.Value));
-            }
-
-            if (status == "open")
-            {
-                filters.Add(filterBuilder.Eq(s => s.TpHit, null));
-                filters.Add(filterBuilder.Eq(s => s.SlHit, null));
-            }
-            else if (status == "closed")
-            {
-                var tpClosed = filterBuilder.Ne(s => s.TpHit, null);
-                var slClosed = filterBuilder.Ne(s => s.SlHit, null);
-                filters.Add(filterBuilder.Or(tpClosed, slClosed));
-            }
-
-            var combinedFilter = filterBuilder.And(filters);
-
-            // Get all matching signals
-            var allSignals = await _signalsCollection
-                .Find(combinedFilter)
-                .ToListAsync();
-
-            // Açık sinyaller: symbol başına yalnızca en son kayıt göster
-            // Kapanmış sinyaller: tüm geçmiş kayıtları göster (her biri ayrı sinyal)
-            List<Signal> latestPerSymbol;
-            if (status == "closed")
-            {
-                latestPerSymbol = allSignals;
-            }
-            else
-            {
-                latestPerSymbol = allSignals
-                    .GroupBy(s => s.Symbol)
-                    .Select(g => g.OrderByDescending(s => s.OpenedAt).First())
-                    .ToList();
-            }
-
-            // Sort: openedAt desc, then strength desc
-            var sorted = latestPerSymbol
-                .OrderByDescending(s => s.OpenedAt)
-                .ThenByDescending(s => s.Strength)
-                .ToList();
-
-            // Calculate pagination
-            var totalCount = sorted.Count;
-            var totalPages = (int)Math.Ceiling(totalCount / (double)pageSize);
-            var skipCount = (page - 1) * pageSize;
-
-            // Apply pagination
-            var paginatedItems = sorted
-                .Skip(skipCount)
-                .Take(pageSize)
-                .ToList();
-
-            return new SignalPagedResponseDto
-            {
-                Items = paginatedItems.Select(MapToDto).ToList(),
-                Page = page,
-                PageSize = pageSize,
-                TotalCount = totalCount,
-                TotalPages = totalPages,
-                Timeframe = timeframe
+        public async Task<SignalPagedResponseDto> GetFilteredSignalsAsync(SignalQuery query, CancellationToken ct = default)
+        {
+            query.EnsureValid();
+            ct.ThrowIfCancellationRequested();
+            var stages = BuildPipeline(query, _clock.GetUtcNow().UtcDateTime);
+            // One command computes the count and page from the same matched/grouped stream.
+            // Only the bounded page is deserialized into Signal objects in the application.
+            using var cursor = await _signalsCollection.AggregateAsync<BsonDocument>(stages,
+                new AggregateOptions { AllowDiskUse = true, MaxTime = QueryMaxTime }, ct);
+            var result = await cursor.SingleAsync(ct);
+            var total = result["total"].AsBsonArray;
+            var count = total.Count == 0 ? 0L : total[0]["count"].ToInt64();
+            return new SignalPagedResponseDto {
+                Items = result["items"].AsBsonArray.Select(x => MapToDto(BsonSerializer.Deserialize<Signal>(x.AsBsonDocument))).ToList(),
+                Page = query.Page, PageSize = query.PageSize, TotalCount = count,
+                TotalPages = count / query.PageSize + (count % query.PageSize == 0 ? 0 : 1), Timeframe = query.Timeframe
             };
         }
 
-        private SignalResponseDto MapToDto(Signal signal)
+        public static BsonDocument[] BuildPipeline(SignalQuery query, DateTime utcNow)
+        {
+            query.EnsureValid();
+            var age = query.Status == "closed" ? query.Timeframe switch {
+                "15m" => TimeSpan.FromDays(3), "1h" => TimeSpan.FromDays(7),
+                "4h" => TimeSpan.FromDays(15), _ => TimeSpan.FromDays(30)
+            } : query.Timeframe switch {
+                "15m" => TimeSpan.FromHours(24), "1h" => TimeSpan.FromDays(3),
+                "4h" => TimeSpan.FromDays(7), _ => TimeSpan.FromDays(30)
+            };
+            var filter = new BsonDocument { { "timeframe", query.Timeframe },
+                { "opened_at", new BsonDocument("$gte", utcNow - age) } };
+            if (query.SearchSymbol is { } symbol)
+                filter.Add("symbol", new BsonRegularExpression(Regex.Escape(symbol), "i"));
+            if (!string.IsNullOrEmpty(query.Direction)) filter.Add("direction", query.Direction);
+            if (query.MinStrength.HasValue) filter.Add("strength", new BsonDocument("$gte", query.MinStrength.Value));
+            if (query.Status == "open") {
+                filter.Add("tp_hit", BsonNull.Value); filter.Add("sl_hit", BsonNull.Value);
+            } else if (query.Status == "closed") {
+                filter.Add("$or", new BsonArray {
+                    new BsonDocument("tp_hit", new BsonDocument("$ne", BsonNull.Value)),
+                    new BsonDocument("sl_hit", new BsonDocument("$ne", BsonNull.Value)) });
+            }
+            var stages = new List<BsonDocument> { new("$match", filter) };
+            var sort = new BsonDocument { { "opened_at", -1 }, { "strength", -1 }, { "_id", -1 } };
+            stages.Add(new BsonDocument("$sort", sort));
+            if (query.Status != "closed") {
+                stages.Add(new BsonDocument("$group", new BsonDocument {
+                    { "_id", "$symbol" }, { "signal", new BsonDocument("$first", "$$ROOT") } }));
+                stages.Add(new BsonDocument("$replaceRoot", new BsonDocument("newRoot", "$signal")));
+                stages.Add(new BsonDocument("$sort", sort));
+            }
+            // Keep legacy/v1 extra fields out of the facet response and its BSON size budget.
+            var projection = new BsonDocument();
+            foreach (var name in new[] { "_id", "symbol", "timeframe", "direction", "strength", "reason", "price",
+                "first_price", "stop_loss", "target_price", "risk_reward", "risk_amount", "reward_amount", "atr",
+                "opened_at", "created_at", "updated_at", "tp_hit", "sl_hit", "outcome_price" }) projection.Add(name, 1);
+            stages.Add(new BsonDocument("$facet", new BsonDocument {
+                { "items", new BsonArray {
+                    new BsonDocument("$skip", (long)(query.Page - 1) * query.PageSize),
+                    new BsonDocument("$limit", query.PageSize), new BsonDocument("$project", projection) } },
+                { "total", new BsonArray { new BsonDocument("$count", "count") } }
+            }));
+            return stages.ToArray();
+        }
+
+        public static SignalResponseDto MapToDto(Signal signal)
         {
             return new SignalResponseDto
             {
@@ -178,4 +137,3 @@ namespace backend_service.Services
         }
     }
 }
-
