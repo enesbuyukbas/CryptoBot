@@ -235,6 +235,18 @@ await Test("HTTP response shape and literal search are compatible",async()=> {
     Check(body.GetProperty("items")[0].GetProperty("symbol").GetString()=="BTC.USDT");
     Check((await http.GetFromJsonAsync<JsonElement>("/api/signals")).ValueKind==JsonValueKind.Array);
 });
+await Test("A11 all signal endpoints expose stable, distinct record IDs",async()=> {
+    await Seed(Record(1,"BTCUSDT",true),Record(2,"BTCUSDT",true),Record(3,"BTCUSDT"));
+    var history=await http.GetFromJsonAsync<JsonElement>("/api/signals/filtered?status=closed");
+    var ids=history.GetProperty("items").EnumerateArray().Select(x=>x.GetProperty("id").GetString()).ToArray();
+    Check(ids.Length==2 && ids.Distinct().Count()==2 && ids.Contains(ObjectId.Parse(1.ToString("x24")).ToString()));
+    var repeated=await http.GetFromJsonAsync<JsonElement>("/api/signals/filtered?status=closed");
+    Check(ids.SequenceEqual(repeated.GetProperty("items").EnumerateArray().Select(x=>x.GetProperty("id").GetString())));
+    foreach(var path in new[]{"/api/signals","/api/signals/top"}) {
+        var list=await http.GetFromJsonAsync<JsonElement>(path);
+        Check(list.GetArrayLength()>0 && list.EnumerateArray().All(x=>ObjectId.TryParse(x.GetProperty("id").GetString(),out _)));
+    }
+});
 await Test("HTTP RequestAborted cancels a running database command",async()=> {
     await Block("aggregate");
     var before=failures.Count;

@@ -1,4 +1,5 @@
 export interface Signal {
+  id: string; // Persistent API record identity, including repeated symbols in history.
   symbol: string;
   timeframe: string;
   direction: string;

@@ -114,6 +114,7 @@ namespace backend_service.Services
         {
             return new SignalResponseDto
             {
+                Id = signal.Id.ToString(),
                 Symbol = signal.Symbol,
                 Timeframe = signal.Timeframe,
                 Direction = signal.Direction,

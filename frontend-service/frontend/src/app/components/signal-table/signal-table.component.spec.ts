@@ -65,7 +65,7 @@ describe('SignalTableComponent A08 data lifecycle', () => {
   let component: SignalTableComponent;
   let http: HttpTestingController;
   const sample = (timeframe = '15m'): Signal => ({
-    symbol: 'TESTUSDT', timeframe, direction: 'BUY', strength: 80, reason: [],
+    id: '000000000000000000000001', symbol: 'TESTUSDT', timeframe, direction: 'BUY', strength: 80, reason: [],
     price: 100, targetPrice: 110, stopLoss: 95, riskReward: 2, riskAmount: 5,
     rewardAmount: 10, atr: 2, openedAt: '2026-12-01T00:00:00Z',
     createdAt: '2026-12-01T00:00:00Z', updatedAt: '2026-12-01T00:00:00Z'
@@ -249,7 +249,7 @@ describe('SignalTableComponent price precision', () => {
     spyOn(component, 'loadHistorySignals');
     spyOn(component, 'loadMultiTimeframeData');
     component.signals = [{
-      symbol: 'TESTUSDT', timeframe: '1h', direction: 'BUY', strength: 80,
+      id: '000000000000000000000001', symbol: 'TESTUSDT', timeframe: '1h', direction: 'BUY', strength: 80,
       reason: [], price: 0.000012, firstPrice: 0.000012,
       targetPrice: 0.000013, stopLoss: 0.000011, riskReward: 1,
       riskAmount: 0.000001, rewardAmount: 0.000001, atr: 0.000001,

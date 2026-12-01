@@ -12,7 +12,7 @@
   <!-- TOP 3 FEATURED CARDS -->
   <h2 class="mb-3">⭐ Top Signals</h2>
   <div class="row row-cols-1 row-cols-md-3 g-3 mb-5">
-    <div class="col" *ngFor="let s of top3Signals; trackBy: trackBySymbol">
+    <div class="col" *ngFor="let s of top3Signals; trackBy: trackBySignalId">
       <div class="card h-100 shadow-sm border-0 featured-card">
         <div class="card-body">
           <div class="d-flex justify-content-between align-items-start">
@@ -128,11 +128,11 @@
 
         <div class="col-12 col-sm-6 col-lg-3 mb-3">
           <label class="form-label">Page Size:</label>
-          <select class="form-select" [(ngModel)]="pageSize" (change)="currentPage=1; loadFilteredSignals()">
-            <option value="10">10</option>
-            <option value="25">25</option>
-            <option value="50">50</option>
-            <option value="100">100</option>
+          <select class="form-select" [ngModel]="activeTab === 'closed' ? historyPageSize : pageSize" (ngModelChange)="onPageSizeChange($event)" aria-label="Page size">
+            <option [ngValue]="10">10</option>
+            <option [ngValue]="25">25</option>
+            <option [ngValue]="50">50</option>
+            <option [ngValue]="100">100</option>
           </select>
         </div>
       </div>
@@ -168,7 +168,7 @@
         </tr>
       </thead>
       <tbody>
-        <tr *ngFor="let signal of signals; trackBy: trackBySymbol">
+        <tr *ngFor="let signal of signals; trackBy: trackBySignalId">
           <td class="fw-semibold">
             {{ signal.symbol }}
             <div class="small mt-1" *ngIf="getActiveTimeframes(signal.symbol).length > 0">
@@ -196,14 +196,14 @@
           <td><span [ngClass]="getOutcomeClass(signal)">{{ getOutcomeLabel(signal) }}</span></td>
           <td class="reasons-cell">
             <span class="reasons-badge cursor-pointer" style="background: rgba(56, 189, 248, 0.12); color: #38bdf8; border: 1px solid rgba(56, 189, 248, 0.25);"
-                  [attr.data-popover-id]="getReasonPopoverId(signal.symbol, signal.timeframe)"
-                  (click)="toggleReasonPopover(getReasonPopoverId(signal.symbol, signal.timeframe), $event)"
+                  [attr.data-popover-id]="getReasonPopoverId(signal)"
+                  (click)="toggleReasonPopover(getReasonPopoverId(signal), $event)"
                   (blur)="closeReasonPopover()">
               {{ getReasonSummary(signal.reason) }}
             </span>
             <!-- Reasons Popover -->
             <div class="reasons-popover"
-                 *ngIf="openPopoverId === getReasonPopoverId(signal.symbol, signal.timeframe) && popoverPosition"
+                 *ngIf="openPopoverId === getReasonPopoverId(signal) && popoverPosition"
                  [style.top.px]="popoverPosition.top"
                  [style.left.px]="popoverPosition.left"
                  (click)="$event.stopPropagation()">
@@ -231,7 +231,7 @@
     <div *ngIf="signals.length === 0 && !isLoading && !signalsError" class="text-muted text-center py-5">
       No signals found
     </div>
-    <div class="signal-mobile-card" *ngFor="let signal of signals; trackBy: trackBySymbol">
+    <div class="signal-mobile-card" *ngFor="let signal of signals; trackBy: trackBySignalId">
       <!-- Card header: symbol + direction badge -->
       <div class="signal-card-head">
         <div class="signal-card-symbol">
@@ -311,7 +311,7 @@
   <!-- PAGINATION -->
   <nav aria-label="Page navigation" class="pagination-wrapper">
     <div class="text-muted small" style="order: -1; width: 100%;">
-      Showing {{ ((currentPage - 1) * pageSize) + 1 }} to {{ getMin(currentPage * pageSize, pagedResponse?.totalCount || 0) }}
+      Showing {{ signals.length ? ((currentPage - 1) * pageSize) + 1 : 0 }} to {{ signals.length ? getMin(currentPage * pageSize, pagedResponse?.totalCount || 0) : 0 }}
       of {{ pagedResponse?.totalCount || 0 }} signals
     </div>
 
@@ -399,7 +399,7 @@
             </tr>
           </thead>
           <tbody>
-            <tr *ngFor="let signal of historySignals; trackBy: trackBySymbol">
+            <tr *ngFor="let signal of historySignals; trackBy: trackBySignalId">
               <td class="fw-semibold">{{ signal.symbol }}</td>
               <td>{{ signal.timeframe }}</td>
               <td>
@@ -418,12 +418,12 @@
               <td class="small">{{ formatDateTime(signal.openedAt) }}</td>
               <td class="reasons-cell">
                 <span class="reasons-badge" style="background: rgba(56, 189, 248, 0.12); color: #38bdf8; border: 1px solid rgba(56, 189, 248, 0.25);"
-                      [attr.data-popover-id]="getReasonPopoverId(signal.symbol, signal.timeframe)"
-                      (click)="toggleReasonPopover(getReasonPopoverId(signal.symbol, signal.timeframe), $event)">
+                      [attr.data-popover-id]="getReasonPopoverId(signal)"
+                      (click)="toggleReasonPopover(getReasonPopoverId(signal), $event)">
                   {{ getReasonSummary(signal.reason) }}
                 </span>
                 <div class="reasons-popover"
-                     *ngIf="openPopoverId === getReasonPopoverId(signal.symbol, signal.timeframe) && popoverPosition"
+                     *ngIf="openPopoverId === getReasonPopoverId(signal) && popoverPosition"
                      [style.top.px]="popoverPosition.top"
                      [style.left.px]="popoverPosition.left"
                      (click)="$event.stopPropagation()">
@@ -450,7 +450,7 @@
       <div *ngIf="historySignals.length === 0 && !isHistoryLoading && !historyError" class="text-muted text-center py-5">
         No closed signals found
       </div>
-      <div class="signal-mobile-card" *ngFor="let signal of historySignals; trackBy: trackBySymbol">
+      <div class="signal-mobile-card" *ngFor="let signal of historySignals; trackBy: trackBySignalId">
         <div class="signal-card-head">
           <div class="signal-card-symbol">{{ signal.symbol }}</div>
           <span class="badge" [ngClass]="getDirectionClass(signal.direction)">{{ getDirectionLabel(signal.direction) }}</span>
@@ -502,9 +502,9 @@
     </div>
 
     <!-- History Pagination -->
-    <nav aria-label="History page navigation" class="pagination-wrapper" *ngIf="(historyPagedResponse?.totalPages || 0) > 1">
+    <nav aria-label="History page navigation" class="pagination-wrapper">
       <div class="text-muted small" style="order: -1; width: 100%;">
-        Showing {{ ((historyCurrentPage - 1) * historyPageSize) + 1 }} to {{ getMin(historyCurrentPage * historyPageSize, historyPagedResponse?.totalCount || 0) }}
+        Showing {{ historySignals.length ? ((historyCurrentPage - 1) * historyPageSize) + 1 : 0 }} to {{ historySignals.length ? getMin(historyCurrentPage * historyPageSize, historyPagedResponse?.totalCount || 0) : 0 }}
         of {{ historyPagedResponse?.totalCount || 0 }} signals
       </div>
       <ul class="pagination mb-0 d-none d-sm-flex">
@@ -523,6 +523,22 @@
             Next
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M9 18l6-6-6-6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
           </a>
+        </li>
+      </ul>
+      <ul class="pagination history-mobile-pagination mb-0 d-flex d-sm-none" *ngIf="(historyPagedResponse?.totalPages || 0) > 1">
+        <li class="page-item">
+          <button type="button" class="page-link page-link--nav" aria-label="Previous history page"
+                  [disabled]="isHistoryLoading || historyCurrentPage <= 1" (click)="onHistoryPageChange(historyCurrentPage - 1)">‹</button>
+        </li>
+        <li class="page-item" [class.active]="p === historyCurrentPage" *ngFor="let p of getHistoryMobilePageNumbers()">
+          <span class="page-link" *ngIf="p === -1">&hellip;</span>
+          <button type="button" class="page-link" *ngIf="p !== -1" [disabled]="isHistoryLoading"
+                  [attr.aria-current]="p === historyCurrentPage ? 'page' : null" (click)="onHistoryPageChange(p)">{{ p }}</button>
+        </li>
+        <li class="page-item">
+          <button type="button" class="page-link page-link--nav" aria-label="Next history page"
+                  [disabled]="isHistoryLoading || historyCurrentPage >= (historyPagedResponse?.totalPages || 0)"
+                  (click)="onHistoryPageChange(historyCurrentPage + 1)">›</button>
         </li>
       </ul>
     </nav>

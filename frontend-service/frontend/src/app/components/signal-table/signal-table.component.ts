@@ -110,12 +110,17 @@ export class SignalTableComponent implements OnInit, OnDestroy {
       const filter: SignalFilter = {
         timeframe: tf,
         page: 1,
-        pageSize: 1000, // Get all available signals for this timeframe
+        pageSize: 1000, // Bounded availability snapshot; warn if truncated.
+        status: 'open',
+        minStrength: this.minStrength > 0 ? this.minStrength : undefined,
         symbol: this.symbolSearch || undefined,
         direction: this.selectedDirection ? (this.selectedDirection as 'BUY' | 'SELL') : undefined
       };
       this.request(`availability-${tf}`, this.signalService.getFilteredSignals(filter), data => {
         this.allTimeframeSignals.set(tf, data.items ?? []);
+        if (data.totalCount > (data.items?.length ?? 0)) {
+          this.availabilityError = 'Some timeframe badges may be incomplete because the result limit was reached.';
+        }
       }, () => {
         this.allTimeframeSignals.delete(tf);
         this.availabilityError = 'Timeframe availability could not be updated.';
@@ -150,6 +155,7 @@ export class SignalTableComponent implements OnInit, OnDestroy {
     this.request('signals', this.signalService.getFilteredSignals(filter), data => {
       this.pagedResponse = data;
       this.signals = data.items ?? [];
+      if (this.activeTab === 'open') this.reconcilePopover(this.signals);
       this.isLoading = false;
       this.refreshPrices();
     }, () => {
@@ -195,6 +201,7 @@ export class SignalTableComponent implements OnInit, OnDestroy {
     this.request('history', this.signalService.getFilteredSignals(filter), data => {
       this.historyPagedResponse = data;
       this.historySignals = data.items ?? [];
+      if (this.activeTab === 'closed') this.reconcilePopover(this.historySignals);
       this.isHistoryLoading = false;
     }, () => {
       this.historyError = 'History could not be updated. Any displayed data is from the last successful request.';
@@ -203,10 +210,23 @@ export class SignalTableComponent implements OnInit, OnDestroy {
   }
 
   onTabChange(tab: 'open' | 'closed'): void {
+    this.closeReasonPopover();
     this.activeTab = tab;
     if (tab === 'closed') {
+      this.loadHistorySignals();
+    }
+  }
+
+  onPageSizeChange(size: number): void {
+    if (![10, 25, 50, 100].includes(size)) return;
+    if (this.activeTab === 'closed') {
+      this.historyPageSize = size;
       this.historyCurrentPage = 1;
       this.loadHistorySignals();
+    } else {
+      this.pageSize = size;
+      this.currentPage = 1;
+      this.loadFilteredSignals();
     }
   }
 
@@ -469,7 +489,8 @@ export class SignalTableComponent implements OnInit, OnDestroy {
     timeframes.forEach(tf => {
       if (tf !== this.selectedTimeframe) {
         const signals = this.allTimeframeSignals.get(tf) ?? [];
-        if (signals.some(s => s.symbol === symbol)) {
+        if (signals.some(s => s.symbol === symbol && s.tpHit == null && s.slHit == null &&
+          s.strength >= this.minStrength && (!this.selectedDirection || s.direction === this.selectedDirection))) {
           active.push(tf);
         }
       }
@@ -504,9 +525,14 @@ export class SignalTableComponent implements OnInit, OnDestroy {
    *  middle         → [1, -1, cur, -1, total]
    */
   getMobilePageNumbers(): number[] {
-    if (!this.pagedResponse) return [1];
-    const total = this.pagedResponse.totalPages;
-    const cur   = this.currentPage;
+    return this.mobilePageNumbers(this.pagedResponse?.totalPages ?? 0, this.currentPage);
+  }
+
+  getHistoryMobilePageNumbers(): number[] {
+    return this.mobilePageNumbers(this.historyPagedResponse?.totalPages ?? 0, this.historyCurrentPage);
+  }
+
+  private mobilePageNumbers(total: number, cur: number): number[] {
     if (total <= 5) return Array.from({ length: total }, (_, i) => i + 1);
     if (cur <= 2)          return [1, 2, 3, -1, total];
     if (cur >= total - 1)  return [1, -1, total - 2, total - 1, total];
@@ -525,7 +551,7 @@ export class SignalTableComponent implements OnInit, OnDestroy {
 
   getMin = Math.min;
 
-  trackBySymbol = (_: number, item: Signal) => item?.symbol ?? _;
+  trackBySignalId = (_: number, item: Signal) => item.id;
 
   // Popover position for fixed positioning
 
@@ -575,6 +601,12 @@ export class SignalTableComponent implements OnInit, OnDestroy {
     window.addEventListener('scroll', this.scrollListener, true);
   }
 
+  private reconcilePopover(signals: Signal[]): void {
+    if (this.openPopoverId && !signals.some(s => this.getReasonPopoverId(s) === this.openPopoverId)) {
+      this.closeReasonPopover();
+    }
+  }
+
   closeReasonPopover(): void {
     this.openPopoverId = null;
     this.popoverPosition = null;
@@ -586,8 +618,8 @@ export class SignalTableComponent implements OnInit, OnDestroy {
     }
   }
 
-  getReasonPopoverId(symbol: string, timeframe: string): string {
-    return `reasons-${symbol}-${timeframe}`;
+  getReasonPopoverId(signal: Signal): string {
+    return `reasons-${encodeURIComponent(signal.id)}`;
   }
 
   // Get color for strength value

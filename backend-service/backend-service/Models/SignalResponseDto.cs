@@ -4,6 +4,9 @@ namespace backend_service.Models
 {
     public class SignalResponseDto
     {
+        [JsonPropertyName("id")]
+        public string Id { get; set; } = default!;
+
         [JsonPropertyName("symbol")]
         public string Symbol { get; set; } = default!;
 
