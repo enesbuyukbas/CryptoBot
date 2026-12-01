@@ -30,9 +30,4 @@ export class ContactComponent {
     }
   ];
 
-  openLink(url: string, external: boolean): void {
-    if (external) {
-      window.open(url, '_blank', 'noopener,noreferrer');
-    }
-  }
 }

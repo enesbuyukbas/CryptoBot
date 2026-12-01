@@ -52,6 +52,20 @@ describe('Hero A09 metrics', () => {
     expect(element.textContent).toContain('30 gün');
   });
 
+  it('A12 keeps hidden slides inert and detail controls keyboard reachable', () => {
+    flushAll(); fixture.detectChanges();
+    const root: HTMLElement = fixture.nativeElement;
+    expect(root.querySelector('.slide.inactive')?.hasAttribute('inert')).toBeTrue();
+    component.go(1); fixture.detectChanges();
+    const button = root.querySelector('.metric-details-toggle') as HTMLButtonElement;
+    expect(button.tagName).toBe('BUTTON'); button.click(); fixture.detectChanges();
+    expect(button.getAttribute('aria-expanded')).toBe('true');
+    expect(root.querySelector('#metric-detail-fng')?.getAttribute('aria-hidden')).toBe('false');
+    expect(root.querySelector('.card-face--front')?.hasAttribute('inert')).toBeTrue();
+    button.click(); fixture.detectChanges();
+    expect(button.getAttribute('aria-expanded')).toBe('false');
+  });
+
   it('preserves unknown observation date instead of replacing it with fetch time', () => {
     for (const request of http.match(() => true)) {
       const key = keys[request.request.url.split('/').pop()!];

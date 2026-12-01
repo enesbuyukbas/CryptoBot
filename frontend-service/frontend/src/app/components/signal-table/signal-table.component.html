@@ -54,13 +54,13 @@
   <h2 class="mb-3">📈 Signal Dashboard</h2>
 
   <!-- TABS -->
-  <div class="signal-tabs mb-4">
-    <button class="signal-tab-btn" [class.active]="activeTab === 'open'" (click)="onTabChange('open')">
+  <div class="signal-tabs mb-4" role="group" aria-label="Signal list">
+    <button class="signal-tab-btn" [class.active]="activeTab === 'open'" [attr.aria-pressed]="activeTab === 'open'" (click)="onTabChange('open')">
       <span class="signal-tab-icon">📡</span>
       Active Signals
       <span class="signal-tab-count" *ngIf="pagedResponse?.totalCount">{{ pagedResponse?.totalCount }}</span>
     </button>
-    <button class="signal-tab-btn" [class.active]="activeTab === 'closed'" (click)="onTabChange('closed')">
+    <button class="signal-tab-btn" [class.active]="activeTab === 'closed'" [attr.aria-pressed]="activeTab === 'closed'" (click)="onTabChange('closed')">
       <span class="signal-tab-icon">📋</span>
       History
       <span class="signal-tab-count signal-tab-count--muted" *ngIf="historyPagedResponse?.totalCount">{{ historyPagedResponse?.totalCount }}</span>
@@ -71,8 +71,8 @@
     <div class="card-body">
       <!-- Timeframe Tabs -->
       <div class="mb-3">
-        <label class="form-label fw-bold">Timeframe:</label>
-        <div class="btn-group" role="group">
+        <span class="form-label fw-bold">Timeframe:</span>
+        <div class="btn-group" role="group" aria-label="Timeframe">
           <input type="radio" class="btn-check" name="timeframe" id="tf15m"
                  [checked]="selectedTimeframe === '15m'"
                  (change)="onTimeframeChange('15m')">
@@ -98,14 +98,14 @@
       <!-- Other Filters -->
       <div class="row">
         <div class="col-12 col-sm-6 col-lg-3 mb-3">
-          <label class="form-label">Symbol Search:</label>
-          <input type="text" class="form-control" placeholder="BTC, ETH, CHZ..."
+          <label class="form-label" for="symbol-search">Symbol Search:</label>
+          <input id="symbol-search" maxlength="64" type="text" class="form-control" placeholder="BTC, ETH, CHZ..."
                  [(ngModel)]="symbolSearch" (change)="onSymbolSearchChange()">
         </div>
 
         <div class="col-12 col-sm-6 col-lg-3 mb-3">
-          <label class="form-label">Direction:</label>
-          <select class="form-select" [(ngModel)]="selectedDirection" (change)="onDirectionChange()">
+          <label class="form-label" for="signal-direction">Direction:</label>
+          <select id="signal-direction" class="form-select" [(ngModel)]="selectedDirection" (change)="onDirectionChange()">
             <option value="">All</option>
             <option value="BUY">BUY (LONG)</option>
             <option value="SELL">SELL (SHORT)</option>
@@ -113,8 +113,8 @@
         </div>
 
         <div class="col-12 col-sm-6 col-lg-3 mb-3">
-          <label class="form-label">Minimum Strength:</label>
-          <div class="btn-group w-100" role="group">
+          <span class="form-label">Minimum Strength:</span>
+          <div class="btn-group w-100" role="group" aria-label="Minimum strength">
             <ng-container *ngFor="let p of minStrengthPresets; let i = index">
               <input type="radio" class="btn-check" name="strength" [id]="'str' + i"
                      [checked]="minStrength === p"
@@ -127,8 +127,8 @@
         </div>
 
         <div class="col-12 col-sm-6 col-lg-3 mb-3">
-          <label class="form-label">Page Size:</label>
-          <select class="form-select" [ngModel]="activeTab === 'closed' ? historyPageSize : pageSize" (ngModelChange)="onPageSizeChange($event)" aria-label="Page size">
+          <label class="form-label" for="page-size">Page Size:</label>
+          <select id="page-size" class="form-select" [ngModel]="activeTab === 'closed' ? historyPageSize : pageSize" (ngModelChange)="onPageSizeChange($event)" aria-label="Page size">
             <option [ngValue]="10">10</option>
             <option [ngValue]="25">25</option>
             <option [ngValue]="50">50</option>
@@ -152,19 +152,19 @@
     <table class="table table-hover table-striped table-bordered align-middle text-center">
       <thead class="table-dark">
         <tr>
-          <th>Coin</th>
-          <th>Timeframe</th>
-          <th>Direction</th>
-          <th>Strength</th>
-          <th>Entry</th>
-          <th>Current</th>
-          <th>Change</th>
-          <th>Target</th>
-          <th>Stop Loss</th>
-          <th>Opened At</th>
-          <th>Freshness</th>
-          <th>Outcome</th>
-          <th>Reasons</th>
+          <th scope="col">Coin</th>
+          <th scope="col">Timeframe</th>
+          <th scope="col">Direction</th>
+          <th scope="col">Strength</th>
+          <th scope="col">Entry</th>
+          <th scope="col">Current</th>
+          <th scope="col">Change</th>
+          <th scope="col">Target</th>
+          <th scope="col">Stop Loss</th>
+          <th scope="col">Opened At</th>
+          <th scope="col">Freshness</th>
+          <th scope="col">Outcome</th>
+          <th scope="col">Reasons</th>
         </tr>
       </thead>
       <tbody>
@@ -195,14 +195,17 @@
           <td class="small">{{ getRelativeFreshness(signal.openedAt) }}</td>
           <td><span [ngClass]="getOutcomeClass(signal)">{{ getOutcomeLabel(signal) }}</span></td>
           <td class="reasons-cell">
-            <span class="reasons-badge cursor-pointer" style="background: rgba(56, 189, 248, 0.12); color: #38bdf8; border: 1px solid rgba(56, 189, 248, 0.25);"
+            <button type="button" class="reasons-badge cursor-pointer" style="background: rgba(56, 189, 248, 0.12); color: #38bdf8; border: 1px solid rgba(56, 189, 248, 0.25);"
                   [attr.data-popover-id]="getReasonPopoverId(signal)"
+                  [attr.aria-expanded]="openPopoverId === getReasonPopoverId(signal)"
+                  [attr.aria-controls]="openPopoverId === getReasonPopoverId(signal) ? getReasonPopoverId(signal) + '-content' : null"
                   (click)="toggleReasonPopover(getReasonPopoverId(signal), $event)"
-                  (blur)="closeReasonPopover()">
+                  >
               {{ getReasonSummary(signal.reason) }}
-            </span>
+            </button>
             <!-- Reasons Popover -->
-            <div class="reasons-popover"
+            <div class="reasons-popover" role="region" [attr.aria-label]="signal.symbol + ' reasons'"
+                 [id]="getReasonPopoverId(signal) + '-content'"
                  *ngIf="openPopoverId === getReasonPopoverId(signal) && popoverPosition"
                  [style.top.px]="popoverPosition.top"
                  [style.left.px]="popoverPosition.left"
@@ -318,54 +321,54 @@
     <!-- Desktop pagination (hidden on mobile) -->
     <ul class="pagination mb-0 d-none d-sm-flex">
       <li class="page-item" [class.disabled]="currentPage === 1">
-        <a class="page-link page-link--nav page-link--text" (click)="onPageChange(currentPage - 1)" href="javascript:void(0)" aria-label="Previous">
+        <button type="button" class="page-link page-link--nav page-link--text" (click)="onPageChange(currentPage - 1)" aria-label="Previous" [disabled]="isLoading || currentPage <= 1">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
             <path d="M15 18l-6-6 6-6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
           </svg>
           Previous
-        </a>
+        </button>
       </li>
 
       <li class="page-item" [class.active]="p === currentPage" *ngFor="let p of getPageNumbers()">
         <span class="page-link" *ngIf="p === -1">&hellip;</span>
-        <a class="page-link" *ngIf="p !== -1" (click)="onPageChange(p)" href="javascript:void(0)">
+        <button type="button" class="page-link" *ngIf="p !== -1" (click)="onPageChange(p)" [attr.aria-current]="p === currentPage ? 'page' : null">
           {{ p }}
-        </a>
+        </button>
       </li>
 
       <li class="page-item" [class.disabled]="currentPage === (pagedResponse?.totalPages || 1)">
-        <a class="page-link page-link--nav page-link--text" (click)="onPageChange(currentPage + 1)" href="javascript:void(0)" aria-label="Next">
+        <button type="button" class="page-link page-link--nav page-link--text" (click)="onPageChange(currentPage + 1)" aria-label="Next" [disabled]="isLoading || currentPage >= (pagedResponse?.totalPages || 0)">
           Next
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
             <path d="M9 18l6-6-6-6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
           </svg>
-        </a>
+        </button>
       </li>
     </ul>
 
     <!-- Mobile pagination (hidden on sm+) -->
     <ul class="pagination mb-0 d-flex d-sm-none">
       <li class="page-item" [class.disabled]="currentPage === 1">
-        <a class="page-link page-link--nav" (click)="onPageChange(currentPage - 1)" href="javascript:void(0)" aria-label="Previous">
+        <button type="button" class="page-link page-link--nav" (click)="onPageChange(currentPage - 1)" aria-label="Previous" [disabled]="isLoading || currentPage <= 1">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true">
             <path d="M15 18l-6-6 6-6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
           </svg>
-        </a>
+        </button>
       </li>
 
       <li class="page-item" [class.active]="p === currentPage" *ngFor="let p of getMobilePageNumbers()">
         <span class="page-link" *ngIf="p === -1">&hellip;</span>
-        <a class="page-link" *ngIf="p !== -1" (click)="onPageChange(p)" href="javascript:void(0)">
+        <button type="button" class="page-link" *ngIf="p !== -1" (click)="onPageChange(p)" [attr.aria-current]="p === currentPage ? 'page' : null">
           {{ p }}
-        </a>
+        </button>
       </li>
 
       <li class="page-item" [class.disabled]="currentPage === (pagedResponse?.totalPages || 1)">
-        <a class="page-link page-link--nav" (click)="onPageChange(currentPage + 1)" href="javascript:void(0)" aria-label="Next">
+        <button type="button" class="page-link page-link--nav" (click)="onPageChange(currentPage + 1)" aria-label="Next" [disabled]="isLoading || currentPage >= (pagedResponse?.totalPages || 0)">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true">
             <path d="M9 18l6-6-6-6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
           </svg>
-        </a>
+        </button>
       </li>
     </ul>
   </nav>
@@ -385,17 +388,17 @@
         <table class="table table-hover table-striped table-bordered align-middle text-center">
           <thead class="table-dark">
             <tr>
-              <th>Coin</th>
-              <th>Timeframe</th>
-              <th>Direction</th>
-              <th>Strength</th>
-              <th>Entry</th>
-              <th>Target</th>
-              <th>Stop Loss</th>
-              <th>Outcome</th>
-              <th>Outcome Price</th>
-              <th>Opened At</th>
-              <th>Reasons</th>
+              <th scope="col">Coin</th>
+              <th scope="col">Timeframe</th>
+              <th scope="col">Direction</th>
+              <th scope="col">Strength</th>
+              <th scope="col">Entry</th>
+              <th scope="col">Target</th>
+              <th scope="col">Stop Loss</th>
+              <th scope="col">Outcome</th>
+              <th scope="col">Outcome Price</th>
+              <th scope="col">Opened At</th>
+              <th scope="col">Reasons</th>
             </tr>
           </thead>
           <tbody>
@@ -417,12 +420,15 @@
               <td>{{ signal.outcomePrice ? formatPrice(signal.outcomePrice) : '—' }}</td>
               <td class="small">{{ formatDateTime(signal.openedAt) }}</td>
               <td class="reasons-cell">
-                <span class="reasons-badge" style="background: rgba(56, 189, 248, 0.12); color: #38bdf8; border: 1px solid rgba(56, 189, 248, 0.25);"
+                <button type="button" class="reasons-badge" style="background: rgba(56, 189, 248, 0.12); color: #38bdf8; border: 1px solid rgba(56, 189, 248, 0.25);"
                       [attr.data-popover-id]="getReasonPopoverId(signal)"
+                  [attr.aria-expanded]="openPopoverId === getReasonPopoverId(signal)"
+                  [attr.aria-controls]="openPopoverId === getReasonPopoverId(signal) ? getReasonPopoverId(signal) + '-content' : null"
                       (click)="toggleReasonPopover(getReasonPopoverId(signal), $event)">
                   {{ getReasonSummary(signal.reason) }}
-                </span>
-                <div class="reasons-popover"
+                </button>
+                <div class="reasons-popover" role="region" [attr.aria-label]="signal.symbol + ' reasons'"
+                 [id]="getReasonPopoverId(signal) + '-content'"
                      *ngIf="openPopoverId === getReasonPopoverId(signal) && popoverPosition"
                      [style.top.px]="popoverPosition.top"
                      [style.left.px]="popoverPosition.left"
@@ -509,20 +515,20 @@
       </div>
       <ul class="pagination mb-0 d-none d-sm-flex">
         <li class="page-item" [class.disabled]="historyCurrentPage === 1">
-          <a class="page-link page-link--nav page-link--text" (click)="onHistoryPageChange(historyCurrentPage - 1)" href="javascript:void(0)">
+          <button type="button" class="page-link page-link--nav page-link--text" (click)="onHistoryPageChange(historyCurrentPage - 1)" [disabled]="isHistoryLoading || historyCurrentPage <= 1">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M15 18l-6-6 6-6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
             Previous
-          </a>
+          </button>
         </li>
         <li class="page-item" [class.active]="p === historyCurrentPage" *ngFor="let p of getHistoryPageNumbers()">
           <span class="page-link" *ngIf="p === -1">&hellip;</span>
-          <a class="page-link" *ngIf="p !== -1" (click)="onHistoryPageChange(p)" href="javascript:void(0)">{{ p }}</a>
+          <button type="button" class="page-link" *ngIf="p !== -1" (click)="onHistoryPageChange(p)" [attr.aria-current]="p === historyCurrentPage ? 'page' : null">{{ p }}</button>
         </li>
         <li class="page-item" [class.disabled]="historyCurrentPage === (historyPagedResponse?.totalPages || 1)">
-          <a class="page-link page-link--nav page-link--text" (click)="onHistoryPageChange(historyCurrentPage + 1)" href="javascript:void(0)">
+          <button type="button" class="page-link page-link--nav page-link--text" (click)="onHistoryPageChange(historyCurrentPage + 1)" [disabled]="isHistoryLoading || historyCurrentPage >= (historyPagedResponse?.totalPages || 0)">
             Next
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M9 18l6-6-6-6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-          </a>
+          </button>
         </li>
       </ul>
       <ul class="pagination history-mobile-pagination mb-0 d-flex d-sm-none" *ngIf="(historyPagedResponse?.totalPages || 0) > 1">

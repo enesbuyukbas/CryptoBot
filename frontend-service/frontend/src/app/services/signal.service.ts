@@ -1,15 +1,15 @@
-import { Injectable } from '@angular/core';
+import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { Signal } from '../models/signal.model';
 import { SignalFilter, SignalPagedResponse } from '../models/signal-filter.model';
-import { environment } from '../../environments/environment';
+import { API_BASE_URL } from '../api-base-url';
 
 @Injectable({
   providedIn: 'root'
 })
 export class SignalService {
-  private apiUrl = `${environment.apiBaseUrl}/api/signals`;
+  private apiUrl = `${inject(API_BASE_URL)}/api/signals`;
 
   constructor(private http: HttpClient) {}
 

@@ -104,6 +104,22 @@ describe('SignalTable A11 history and identity', () => {
     expect(component.openPopoverId).toBeNull();
   });
 
+  it('A12 uses native reason buttons with Escape dismissal and labelled filters', () => {
+    history();
+    const button = fixture.nativeElement.querySelector('.reasons-badge') as HTMLButtonElement;
+    expect(button.tagName).toBe('BUTTON'); button.click(); fixture.detectChanges();
+    expect(button.getAttribute('aria-expanded')).toBe('true');
+    expect(document.getElementById(button.getAttribute('aria-controls')!)).toBeTruthy();
+    document.dispatchEvent(new KeyboardEvent('keydown', {key: 'Escape'})); fixture.detectChanges();
+    expect(component.openPopoverId).toBeNull();
+    expect(button.getAttribute('aria-expanded')).toBe('false');
+    for (const id of ['symbol-search', 'signal-direction', 'page-size']) {
+      expect(fixture.nativeElement.querySelector('label[for="' + id + '"]')).toBeTruthy();
+      expect(fixture.nativeElement.querySelector('#' + id)).toBeTruthy();
+    }
+    expect(fixture.nativeElement.querySelector('a[href="javascript:void(0)"]')).toBeNull();
+  });
+
   it('queries only open signals for badges and excludes closed/weak/opposite records', () => {
     component.minStrength = 70; component.selectedDirection = 'BUY';
     component.loadMultiTimeframeData();

@@ -1,5 +1,6 @@
+<a class="skip-link" href="#main-content">Ana içeriğe geç</a>
 <!-- NAVBAR -->
-<nav class="navbar navbar-expand-lg navbar-dark navbar-custom">
+<nav aria-label="Ana menü" class="navbar navbar-expand-lg navbar-dark navbar-custom">
   <div class="container">
     <a class="navbar-brand navbar-logo-brand" routerLink="/">
       <img src="trendiepilot-icon.png" alt="TrendiePilot" class="navbar-logo-icon">
@@ -10,28 +11,25 @@
         <span class="logo-slogan">Navigating the Market</span>
       </div>
     </a>
-    <button class="navbar-toggler" type="button"
+    <button #navToggle class="navbar-toggler" type="button"
             (click)="isNavOpen = !isNavOpen"
             [attr.aria-expanded]="isNavOpen"
-            aria-label="Menüyü aç/kapat">
+            aria-controls="navbarNav" (keydown.escape)="isNavOpen = false" aria-label="Menüyü aç/kapat">
       <span class="navbar-toggler-icon"></span>
     </button>
-    <div class="navbar-collapse" [class.show]="isNavOpen" id="navbarNav">
+    <div class="navbar-collapse" [class.show]="isNavOpen" id="navbarNav" (keydown.escape)="isNavOpen = false; navToggle.focus()">
       <ul class="navbar-nav ms-auto">
-        <li class="nav-item"><a class="nav-link" routerLink="/" routerLinkActive="active" [routerLinkActiveOptions]="{exact: true}" (click)="isNavOpen = false">Ana Sayfa</a></li>
-        <li class="nav-item"><a class="nav-link" routerLink="/guide" routerLinkActive="active" (click)="isNavOpen = false">Rehber</a></li>
-        <li class="nav-item"><a class="nav-link" routerLink="/contact" routerLinkActive="active" (click)="isNavOpen = false">İletişim</a></li>
+        <li class="nav-item"><a class="nav-link" routerLink="/" routerLinkActive="active" ariaCurrentWhenActive="page" [routerLinkActiveOptions]="{exact: true}" (click)="isNavOpen = false">Ana Sayfa</a></li>
+        <li class="nav-item"><a class="nav-link" routerLink="/guide" routerLinkActive="active" ariaCurrentWhenActive="page" (click)="isNavOpen = false">Rehber</a></li>
+        <li class="nav-item"><a class="nav-link" routerLink="/contact" routerLinkActive="active" ariaCurrentWhenActive="page" (click)="isNavOpen = false">İletişim</a></li>
       </ul>
     </div>
   </div>
 </nav>
 
-<!-- HERO artık bileşen -->
-<app-hero *ngIf="showHero"></app-hero>
-
-
-<!-- İçerik -->
-<router-outlet></router-outlet>
+<main id="main-content" tabindex="-1">
+  <router-outlet></router-outlet>
+</main>
 
 <!-- FOOTER -->
 <app-footer></app-footer>

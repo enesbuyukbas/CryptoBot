@@ -9,15 +9,15 @@
 
   <div class="hero-stats">
     <div class="stat-item">
-      <span class="stat-number" data-target="500">0</span><span class="stat-plus">+</span>
-      <span class="stat-label">Günlük Sinyal</span>
+      <span class="stat-number">30 sn</span>
+      <span class="stat-label">Liste Yenileme</span>
     </div>
     <div class="stat-item">
-      <span class="stat-number" data-target="4">0</span>
+      <span class="stat-number">4</span>
       <span class="stat-label">Zaman Dilimi</span>
     </div>
     <div class="stat-item">
-      <span class="stat-number" data-target="6">0</span>
+      <span class="stat-number">6</span>
       <span class="stat-label">Analiz Göstergesi</span>
     </div>
   </div>
@@ -30,15 +30,19 @@
 
   <div class="flip-cards-container">
     <!-- LONG Kartı -->
-    <div class="flip-card" (click)="toggleFlip($event)">
+    <div class="flip-card" role="button" tabindex="0" [class.flipped]="flipOpen['long']"
+         [attr.aria-pressed]="!!flipOpen['long']" aria-label="LONG açıklaması"
+         (click)="flipOpen['long'] = !flipOpen['long']"
+         (keydown.enter)="flipOpen['long'] = !flipOpen['long']"
+         (keydown.space)="$event.preventDefault(); flipOpen['long'] = !flipOpen['long']">
       <div class="flip-card-inner">
-        <div class="flip-card-front long-card">
+        <div class="flip-card-front long-card" [attr.aria-hidden]="!!flipOpen['long']">
           <div class="card-icon">📈</div>
           <h3>LONG</h3>
           <p>Fiyatın yükseleceği beklentisiyle verilen sinyal</p>
           <span class="flip-hint">Detay için tıkla →</span>
         </div>
-        <div class="flip-card-back long-card-back">
+        <div class="flip-card-back long-card-back" [attr.aria-hidden]="!flipOpen['long']">
           <h3>LONG Sinyal</h3>
           <ul>
             <li>✅ Fiyat artışı bekleniyor</li>
@@ -56,15 +60,19 @@
     </div>
 
     <!-- SHORT Kartı -->
-    <div class="flip-card" (click)="toggleFlip($event)">
+    <div class="flip-card" role="button" tabindex="0" [class.flipped]="flipOpen['short']"
+         [attr.aria-pressed]="!!flipOpen['short']" aria-label="SHORT açıklaması"
+         (click)="flipOpen['short'] = !flipOpen['short']"
+         (keydown.enter)="flipOpen['short'] = !flipOpen['short']"
+         (keydown.space)="$event.preventDefault(); flipOpen['short'] = !flipOpen['short']">
       <div class="flip-card-inner">
-        <div class="flip-card-front short-card">
+        <div class="flip-card-front short-card" [attr.aria-hidden]="!!flipOpen['short']">
           <div class="card-icon">📉</div>
           <h3>SHORT</h3>
           <p>Fiyatın düşeceği beklentisiyle verilen sinyal</p>
           <span class="flip-hint">Detay için tıkla →</span>
         </div>
-        <div class="flip-card-back short-card-back">
+        <div class="flip-card-back short-card-back" [attr.aria-hidden]="!flipOpen['short']">
           <h3>SHORT Sinyal</h3>
           <ul>
             <li>✅ Fiyat düşüşü bekleniyor</li>
@@ -109,14 +117,13 @@
   <h2 class="section-title">🧩 Tablo Alanları Ne Anlama Gelir?</h2>
 
   <div class="indicator-grid">
-    <div class="indicator-card" *ngFor="let ind of indicators"
-         (mouseenter)="ind.active = true" (mouseleave)="ind.active = false">
-      <div class="ind-header">
+    <div class="indicator-card" *ngFor="let ind of indicators; let i = index">
+      <button type="button" class="ind-header" (click)="ind.active = !ind.active" [attr.aria-expanded]="ind.active" [attr.aria-controls]="'indicator-' + i">
         <span class="ind-icon">{{ ind.icon }}</span>
         <span class="ind-name">{{ ind.name }}</span>
-      </div>
+      </button>
       <div class="ind-short">{{ ind.short }}</div>
-      <div class="ind-detail" [class.visible]="ind.active">
+      <div class="ind-detail" [class.visible]="ind.active" [id]="'indicator-' + i" [hidden]="!ind.active">
         <p>{{ ind.detail }}</p>
         <div class="ind-example" *ngIf="ind.example">
           <span class="ex-label">Örnek:</span> {{ ind.example }}
@@ -155,13 +162,13 @@
   <h2 class="section-title">❓ Sık Sorulan Sorular</h2>
 
   <div class="faq-list">
-    <div class="faq-item" *ngFor="let faq of faqs"
-         [class.open]="faq.open" (click)="faq.open = !faq.open">
-      <div class="faq-question">
+    <div class="faq-item" *ngFor="let faq of faqs; let i = index"
+         [class.open]="faq.open">
+      <button type="button" class="faq-question" (click)="faq.open = !faq.open" [attr.aria-expanded]="faq.open" [attr.aria-controls]="'faq-' + i">
         <span>{{ faq.q }}</span>
-        <span class="faq-arrow">{{ faq.open ? '▲' : '▼' }}</span>
-      </div>
-      <div class="faq-answer">
+        <span class="faq-arrow" aria-hidden="true">{{ faq.open ? '▲' : '▼' }}</span>
+      </button>
+      <div class="faq-answer" [id]="'faq-' + i" [hidden]="!faq.open">
         <p>{{ faq.a }}</p>
       </div>
     </div>

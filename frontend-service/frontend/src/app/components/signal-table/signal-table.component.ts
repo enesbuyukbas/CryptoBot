@@ -1,4 +1,4 @@
-import { Component, inject, OnDestroy, OnInit } from '@angular/core';
+import { Component, HostListener, inject, OnDestroy, OnInit } from '@angular/core';
 import { Observable, Subscription, timeout } from 'rxjs';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -601,12 +601,20 @@ export class SignalTableComponent implements OnInit, OnDestroy {
     window.addEventListener('scroll', this.scrollListener, true);
   }
 
+  @HostListener('document:click', ['$event'])
+  closePopoverOutside(event: Event): void {
+    if (this.openPopoverId && event.target instanceof Element && !event.target.closest('.reasons-cell')) {
+      this.closeReasonPopover();
+    }
+  }
+
   private reconcilePopover(signals: Signal[]): void {
     if (this.openPopoverId && !signals.some(s => this.getReasonPopoverId(s) === this.openPopoverId)) {
       this.closeReasonPopover();
     }
   }
 
+  @HostListener('document:keydown.escape')
   closeReasonPopover(): void {
     this.openPopoverId = null;
     this.popoverPosition = null;

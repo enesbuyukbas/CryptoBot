@@ -1,4 +1,4 @@
-import { Component, OnInit, AfterViewInit } from '@angular/core';
+import { Component } from '@angular/core';
 import { CommonModule } from '@angular/common';
 
 @Component({
@@ -8,7 +8,8 @@ import { CommonModule } from '@angular/common';
   templateUrl: './guide.component.html',
   styleUrls: ['./guide.component.css']
 })
-export class GuideComponent implements OnInit, AfterViewInit {
+export class GuideComponent {
+  flipOpen: Record<string, boolean> = {};
 
   // Steps data
   steps = [
@@ -21,14 +22,14 @@ export class GuideComponent implements OnInit, AfterViewInit {
     {
       icon: '🎯',
       title: 'Güç Filtresi Uygula',
-      desc: 'Minimum Strength filtresiyle sadece güçlü sinyalleri listele. 80+ değeri yüksek güvenilirlik gösterir.',
-      tip: 'Başlangıç için 70+ filtresini öneririz.'
+      desc: 'Minimum Strength filtresiyle sadece güçlü sinyalleri listele. Bu puan bir başarı olasılığı değildir.',
+      tip: 'Seçtiğin eşik yalnız listeyi daraltır.'
     },
     {
       icon: '📊',
       title: 'Sinyali Analiz Et',
-      desc: 'Coin adına tıklayarak Reasons etiketlerini incele. Trend, Momentum, RSI ve MACD göstergelerini değerlendir.',
-      tip: 'Çok sayıda yeşil etiket varsa sinyal daha güvenilirdir.'
+      desc: 'Reasons düğmesinden teknik etiketleri incele. Trend, Momentum, RSI ve MACD göstergelerini değerlendir.',
+      tip: 'Renkler gösterge kategorisini belirtir; kazanç garantisi değildir.'
     },
     {
       icon: '⚡',
@@ -45,19 +46,19 @@ export class GuideComponent implements OnInit, AfterViewInit {
   }> = [
     {
       icon: '💪', name: 'Strength (Güç)', active: false,
-      short: 'Sinyalin güvenilirlik puanı (0-100)',
+      short: 'Teknik koşulların birleşik puanı (0–100)',
       detail: 'Birden fazla teknik göstergenin birleşik skoru. Ne kadar yüksekse sinyal o kadar güçlüdür.',
       example: '85 puan → Güçlü sinyal, 60 puan → Orta seviye'
     },
     {
       icon: '⏱️', name: 'Timeframe (Zaman)', active: false,
       short: 'Sinyalin üretildiği mum zaman dilimi',
-      detail: '15m = 15 dakikalık mumlar. Daha büyük zaman dilimi, daha uzun vadeli ve genellikle daha güvenilir sinyal anlamına gelir.',
+      detail: '15m = 15 dakikalık mumlar. Zaman dilimi analizdeki mum süresini belirtir; tek başına güvenilirlik ölçüsü değildir.',
       example: '4h sinyal = Birkaç günlük trend'
     },
     {
       icon: '🎯', name: 'Target (Hedef)', active: false,
-      short: 'Fiyatın ulaşması beklenen seviye',
+      short: 'Hesaplanan hedef fiyat seviyesi',
       detail: 'ATR (Average True Range) bazlı hesaplanır. LONG\'da giriş fiyatının üstünde, SHORT\'da altındadır.',
       example: 'Giriş $1.00 → Hedef $1.10 (+%10)'
     },
@@ -82,13 +83,13 @@ export class GuideComponent implements OnInit, AfterViewInit {
     {
       icon: '📡', name: 'Current (Güncel Fiyat)', active: false,
       short: 'Coinin anlık piyasa fiyatı',
-      detail: 'Binance\'dan canlı olarak çekilen güncel fiyat. Her 30 saniyede bir otomatik güncellenir.',
+      detail: 'Binance\'dan canlı olarak çekilen güncel fiyat. Yaklaşık 30 saniyede bir yenilenir; veri alınamazsa — gösterilir.',
       example: 'Current: $0.0512 → Şu an piyasadaki fiyat'
     },
     {
       icon: '📊', name: 'Change (Değişim)', active: false,
       short: 'Giriş fiyatından bu yana yüzde değişim',
-      detail: 'Entry fiyatına göre mevcut fiyatın ne kadar değiştiğini gösterir. Yeşil = kâr yönünde, Kırmızı = zarar yönünde.',
+      detail: 'Entry fiyatına göre mevcut fiyatın ne kadar değiştiğini gösterir. Yüzde, fiyat farkıdır; işlem ücreti ve gerçekleşmiş getiri hesabı değildir.',
       example: '+5.2% → Giriş fiyatından %5.2 yükselde'
     },
     {
@@ -176,22 +177,22 @@ export class GuideComponent implements OnInit, AfterViewInit {
     {
       open: false,
       q: 'Sinyaller ne sıklıkla güncelleniyor?',
-      a: 'Sinyaller piyasa koşullarına göre sürekli üretilmektedir. 15 dakikalık zaman diliminde her 15 dakikada bir yeni sinyaller oluşabilir.'
+      a: 'Açık sinyaller ve geçmiş listesi ekranda yaklaşık 30 saniyede bir yenilenir. Bu, her yenilemede yeni sinyal üretileceği anlamına gelmez.'
     },
     {
       open: false,
       q: 'İşlem açmak için strength değeri kaç olmalı?',
-      a: 'Genel öneri 70 ve üzeri. Daha düşük riskli işlemler için 80+ filtresi kullanmanızı tavsiye ederiz.'
+      a: 'Strength teknik koşulların puanıdır; risk veya başarı yüzdesi değildir. Filtre, seçilen eşikten düşük puanları gizler.'
     },
     {
       open: false,
       q: 'LONG ve SHORT sinyallerinin farkı nedir?',
-      a: 'LONG sinyali fiyatın yükseleceği anlamına gelir. SHORT sinyali ise fiyatın düşeceğini gösterir. Spot işlemlerde genellikle sadece LONG sinyaller kullanılır.'
+      a: 'LONG yükseliş, SHORT düşüş yönlü teknik beklentiyi belirtir; fiyat hareketini garanti etmez. Spot işlemlerde genellikle sadece LONG sinyaller kullanılır.'
     },
     {
       open: false,
       q: 'Hangi zaman dilimi daha güvenilir?',
-      a: 'Büyük zaman dilimleri (4h, 1d) genellikle daha güvenilirdir ancak daha az sinyal üretir. Küçük zaman dilimleri (15m) daha fazla ama daha riskli sinyal üretir.'
+      a: '15m, 1h, 4h ve 1d farklı mum süreleridir. Güvenilirlik karşılaştırması için doğrulanmış performans ölçümü gerekir.'
     },
     {
       open: false,
@@ -211,37 +212,8 @@ export class GuideComponent implements OnInit, AfterViewInit {
     {
       open: false,
       q: 'Outcome sütunu nasıl çalışıyor?',
-      a: 'Sistem her 15 dakikada bir tüm açık sinyallerin fiyatını kontrol eder. Fiyat hedef seviyeye ulaşmışsa TP Hit, stop loss seviyesini geçmişse SL Hit olarak işaretlenir. Open durumu sinyalin henüz sonuçlanmadığını gösterir.'
+      a: 'Outcome, kayıtlı TP/SL sonucunu gösterir. Ekranın yenilenme sıklığı sonuç hesaplama sıklığı değildir; eski kayıtlardaki sonuçlar kesin işlem getirisi olarak yorumlanmamalıdır.'
     },
   ];
 
-  ngOnInit(): void {}
-
-  ngAfterViewInit(): void {
-    this.animateCounters();
-  }
-
-  animateCounters(): void {
-    const elements = document.querySelectorAll('.stat-number');
-    elements.forEach((el) => {
-      const target = parseInt(el.getAttribute('data-target') || '0', 10);
-      let current = 0;
-      const step = target / 60;
-      const timer = setInterval(() => {
-        current += step;
-        if (current >= target) {
-          current = target;
-          clearInterval(timer);
-        }
-        el.textContent = Math.floor(current).toString();
-      }, 16);
-    });
-  }
-
-  toggleFlip(event: Event): void {
-    const card = (event.currentTarget as HTMLElement).closest('.flip-card');
-    if (card) {
-      card.classList.toggle('flipped');
-    }
-  }
 }

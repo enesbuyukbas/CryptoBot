@@ -14,11 +14,11 @@
       <div class="card-icon">{{ contact.icon }}</div>
       <h2 class="card-title">{{ contact.title }}</h2>
       <p class="card-description">{{ contact.description }}</p>
-      <button class="contact-button"
-              (click)="openLink(contact.url, contact.external)"
+      <a class="contact-button"
+              [href]="contact.url" [attr.target]="contact.url.startsWith('https:') ? '_blank' : null" rel="noopener noreferrer"
               [attr.aria-label]="'İletişim yöntemi: ' + contact.title">
         {{ contact.buttonText }}
-      </button>
+      </a>
     </div>
   </div>
 </section>
