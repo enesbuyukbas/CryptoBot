@@ -1,105 +1,53 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Net;
-using System.Net.Http;
-using System.Text.Json;
-using System.Threading;
-using System.Threading.Tasks;
 using backend_service.Models;
+using System.Text.Json;
 
-namespace backend_service.Services.Providers
+namespace backend_service.Services.Providers;
+
+public sealed class CoingeckoAltseasonClient(HttpClient http, TimeProvider clock) : IAltseasonClient
 {
-    /// <summary>
-    /// Top 50 altcoin'in BTC karsisindaki 30 gunluk performansini TEK CoinGecko cagriyla hesaplar.
-    /// coins/markets endpoint'i price_change_percentage=30d parametresiyle kullanilir.
-    /// Toplam API cagrisi: 1 (rate-limit dostu).
-    /// </summary>
-    public sealed class CoingeckoAltseasonClient : IAltseasonClient
+    // Explicit provider IDs, reviewed with methodology v1. Update the version when changing this universe.
+    private static readonly HashSet<string> Excludes = new(StringComparer.OrdinalIgnoreCase) {
+        "bitcoin", "wrapped-bitcoin", "coinbase-wrapped-btc", "tbtc", "bitcoin-avalanche-bridged-btc-b",
+        "tether", "usd-coin", "binance-usd", "true-usd", "dai", "frax", "usdd", "liquity-usd",
+        "ethena-usde", "ethena-staked-usde", "susd", "paypal-usd", "first-digital-usd", "gemini-dollar",
+        "stasis-eurs", "tether-eurt", "usual-usd", "usd0-liquid-bond", "usds", "savings-usds",
+        "usdtb", "global-dollar", "usd1-wlfi", "ripple-usd", "usdai", "falcon-usd", "usx",
+        "staked-ether", "wrapped-steth", "rocket-pool-eth", "coinbase-wrapped-staked-eth",
+        "weth", "wrapped-ether", "ether-fi-staked-eth", "wrapped-eeth", "renzo-restaked-eth",
+        "kelp-dao-restaked-eth", "binance-staked-sol", "jito-staked-sol", "msol", "staked-frax-ether",
+        "frax-ether", "lombard-staked-btc", "solv-btc", "solv-protocol-solvbtc-bbn"
+    };
+
+    public async Task<MetricCard> GetAltseasonAsync(CancellationToken ct)
     {
-        private readonly HttpClient _http;
-
-        private static readonly HashSet<string> Excludes = new(StringComparer.OrdinalIgnoreCase)
+        using var doc = await MetricJson.GetAsync(http,
+            "coins/markets?vs_currency=btc&order=market_cap_desc&per_page=250&page=1&sparkline=false&price_change_percentage=30d", clock, ct);
+        var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var eligible = new List<(int Rank, JsonElement Data)>();
+        foreach (var coin in doc.RootElement.EnumerateArray())
         {
-            "bitcoin","btc","wbtc","wrapped-bitcoin",
-            "tether","usdt","usd-coin","usdc","binance-usd","busd","true-usd","tusd",
-            "dai","frax","usdd","lusd","usde","susd",
-            "steth","rocket-pool-eth","reth","cbeth","weth","wrapped-ether",
-            "pyusd","fdusd","gusd","eurs","eurt"
+            var id = coin.GetProperty("id").GetString();
+            if (string.IsNullOrWhiteSpace(id) || !seen.Add(id)) throw new InvalidDataException("Missing or duplicate coin ID.");
+            if (Excludes.Contains(id)) continue;
+            if (!coin.GetProperty("market_cap_rank").TryGetInt32(out var rank) || rank <= 0 ||
+                MetricJson.Number(coin.GetProperty("market_cap")) <= 0)
+                throw new InvalidDataException("Invalid market-cap ranking.");
+            eligible.Add((rank, coin));
+        }
+        var basket = eligible.OrderBy(x => x.Rank).Take(50).ToArray();
+        if (basket.Length != 50 || basket.Select(x => x.Rank).Distinct().Count() != 50)
+            throw new InvalidDataException("A complete top-50 basket is required.");
+        // Select before reading returns: a missing return never substitutes a lower-ranked coin.
+        var returns = basket.Select(x => MetricJson.Number(x.Data.GetProperty("price_change_percentage_30d_in_currency"))).ToArray();
+        if (returns.Any(x => x < -100)) throw new InvalidDataException("Invalid relative return.");
+        var dates = basket.Select(x => MetricJson.Timestamp(x.Data, "last_updated")).ToArray();
+        if (dates.Any(x => x.HasValue && (x.Value > clock.GetUtcNow() || clock.GetUtcNow() - x.Value >= TimeSpan.FromHours(6))))
+            throw new InvalidDataException("Expired or future basket observation.");
+        return new MetricCard {
+            Key = "altseason", Label = "Altcoin BTC Outperformance (30 days)",
+            Value = returns.Count(x => x > 0) * 100m / 50, Unit = "%",
+            Source = "CoinGecko", Period = "30d", MethodologyVersion = "top50-btc-relative-30d-exclusions-v1",
+            AsOf = dates.All(x => x.HasValue) ? dates.Min() : null, SampleCount = 50, ExpectedCount = 50
         };
-
-        private static int TAKE => TryGetInt("ALTSEASON_TAKE", 50);
-        private static int MAX_RETRY => TryGetInt("ALTSEASON_MAX_RETRY", 3);
-
-        public CoingeckoAltseasonClient(HttpClient http) => _http = http;
-
-        public async Task<MetricCard> GetAltseasonAsync(CancellationToken ct)
-        {
-            // Tek cagrida top 100 coin'i BTC bazinda al, 30 gunluk degisim yuzdesiyle
-            using var doc = await GetJsonWithRetryAsync(
-                "coins/markets?vs_currency=btc&order=market_cap_desc&per_page=100&page=1"
-                + "&sparkline=false&price_change_percentage=30d", ct);
-
-            var coins = doc.RootElement.EnumerateArray()
-                .Select(x => new
-                {
-                    id = x.GetProperty("id").GetString()!,
-                    symbol = x.GetProperty("symbol").GetString()!,
-                    name = x.GetProperty("name").GetString()!,
-                    pct30 = x.TryGetProperty("price_change_percentage_30d_in_currency", out var p)
-                        ? (decimal?)p.GetDecimal() : null
-                })
-                .Where(x => !Excludes.Contains(x.id) && !Excludes.Contains(x.symbol) && !Excludes.Contains(x.name))
-                .Take(TAKE)
-                .Where(x => x.pct30.HasValue)
-                .ToList();
-
-            var total = coins.Count;
-            var passed = coins.Count(x => x.pct30!.Value > 0);
-
-            if (total == 0)
-                throw new InvalidOperationException("Altseason hesaplamasi icin yeterli veri yok.");
-
-            var score = Math.Round(passed * 100.0m / total, 2);
-
-            return new MetricCard
-            {
-                Key = "altseason",
-                Label = "Altcoin Season Index",
-                Value = score,
-                Unit = "",
-                Change24h = null,
-                UpdatedAt = DateTimeOffset.UtcNow
-            };
-        }
-
-        private async Task<JsonDocument> GetJsonWithRetryAsync(string url, CancellationToken ct)
-        {
-            var attempt = 0;
-            while (true)
-            {
-                attempt++;
-                using var resp = await _http.GetAsync(url, ct);
-
-                if (resp.StatusCode == (HttpStatusCode)429)
-                {
-                    if (attempt >= MAX_RETRY)
-                        throw new HttpRequestException("Too Many Requests (429)", null, resp.StatusCode);
-
-                    var retryAfter = resp.Headers.RetryAfter?.Delta
-                                     ?? TimeSpan.FromSeconds(Math.Min(30, 3 * attempt));
-                    await Task.Delay(retryAfter, ct);
-                    continue;
-                }
-
-                resp.EnsureSuccessStatusCode();
-
-                await using var stream = await resp.Content.ReadAsStreamAsync(ct);
-                return await JsonDocument.ParseAsync(stream, cancellationToken: ct);
-            }
-        }
-
-        private static int TryGetInt(string key, int dflt)
-            => int.TryParse(Environment.GetEnvironmentVariable(key), out var v) ? v : dflt;
     }
 }

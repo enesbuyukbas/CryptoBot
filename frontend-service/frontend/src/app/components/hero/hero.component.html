@@ -39,15 +39,14 @@
                (keydown.space)="$event.preventDefault(); toggleFlip('fng')"
                tabindex="0"
                role="button"
-               [attr.aria-label]="flippedCards()['fng'] ? 'Kapat' : 'Fear & Greed Index — Detay için tıklayın'">
+               [attr.aria-label]="flippedCards()['fng'] ? 'Kapat' : 'Bitcoin Fear & Greed — Detay için tıklayın'">
             <div class="card-flip-inner">
               <div class="card-face card-face--front"
                    [attr.aria-hidden]="flippedCards()['fng'] ? 'true' : 'false'">
                 <div class="card-header">
-                  <span class="card-label">Fear & Greed Index</span>
-                  <span class="card-time" *ngIf="fng() as x">
-                    {{ x.updatedAt | date: 'HH:mm:ss' }}
-                  </span>
+                  <span class="card-label">Bitcoin Fear & Greed</span>
+                  <ng-container *ngTemplateOutlet="metricMeta; context: { $implicit: fng() }"></ng-container>
+
                 </div>
 
                 <div class="card-content">
@@ -98,11 +97,11 @@
 
               <div class="card-face card-face--back"
                    [attr.aria-hidden]="flippedCards()['fng'] ? 'false' : 'true'">
-                <div class="card-back-title">Fear & Greed Index</div>
+                <div class="card-back-title">Bitcoin Fear & Greed</div>
                 <div class="card-back-body">
-                  <p>Piyasadaki genel yatırımcı duygu durumunu 0–100 arası bir değerle ölçer.</p>
-                  <p><strong>0–25 Aşırı Korku:</strong> Panik satışları yaşanıyor olabilir.</p>
-                  <p><strong>75–100 Aşırı Açgözlülük:</strong> Piyasa ısınmış olabilir.</p>
+                  <p>Alternative.me tarafından yayımlanan Bitcoin odaklı duygu göstergesidir. Sınıflandırma sağlayıcıdan alınır.</p>
+
+
                   <p class="card-back-note">Tek başına yatırım kararı için yeterli değildir.</p>
                 </div>
               </div>
@@ -124,35 +123,20 @@
                    [attr.aria-hidden]="flippedCards()['mcap'] ? 'true' : 'false'">
                 <div class="card-header">
                   <span class="card-label">Global Market Cap</span>
-                  <span class="card-time" *ngIf="market() as m">
-                    {{ m.updatedAt | date: 'HH:mm:ss' }}
-                  </span>
+                  <ng-container *ngTemplateOutlet="metricMeta; context: { $implicit: market() }"></ng-container>
+
                 </div>
 
                 <div class="card-content">
                   <div *ngIf="loadingMcap()" class="card-skeleton"></div>
                   <ng-container *ngIf="!loadingMcap()">
                     <div *ngIf="!errorMcap(); else mcapError" class="mcap-chart-wrapper">
-                      <!-- 7-Day Bar Chart -->
-                      <svg class="mcap-chart" viewBox="0 0 200 100" preserveAspectRatio="xMidYMid meet">
-                        <g class="chart-bars">
-                          <rect class="chart-bar"
-                            *ngFor="let bar of getMcapBars(); let i = index"
-                            [attr.x]="10 + i * 26"
-                            [attr.y]="100 - (bar * 80)"
-                            [attr.width]="20"
-                            [attr.height]="bar * 80"
-                            [class.active]="i === 6"
-                            [style.opacity]="0.6 + (i * 0.06)" />
-                        </g>
-                      </svg>
-
                       <div class="mcap-value-box">
                         <div class="mcap-value">{{ market()?.value ? '$' + short(market()?.value) : '-' }}</div>
                         <div class="mcap-change"
-                          [class.positive]="(market()?.change24h ?? 0) >= 0"
-                          [class.negative]="(market()?.change24h ?? 0) < 0">
-                          {{ (market()?.change24h ?? 0) | number: '1.0-2' }}% (24h)
+                          [class.positive]="market()?.change24h != null && market()!.change24h! >= 0"
+                          [class.negative]="market()?.change24h != null && market()!.change24h! < 0">
+                          {{ market()?.change24h == null ? '—' : (market()?.change24h | number: '1.0-2') + '%' }} (24h)
                         </div>
                       </div>
                     </div>
@@ -168,7 +152,7 @@
                 <div class="card-back-title">Global Market Cap</div>
                 <div class="card-back-body">
                   <p>Tüm kripto varlıkların toplam piyasa değerini gösterir.</p>
-                  <p>Büyüme trendi piyasaya fon girişini, düşüş ise fon çıkışını işaret eder.</p>
+                  <p>Toplam piyasa değerindeki değişim, doğrudan net fon girişini veya çıkışını ölçmez.</p>
                   <p class="card-back-note">24 saatlik değişim, kısa vadeli piyasa momentumunu yansıtır.</p>
                 </div>
               </div>
@@ -184,15 +168,14 @@
                (keydown.space)="$event.preventDefault(); toggleFlip('alt')"
                tabindex="0"
                role="button"
-               [attr.aria-label]="flippedCards()['alt'] ? 'Kapat' : 'Altcoin Season Index — Detay için tıklayın'">
+               [attr.aria-label]="flippedCards()['alt'] ? 'Kapat' : 'Altcoin BTC Üstünlük Oranı — 30 gün — Detay için tıklayın'">
             <div class="card-flip-inner">
               <div class="card-face card-face--front"
                    [attr.aria-hidden]="flippedCards()['alt'] ? 'true' : 'false'">
                 <div class="card-header">
-                  <span class="card-label">Altcoin Season Index</span>
-                  <span class="card-time" *ngIf="alt() as a">
-                    {{ a.updatedAt | date: 'HH:mm:ss' }}
-                  </span>
+                  <span class="card-label">Altcoin BTC Üstünlük Oranı — 30 gün</span>
+                  <ng-container *ngTemplateOutlet="metricMeta; context: { $implicit: alt() }"></ng-container>
+
                 </div>
 
                 <div class="card-content">
@@ -251,12 +234,12 @@
 
               <div class="card-face card-face--back"
                    [attr.aria-hidden]="flippedCards()['alt'] ? 'false' : 'true'">
-                <div class="card-back-title">Altcoin Season Index</div>
+                <div class="card-back-title">Altcoin BTC Üstünlük Oranı — 30 gün</div>
                 <div class="card-back-body">
-                  <p>Altcoinlerin son 90 günde Bitcoin'e göre daha iyi performans gösterip göstermediğini ölçer.</p>
-                  <p><strong>0–25 Bitcoin Season:</strong> BTC piyasaya hâkim.</p>
-                  <p><strong>75–100 Altcoin Season:</strong> Altcoinler öne çıkıyor.</p>
-                  <p class="card-back-note">Portföy çeşitlendirmesinde yol gösterici olabilir.</p>
+                  <p>Güncel piyasa değeri sıralamasından seçilen 50 uygun altcoinin son 30 günde BTC’yi geçme oranıdır. Eşit performans üstünlük sayılmaz. Stablecoin ve wrapped/staking türevleri sürümlü listeyle hariç tutulur; sepet zamanla değişebilir.</p>
+                  <p><strong>0–25 BTC üstünlüğü:</strong> Sepetin en fazla dörtte biri BTC’yi geçmiş.</p>
+                  <p><strong>75–100 Altcoin üstünlüğü:</strong> Sepetin en az dörtte üçü BTC’yi geçmiş.</p>
+                  <p class="card-back-note">25’in üstü ve 75’in altı karışık görünüm. Standart 90 günlük sezon endeksi değildir. 50/50 veri gerekir.</p>
                 </div>
               </div>
             </div>
@@ -271,15 +254,14 @@
                (keydown.space)="$event.preventDefault(); toggleFlip('rsi')"
                tabindex="0"
                role="button"
-               [attr.aria-label]="flippedCards()['rsi'] ? 'Kapat' : 'Average Crypto RSI — Detay için tıklayın'">
+               [attr.aria-label]="flippedCards()['rsi'] ? 'Kapat' : 'BTC+ETH Günlük RSI(14) — Detay için tıklayın'">
             <div class="card-flip-inner">
               <div class="card-face card-face--front"
                    [attr.aria-hidden]="flippedCards()['rsi'] ? 'true' : 'false'">
                 <div class="card-header">
-                  <span class="card-label">Average Crypto RSI</span>
-                  <span class="card-time" *ngIf="avgRsi() as r">
-                    {{ r.updatedAt | date: 'HH:mm:ss' }}
-                  </span>
+                  <span class="card-label">BTC+ETH Günlük RSI(14)</span>
+                  <ng-container *ngTemplateOutlet="metricMeta; context: { $implicit: avgRsi() }"></ng-container>
+
                 </div>
 
                 <div class="card-content">
@@ -338,12 +320,12 @@
 
               <div class="card-face card-face--back"
                    [attr.aria-hidden]="flippedCards()['rsi'] ? 'false' : 'true'">
-                <div class="card-back-title">Average Crypto RSI</div>
+                <div class="card-back-title">BTC+ETH Günlük RSI(14)</div>
                 <div class="card-back-body">
-                  <p>Geniş kripto piyasasının ortalama RSI değerini gösterir.</p>
-                  <p><strong>RSI &lt; 30 Aşırı Satım:</strong> Potansiyel toparlanma sinyali olabilir.</p>
-                  <p><strong>RSI &gt; 70 Aşırı Alım:</strong> Düzeltme ihtimali artabilir.</p>
-                  <p class="card-back-note">Genel piyasa momentumu hakkında fikir verir.</p>
+                  <p>Binance BTCUSDT ve ETHUSDT için 250 kapanmış UTC günlük mumdan Wilder RSI(14) hesaplanır; iki sonuç eşit ağırlıkla ortalanır.</p>
+                  <p><strong>RSI ≤ 30 Aşırı Satım:</strong> Potansiyel toparlanma sinyali olabilir.</p>
+                  <p><strong>RSI ≥ 70 Aşırı Alım:</strong> Düzeltme ihtimali artabilir.</p>
+                  <p class="card-back-note">Yalnız BTC ve ETH kapsamındadır; tüm kripto piyasasını temsil etmez. İki varlığın da verisi gerekir.</p>
                 </div>
               </div>
             </div>
@@ -382,3 +364,14 @@
     <button class="dot" [class.active]="current() === 1" (click)="go(1)" aria-label="Slayt 2"></button>
   </div>
 </section>
+
+<ng-template #metricMeta let-m>
+  <div *ngIf="m" class="metric-meta">
+    <span *ngIf="m.stale" class="metric-stale" role="status">Eski veri</span>
+    <span>Veri: {{ m.asOf ? (m.asOf | date: 'dd.MM.yyyy HH:mm': 'UTC') + ' UTC' : 'tarihi bilinmiyor' }}</span>
+    <span>Çekilme: {{ m.fetchedAt | date: 'dd.MM.yyyy HH:mm': 'UTC' }} UTC</span>
+    <span *ngIf="m.key !== 'fng'">{{ m.source }} · {{ m.period }} · {{ m.sampleCount }}/{{ m.expectedCount }}</span>
+    <a *ngIf="m.key === 'fng'" href="https://alternative.me/crypto/fear-and-greed-index/" target="_blank" rel="noopener noreferrer"
+       (click)="$event.stopPropagation()" (keydown)="$event.stopPropagation()">Kaynak: Alternative.me</a>
+  </div>
+</ng-template>

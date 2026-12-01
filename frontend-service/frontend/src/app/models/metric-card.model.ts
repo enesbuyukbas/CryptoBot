@@ -4,5 +4,16 @@ export interface MetricCard {
   value: number;
   unit?: string | null;
   change24h?: number | null;
-  updatedAt: string; // ISO
+  source: string;
+  methodologyVersion: string;
+  period: string;
+  asOf: string | null;
+  updatedAt?: string | null;
+  fetchedAt: string;
+  freshUntil: string;
+  expiresAt: string;
+  stale: boolean;
+  sampleCount: number;
+  expectedCount: number;
+  classification?: string | null;
 }

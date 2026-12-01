@@ -52,9 +52,11 @@ builder.Services.AddHttpClient<IAltseasonClient, CoingeckoAltseasonClient>(c =>
     c.DefaultRequestHeaders.UserAgent.ParseAdd("CryptoBot/1.0 (+https://localhost)");
 });
 
-builder.Services.AddHttpClient<IAverageRsiClient, CoingeckoAverageRsiClient>(c =>
+builder.Services.AddSingleton<TimeProvider>(TimeProvider.System);
+builder.Services.AddSingleton<MetricCache>();
+builder.Services.AddHttpClient<IAverageRsiClient, BinanceAverageRsiClient>(c =>
 {
-    c.BaseAddress = new Uri("https://api.coingecko.com/api/v3/");
+    c.BaseAddress = new Uri("https://api.binance.com/");
     c.Timeout = TimeSpan.FromSeconds(30);
     c.DefaultRequestVersion = new Version(2,0);
     c.DefaultVersionPolicy = HttpVersionPolicy.RequestVersionOrHigher;
