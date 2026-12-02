@@ -10,18 +10,27 @@
 <!-- ===== CONTACT CARDS ===== -->
 <section class="contact-section">
   <div class="contacts-grid">
-    @for (contact of contacts; track contact) {
-      <div class="contact-card"
-        >
-        <div class="card-icon">{{ contact.icon }}</div>
-        <h2 class="card-title">{{ (contact.title) | translate }}</h2>
+    @for (contact of contacts; track contact.id) {
+      <article class="contact-card">
+        <div class="contact-card-heading">
+          <span class="card-icon" aria-hidden="true">
+            @if (contact.id === 'linkedin') {
+              <svg viewBox="0 0 24 24" fill="currentColor"><path d="M5.4 7.5a1.9 1.9 0 1 0 0-3.8 1.9 1.9 0 0 0 0 3.8ZM3.8 9h3.2v11H3.8V9Zm5.3 0h3.1v1.5h.1c.4-.8 1.5-1.8 3.2-1.8 3.4 0 4 2.2 4 5V20h-3.2v-5.6c0-1.3 0-3-1.8-3s-2.1 1.4-2.1 2.9V20H9.1V9Z"/></svg>
+            } @else {
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m4 7 8 6 8-6"/></svg>
+            }
+          </span>
+          <h2 class="card-title">{{ contact.title | translate }}</h2>
+        </div>
+        <p class="contact-address">{{ contact.id === 'linkedin' ? 'Enes Büyükbaş' : 'enes_bykbss@hotmail.com' }}</p>
         <p class="card-description">{{ (contact.description) | translate }}</p>
         <a class="contact-button"
           [href]="contact.url" [attr.target]="contact.url.startsWith('https:') ? '_blank' : null" rel="noopener noreferrer"
           [attr.aria-label]="'İletişim yöntemi: {name}' | translate: { name: (contact.title | translate) }">
-          {{ (contact.buttonText) | translate }}
+          {{ contact.buttonText | translate }}
+          <span class="button-arrow" aria-hidden="true">{{ contact.id === 'linkedin' ? '↗' : '→' }}</span>
         </a>
-      </div>
+      </article>
     }
   </div>
 </section>

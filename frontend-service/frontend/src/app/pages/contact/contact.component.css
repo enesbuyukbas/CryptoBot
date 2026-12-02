@@ -23,184 +23,38 @@
   line-height: 1.6;
 }
 
-/* ============================================
-   CONTACT CARDS GRID
-   ============================================ */
-.contact-section {
-  padding: 80px 60px;
-}
 
-.contacts-grid {
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 24px;
-  max-width: 800px;
-  margin: 0 auto;
-}
-
-.contact-card {
-  background: #112240;
-  border: 1px solid #1e3a5f;
-  border-radius: 12px;
-  padding: 32px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  text-align: center;
-  transition: all 0.25s ease;
-  cursor: default;
-}
-
-.contact-card:hover {
-  border-color: #06b6d4;
-  box-shadow: 0 8px 24px rgba(6, 182, 212, 0.1);
-  transform: translateY(-4px);
-}
-
-.card-icon {
-  font-size: 48px;
-  margin-bottom: 16px;
-  display: block;
-}
-
-.card-title {
-  font-size: 18px;
-  font-weight: 600;
-  color: #f1f5f9;
-  margin: 0 0 8px;
-}
-
-.card-description {
-  color: #94a3b8;
-  font-size: 14px;
-  line-height: 1.6;
-  margin: 0 0 24px;
-  flex-grow: 1;
-}
-
-/* ============================================
-   CONTACT BUTTON
-   ============================================ */
-.contact-button {
-  background: transparent;
-  border: 1px solid #06b6d4;
-  color: #06b6d4;
-  padding: 10px 20px;
-  border-radius: 8px;
-  font-size: 14px;
-  font-weight: 500;
-  cursor: pointer;
-  transition: all 0.2s ease;
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  text-transform: none;
-  letter-spacing: 0;
-}
-
-.contact-button:hover {
-  background: rgba(6, 182, 212, 0.1);
-  border-color: #06b6d4;
-  transform: translateX(2px);
-}
-
-.contact-button:focus {
-  outline: none;
-  box-shadow: 0 0 0 3px rgba(6, 182, 212, 0.2);
-}
-
-.contact-button:active {
-  transform: translateX(0);
-}
-
-.button-arrow {
-  font-size: 16px;
-  transition: transform 0.2s ease;
-}
-
-.contact-button:hover .button-arrow {
-  transform: translateX(4px);
-}
-
-/* ============================================
-   RESPONSIVE DESIGN
-   ============================================ */
+/* Contact methods */
+.contact-section { padding: 64px 60px 80px; }
+.contacts-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; max-width: 1000px; margin: 0 auto; }
+.contact-card { min-width: 0; padding: 28px; display: flex; flex-direction: column; background: #101e35; border: 1px solid #2b405c; border-radius: 8px; transition: border-color .2s, transform .2s; }
+.contact-card:hover, .contact-card:focus-within { border-color: #34849a; }
+.contact-card:hover { transform: translateY(-3px); }
+.contact-card-heading { display: flex; align-items: center; gap: 12px; }
+.card-icon { display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; flex-shrink: 0; color: #62d6e9; border: 1px solid #285064; border-radius: 8px; background: #06b6d40a; }
+.card-icon svg { width: 24px; height: 24px; }
+.card-title { margin: 0; color: #edf3fa; font-size: 18px; font-weight: 600; }
+.contact-address { margin: 24px 0 10px; color: #dce7f5; font-size: 16px; font-weight: 500; overflow-wrap: anywhere; }
+.card-description { flex: 1; margin: 0 0 26px; color: #a8b9cc; font-size: 14px; line-height: 1.8; }
+.contact-button { display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 46px; padding: 12px 0 0; border-top: 1px solid #2b405c; color: #62d6e9; font-size: 14px; font-weight: 500; text-decoration: none; transition: color .2s; }
+.contact-button:hover { color: #b0eff9; }
+.button-arrow { font-size: 20px; transition: transform .2s; }
+.contact-button:hover .button-arrow { transform: translateX(3px); }
+.contact-button:focus-visible { outline: 2px solid #06b6d4; outline-offset: 5px; border-radius: 2px; }
 @media (max-width: 992px) {
-  .contact-intro {
-    padding: 48px 30px;
-  }
-
-  .intro-title {
-    font-size: 24px;
-  }
-
-  .contact-section {
-    padding: 60px 30px;
-  }
-
-  .contacts-grid {
-    grid-template-columns: repeat(2, 1fr);
-    gap: 20px;
-  }
+  .contact-intro { padding: 48px 30px; }
+  .intro-title { font-size: 24px; }
+  .contact-section { padding: 48px 30px 60px; }
 }
-
 @media (max-width: 768px) {
-  .contact-intro {
-    padding: 36px 20px;
-  }
-
-  .intro-title {
-    font-size: 22px;
-  }
-
-  .intro-desc {
-    font-size: 15px;
-  }
-
-  .contact-section {
-    padding: 48px 20px;
-  }
-
-  .contacts-grid {
-    grid-template-columns: 1fr;
-    gap: 16px;
-  }
-
-  .contact-card {
-    padding: 24px;
-  }
-
-  .card-icon {
-    font-size: 40px;
-    margin-bottom: 12px;
-  }
-
+  .contact-intro { padding: 36px 20px; }
+  .intro-title { font-size: 22px; }
+  .intro-desc { font-size: 15px; }
+  .contact-section { padding: 36px 20px 48px; }
+  .contacts-grid { grid-template-columns: 1fr; gap: 16px; }
+  .contact-card { padding: 24px; }
 }
-
-/* ============================================
-   ACCESSIBILITY
-   ============================================ */
 @media (prefers-reduced-motion: reduce) {
-  .contact-card,
-  .contact-button {
-    transition: none;
-  }
-
-  .contact-card:hover {
-    transform: none;
-  }
-
-  .contact-button:hover .button-arrow {
-    transform: none;
-  }
+  .contact-card, .contact-button, .button-arrow { transition: none; }
+  .contact-card:hover, .contact-button:hover .button-arrow { transform: none; }
 }
-
-/* ============================================
-   FOCUS VISIBLE FOR KEYBOARD NAVIGATION
-   ============================================ */
-.contact-button:focus-visible {
-  outline: 2px solid #06b6d4;
-  outline-offset: 2px;
-}
-
-.contact-button { display: inline-flex; justify-content: center; text-decoration: none; }
