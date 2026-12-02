@@ -11,6 +11,7 @@ from indicators import add_indicators
 from indicator_policy import minimum_history_bars
 from signals import generate_signal
 from repository import save_signal_if_new, get_db
+from runtime_schema import legacy_writes_blocked
 from http_client import get as http_get
 from work_budget import WorkBudget, DeadlineExceeded, checkpoint
 
@@ -161,7 +162,7 @@ def check_signal_outcomes() -> dict:
     """
     checkpoint()
     db = get_db()
-    if db.signal_migration_a05.find_one({'state': {'$in': ['started', 'completed']}}):
+    if legacy_writes_blocked(db):
         raise RuntimeError('Legacy outcome writer disabled after migration')
     now = datetime.now(timezone.utc)
 

@@ -1,4 +1,6 @@
-import { Component, signal, OnDestroy, WritableSignal, ChangeDetectionStrategy } from '@angular/core';
+import { TranslatePipe } from '../../i18n/translate.pipe';
+import { Component, signal, OnDestroy, WritableSignal, ChangeDetectionStrategy, inject } from '@angular/core';
+import { LanguageService } from '../../i18n/language.service';
 import { Observable, Subscription, timeout } from 'rxjs';
 import { CommonModule } from '@angular/common';
 import { MetricsService } from '../../services/metrics.service';
@@ -7,12 +9,17 @@ import { MetricCard } from '../../models/metric-card.model';
 @Component({
   selector: 'app-hero',
   standalone: true,
-  imports: [CommonModule],
+  imports: [TranslatePipe, CommonModule],
   templateUrl: './hero.component.html',
   changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./hero.component.css']
 })
 export class HeroComponent implements OnDestroy {
+  readonly language = inject(LanguageService);
+  formatMetricDate(value: string | null | undefined): string {
+    if (!value || !Number.isFinite(Date.parse(value))) return this.language.translate('tarihi bilinmiyor');
+    return new Intl.DateTimeFormat(this.language.locale(), { dateStyle: 'short', timeStyle: 'short', timeZone: 'UTC', hour12: false }).format(new Date(value)) + ' UTC';
+  }
   // 0 = metin sayfası, 1 = kartlar sayfası
   current = signal<0 | 1>(0);
   direction = signal<'left' | 'right' | null>(null); // null = ilk yükleme, animasyon yok
@@ -239,6 +246,10 @@ export class HeroComponent implements OnDestroy {
     }
     this.direction.set('right');
     this.current.set(this.current() === 0 ? 1 : 0);
+  }
+
+  marketChangeWidth(value: number | null | undefined): number {
+    return value == null || !Number.isFinite(value) ? 0 : Math.min(Math.abs(value), 10) * 5;
   }
 
   toggleFlip(card: string): void {

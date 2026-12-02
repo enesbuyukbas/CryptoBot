@@ -1,3 +1,4 @@
+import { LanguageService } from '../../i18n/language.service';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideHttpClient, withXhr } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
@@ -33,12 +34,32 @@ describe('SignalTable A11 history and identity', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({ imports: [SignalTableComponent],
       providers: [provideHttpClient(withXhr()), provideHttpClientTesting()] }).compileComponents();
+    TestBed.inject(LanguageService).setLanguage('en');
     fixture = TestBed.createComponent(SignalTableComponent);
     component = fixture.componentInstance;
     http = TestBed.inject(HttpTestingController);
     fixture.detectChanges(); flushEmpty();
   });
   afterEach(() => { fixture.destroy(); http.verify({ ignoreCancelled: true }); });
+
+  it('switches labels and dates without resetting filters, signals or fetching new data', () => {
+    component.selectedTimeframe = '4h';
+    component.minStrength = 70;
+    component.signals = [sample('language-check')];
+    const signals = component.signals;
+    const language = TestBed.inject(LanguageService);
+    language.setLanguage('tr'); fixture.detectChanges();
+    expect(component.getReasonLabel('TREND_PERFECT')).toBe('Kusursuz Trend');
+    expect(component.formatCompactDateTime('2026-12-02T12:00:00Z')).toContain('Ara');
+    expect(component.getRelativeFreshness(new Date(Date.now() - 300_000).toISOString())).toBe('5 dk önce');
+    language.setLanguage('en'); fixture.detectChanges();
+    expect(component.getReasonLabel('TREND_PERFECT')).toBe('Perfect Trend');
+    expect(component.formatCompactDateTime('2026-12-02T12:00:00Z')).toContain('Dec');
+    expect(component.signals).toBe(signals);
+    expect(component.selectedTimeframe).toBe('4h');
+    expect(component.minStrength).toBe(70);
+    http.expectNone(() => true);
+  });
 
   it('mobile history next/previous controls request the correct history page', () => {
     history();
@@ -74,6 +95,29 @@ describe('SignalTable A11 history and identity', () => {
     function flushRequest(request: any) {
       request.flush({items: [], page: 1, pageSize: 25, totalCount: 0, totalPages: 0, timeframe: '15m'});
     }
+  });
+
+  it('keeps the redesigned reasons panel in the viewport and restores focus on close', () => {
+    history();
+    // Karma's narrow viewport normally hides the desktop table.
+    (fixture.nativeElement.querySelector('.desktop-table') as HTMLElement).style.display = 'block';
+    const button = fixture.nativeElement.querySelector('.reasons-badge') as HTMLButtonElement;
+    spyOn(button, 'getBoundingClientRect').and.returnValue({
+      left: window.innerWidth - 40, right: window.innerWidth - 4,
+      top: window.innerHeight - 40, bottom: window.innerHeight - 4,
+      width: 36, height: 36, x: window.innerWidth - 40, y: window.innerHeight - 40,
+      toJSON: () => ({})
+    } as DOMRect);
+    button.click(); fixture.detectChanges();
+    expect(component.popoverPosition!.left).toBeGreaterThanOrEqual(12);
+    expect(component.popoverPosition!.left + 260).toBeLessThanOrEqual(window.innerWidth - 12);
+    expect(component.popoverPosition!.top + 220).toBeLessThanOrEqual(window.innerHeight - 12);
+    const panel = fixture.nativeElement.querySelector('.reasons-popover') as HTMLElement;
+    expect(panel.querySelectorAll('.reasons-list li').length).toBe(component.historySignals[0].reason.length);
+    const close = panel.querySelector('.reasons-close') as HTMLButtonElement;
+    close.focus(); close.click(); fixture.detectChanges();
+    expect(component.openPopoverId).toBeNull();
+    expect(document.activeElement).toBe(button);
   });
 
   it('preserves history page and page size when switching tabs', () => {
@@ -149,7 +193,7 @@ describe('SignalTable A11 history and identity', () => {
 
   it('shows 0 to 0 for empty history and computes compact page ranges', () => {
     component.activeTab = 'closed'; fixture.detectChanges();
-    expect(fixture.nativeElement.querySelector('[aria-label="History page navigation"]').textContent).toContain('Showing 0 to 0');
+    expect(fixture.nativeElement.querySelector('[aria-label="History page navigation"]').textContent).toContain('Showing 0–0 of 0 signals');
     history(6, 12);
     expect(component.getHistoryMobilePageNumbers()).toEqual([1, -1, 6, -1, 12]);
     history(12, 12);
@@ -203,17 +247,12 @@ describe('SignalTable A11 history and identity', () => {
     expect(component.historyTime(signal)).toBe(signal.endedAt);
   });
 
-  it('A14 isolates legacy history and never treats legacy flags as verified results', () => {
-    component.activeTab = 'closed';
-    component.historyCurrentPage = 3;
-    component.toggleLegacyHistory();
-    const req = http.expectOne(r => r.url.includes('/api/v1/signals/legacy?'));
-    expect(req.request.url).toContain('page=1');
-    const legacy = sample('legacy'); legacy.recordClass = 'legacy_unverified';
-    req.flush({items: [legacy], page: 1, pageSize: 10, totalCount: 1, totalPages: 1, timeframe: '15m'});
-    expect(component.getOutcomeLabel(legacy)).toBe('Legacy · unverified');
-    expect(component.isActionable(legacy)).toBeFalse();
-    component.toggleLegacyHistory();
-    http.expectOne(r => r.url.includes('/api/v1/signals/filtered?')).flush({items: [], page: 1, pageSize: 10, totalCount: 0, totalPages: 0, timeframe: '15m'});
+  it('history uses only the current signal endpoint and has no legacy switch', () => {
+    component.onTabChange('closed');
+    const req = http.expectOne(r => r.url.includes('/api/v1/signals/filtered?') && r.url.includes('status=closed'));
+    req.flush({items: [], page: 1, pageSize: 10, totalCount: 0, totalPages: 0, timeframe: '15m'});
+    fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).not.toContain('Doğrulanmamış eski kayıtlar');
+    http.expectNone(r => r.url.includes('/legacy'));
   });
 });

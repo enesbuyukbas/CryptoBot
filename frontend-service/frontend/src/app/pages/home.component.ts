@@ -6,6 +6,6 @@ import { SignalTableComponent } from '../components/signal-table/signal-table.co
   standalone: true,
   imports: [HeroComponent, SignalTableComponent],
   changeDetection: ChangeDetectionStrategy.Eager,
-  template: '<app-hero></app-hero><app-signal-table lang="en"></app-signal-table>'
+  template: '<app-hero></app-hero><app-signal-table></app-signal-table>'
 })
 export class HomeComponent {}

@@ -1,6 +1,6 @@
-<a class="skip-link" href="#main-content">Ana içeriğe geç</a>
+<a class="skip-link" href="#main-content">{{ 'Ana içeriğe geç' | translate }}</a>
 <!-- NAVBAR -->
-<nav aria-label="Ana menü" class="navbar navbar-expand-lg navbar-dark navbar-custom">
+<nav [attr.aria-label]="'Ana menü' | translate" class="navbar navbar-expand-lg navbar-dark navbar-custom">
   <div class="container">
     <a class="navbar-brand navbar-logo-brand" routerLink="/">
       <img src="trendiepilot-icon.png" alt="TrendiePilot" class="navbar-logo-icon">
@@ -8,20 +8,25 @@
         <div class="navbar-logo-name">
           <span class="logo-trendie">Trendie</span><span class="logo-pilot">Pilot</span>
         </div>
-        <span class="logo-slogan">Navigating the Market</span>
+        <span class="logo-slogan">{{ 'Navigating the Market' | translate }}</span>
       </div>
     </a>
+    <div class="language-switch" role="group" [attr.aria-label]="'Dil seçimi' | translate">
+      <button type="button" lang="tr" aria-label="Türkçe" [attr.aria-pressed]="language.language() === 'tr'" (click)="language.setLanguage('tr')">TR</button>
+      <span aria-hidden="true">|</span>
+      <button type="button" lang="en" aria-label="English" [attr.aria-pressed]="language.language() === 'en'" (click)="language.setLanguage('en')">EN</button>
+    </div>
     <button #navToggle class="navbar-toggler" type="button"
             (click)="isNavOpen = !isNavOpen"
             [attr.aria-expanded]="isNavOpen"
-            aria-controls="navbarNav" (keydown.escape)="isNavOpen = false" aria-label="Menüyü aç/kapat">
+            aria-controls="navbarNav" (keydown.escape)="isNavOpen = false" [attr.aria-label]="'Menüyü aç/kapat' | translate">
       <span class="navbar-toggler-icon"></span>
     </button>
     <div class="navbar-collapse" [class.show]="isNavOpen" id="navbarNav" (keydown.escape)="isNavOpen = false; navToggle.focus()">
       <ul class="navbar-nav ms-auto">
-        <li class="nav-item"><a class="nav-link" routerLink="/" routerLinkActive="active" ariaCurrentWhenActive="page" [routerLinkActiveOptions]="{exact: true}" (click)="isNavOpen = false">Ana Sayfa</a></li>
-        <li class="nav-item"><a class="nav-link" routerLink="/guide" routerLinkActive="active" ariaCurrentWhenActive="page" (click)="isNavOpen = false">Rehber</a></li>
-        <li class="nav-item"><a class="nav-link" routerLink="/contact" routerLinkActive="active" ariaCurrentWhenActive="page" (click)="isNavOpen = false">İletişim</a></li>
+        <li class="nav-item"><a class="nav-link" routerLink="/" routerLinkActive="active" ariaCurrentWhenActive="page" [routerLinkActiveOptions]="{exact: true}" (click)="isNavOpen = false">{{ 'Ana Sayfa' | translate }}</a></li>
+        <li class="nav-item"><a class="nav-link" routerLink="/guide" routerLinkActive="active" ariaCurrentWhenActive="page" (click)="isNavOpen = false">{{ 'Rehber' | translate }}</a></li>
+        <li class="nav-item"><a class="nav-link" routerLink="/contact" routerLinkActive="active" ariaCurrentWhenActive="page" (click)="isNavOpen = false">{{ 'İletişim' | translate }}</a></li>
       </ul>
     </div>
   </div>

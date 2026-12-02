@@ -272,6 +272,31 @@ app-signal-table, main, .content {
 
 /* ------------------------------------------------------------------------------------------------------------- */
 
+/* Shared section hierarchy and data-column alignment. */
+.page-section-title {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0;
+  color: #edf4fc;
+  font-size: clamp(24px, 2.2vw, 30px);
+  font-weight: 700;
+  line-height: 1.25;
+  letter-spacing: -.035em;
+}
+.page-section-title::before {
+  content: '';
+  width: 3px;
+  height: .85em;
+  flex: 0 0 3px;
+  background: #06b6d4;
+  border-radius: 2px;
+}
+.signal-workspace .signal-data-table .numeric-cell { text-align: right; }
+.signal-workspace .signal-data-table .center-cell { text-align: center; }
+.signal-data-table .outcome-slot { width: 100%; max-width: 96px; margin-inline: auto; white-space: normal; }
+.signal-data-table .outcome-slot .outcome-badge { max-width: 100%; white-space: normal; overflow-wrap: anywhere; line-height: 1.4; }
+
 /* Badge — tek yerde toplayıp eşit genişlik + merkezledik */
 .badge {
   display: inline-block;
@@ -472,10 +497,10 @@ app-signal-table, main, .content {
 /* Active Page */
 .page-item.active .page-link {
   z-index: 3;
-  color: white;
+  color: #071725;
   background-color: var(--accent-cyan);
   border-color: var(--accent-cyan);
-  box-shadow: 0 4px 12px rgba(6, 182, 212, 0.3);
+  box-shadow: none;
   font-weight: 600;
 }
 
@@ -520,3 +545,12 @@ button:disabled { cursor: not-allowed; opacity: .55; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
 }
+
+/* Fixed column proportions keep live updates from redistributing the table. */
+.signal-data-table .reasons-badge { max-width: 100%; overflow: hidden; text-overflow: ellipsis; vertical-align: middle; }
+.signal-workspace .signal-data-table tbody td.numeric-cell { white-space: normal; overflow-wrap: anywhere; }
+
+/* Keep symbol baselines aligned regardless of supporting timeframe badges. */
+.signal-data-table .table-symbol-anchor { position: relative; }
+.signal-data-table .table-symbol-timeframes { position: absolute; top: calc(100% + 3px); left: 30px; display: flex; gap: 4px; }
+.signal-data-table .table-symbol-timeframes .badge { min-width: 32px; margin: 0; padding: 2px 8px; border-radius: 6px; background: var(--bg-tertiary); color: var(--text-secondary); font-size: 10px; line-height: 1; }

@@ -6,8 +6,7 @@ from contract_repository import ContractRepository, StaleRevision
 from history_provider import BinanceHistoryProvider
 from outcome_evaluator import evaluate, stamp
 from signal_contract import require, utc, TERMINAL, require_fresh_analysis
-from signal_migration import TTL_NAME, TTL_FILTER, RECEIPT_TTL_NAME
-from legacy_retention import is_verified_legacy_ttl
+from runtime_schema import validate_retention_indexes
 from work_budget import checkpoint
 
 
@@ -23,20 +22,8 @@ class V1Pipeline:
 
     def initialize(self):
         self.history.clear_cache()
-        require(self.repo.db.signal_migration_a05.find_one({'state': 'completed'}) is not None,
-                'Reviewed migration must complete before v1 activation')
-        require(self.repo.db.signal_migration_a05.find_one({'state': 'started'}) is None,
-                'Incomplete migration blocks activation')
-        require(not any('expireAfterSeconds' in spec and not is_verified_legacy_ttl(spec)
-                        for spec in self.repo.db.signals.list_indexes()),
-                'Legacy deletion indexes must be removed before activation')
+        validate_retention_indexes(self.repo.db)
         self.repo.initialize()
-        ttl = self.repo.signals.index_information().get(TTL_NAME, {})
-        require(ttl.get('key') == [('retentionUntilDate', 1)] and ttl.get('expireAfterSeconds') == 0
-                and ttl.get('partialFilterExpression') == TTL_FILTER, 'Reviewed retention index is missing or changed')
-        receipt_ttl = self.repo.observations.index_information().get(RECEIPT_TTL_NAME, {})
-        require(receipt_ttl.get('key') == [('expireAt', 1)] and receipt_ttl.get('expireAfterSeconds') == 0
-                and 'partialFilterExpression' not in receipt_ttl, 'Reviewed receipt retention index is missing or changed')
         self.repo.signals.create_index([('contract.status', 1), ('contract.timeframe', 1),
             ('contract.endedAt', -1), ('_id', -1)], name='v1_history')
         self.repo.signals.create_index([('contract.status', 1), ('contract.timeframe', 1),

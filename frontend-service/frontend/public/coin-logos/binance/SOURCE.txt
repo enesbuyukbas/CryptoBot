@@ -1,0 +1,5 @@
+Logos retrieved from Binance public asset metadata.
+Catalog: https://www.binance.com/bapi/asset/v2/public/asset/asset/get-all-asset
+Exact spot baseAsset mapping from https://api.binance.com/api/v3/exchangeInfo
+Original, unmodified coin logos for asset identification. Names and logos belong to their respective owners; the adjacent CC0 license applies only to the older spothq assets, not this directory.
+Per-asset source URLs are recorded in sources.json.

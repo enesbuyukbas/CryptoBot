@@ -62,6 +62,12 @@
 }
 
 /* ==================== NAVBAR COLLAPSE (Angular-managed) ==================== */
+.language-switch { display: flex; align-items: center; gap: 3px; margin-left: auto; margin-right: 12px; color: #52697d; }
+.language-switch button { border: 0; border-radius: 4px; background: transparent; color: #a1b0c0; padding: 8px 6px; min-height: 40px; font-size: 12px; font-weight: 600; }
+.language-switch button[aria-pressed="true"] { color: #06c5df; background: #06b6d410; }
+.language-switch button:hover { color: #eaf5ff; }
+.language-switch button:focus-visible { outline: 2px solid #06b6d4; outline-offset: 2px; }
+@media (min-width: 992px) { .language-switch { order: 3; margin-right: 0; margin-left: 24px; } }
 
 /* On large screens always show the nav */
 @media (min-width: 992px) {

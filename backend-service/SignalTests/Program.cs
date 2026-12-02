@@ -46,6 +46,11 @@ async Task Test(string name, Func<Task> test) {
     try { await test(); passed++; Console.WriteLine("PASS " + name); }
     catch (Exception ex) { Environment.ExitCode=1; Console.Error.WriteLine("FAIL " + name + ": " + ex); }
 }
+await Test("retired v1 legacy endpoint returns Gone without reading MongoDB", () => {
+    var result = new ContractSignalController(null!).Legacy() as Microsoft.AspNetCore.Mvc.ObjectResult;
+    Check(result?.StatusCode == 410);
+    return Task.CompletedTask;
+});
 void Check(bool ok) { if(!ok) throw new Exception("Assertion failed"); }
 async Task Reject<T>(Func<Task> run) where T:Exception {
     try { await run(); } catch(T) { return; }

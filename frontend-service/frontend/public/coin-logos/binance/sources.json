@@ -1,0 +1,3712 @@
+{
+  "ETHUSDT": {
+    "asset": "ETH",
+    "name": "Ethereum",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20201110/3a8c9fe6-2a76-4ace-aa07-415d994de6f0.png",
+    "file": "coin-logos/binance/eth.png",
+    "bytes": 1100
+  },
+  "NEOUSDT": {
+    "asset": "NEO",
+    "name": "NEO",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20201110/88cf746f-31d3-469f-a499-31f7cf20b2cd.png",
+    "file": "coin-logos/binance/neo.png",
+    "bytes": 958
+  },
+  "LTCUSDT": {
+    "asset": "LTC",
+    "name": "Litecoin",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20201110/359ca651-a084-4010-92d8-4eaff96e6384.png",
+    "file": "coin-logos/binance/ltc.png",
+    "bytes": 957
+  },
+  "ADAUSDT": {
+    "asset": "ADA",
+    "name": "Cardano",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20201110/3bc4f3c3-c142-4379-9ebd-a72f332776bc.png",
+    "file": "coin-logos/binance/ada.png",
+    "bytes": 1307
+  },
+  "XRPUSDT": {
+    "asset": "XRP",
+    "name": "XRP",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20201110/4766a9cc-8545-4c2b-bfa4-cad2be91c135.png",
+    "file": "coin-logos/binance/xrp.png",
+    "bytes": 953
+  },
+  "BNBUSDT": {
+    "asset": "BNB",
+    "name": "BNB",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20220218/94863af2-c980-42cf-a139-7b9f462a36c2.png",
+    "file": "coin-logos/binance/bnb.png",
+    "bytes": 2560
+  },
+  "QTUMUSDT": {
+    "asset": "QTUM",
+    "name": "Qtum",
+    "source": "https://bin.bnbstatic.com/images/20191212/aaf3b2ce-9598-4309-845c-15705bab2e8f.png",
+    "file": "coin-logos/binance/qtum.png",
+    "bytes": 4763
+  },
+  "BTCUSDT": {
+    "asset": "BTC",
+    "name": "Bitcoin",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20201110/87496d50-2408-43e1-ad4c-78b47b448a6a.png",
+    "file": "coin-logos/binance/btc.png",
+    "bytes": 1125
+  },
+  "IOTAUSDT": {
+    "asset": "IOTA",
+    "name": "IOTA",
+    "source": "https://bin.bnbstatic.com/images/20191211/de02e5d5-8a24-401c-ba14-1db8aaff4d22.png",
+    "file": "coin-logos/binance/iota.png",
+    "bytes": 2914
+  },
+  "ONTUSDT": {
+    "asset": "ONT",
+    "name": "Ontology",
+    "source": "https://bin.bnbstatic.com/images/20200708/e47d06e2-84f8-411d-b982-e2e5e18f37c2.png",
+    "file": "coin-logos/binance/ont.png",
+    "bytes": 2127
+  },
+  "ETCUSDT": {
+    "asset": "ETC",
+    "name": "Ethereum Classic",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20201110/00454e4d-b30f-4fef-bf8b-5b5fbc4b8f1e.png",
+    "file": "coin-logos/binance/etc.png",
+    "bytes": 1289
+  },
+  "TRXUSDT": {
+    "asset": "TRX",
+    "name": "TRON",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20201110/dd9332e2-0a23-4228-89b2-50d188a09e2b.png",
+    "file": "coin-logos/binance/trx.png",
+    "bytes": 1315
+  },
+  "XLMUSDT": {
+    "asset": "XLM",
+    "name": "Stellar Lumens",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20201110/ed48f689-8b24-4aa9-bc38-6501f6b0f225.png",
+    "file": "coin-logos/binance/xlm.png",
+    "bytes": 1181
+  },
+  "LINKUSDT": {
+    "asset": "LINK",
+    "name": "ChainLink",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20201110/1eda1f7f-585a-4f16-abd7-a7104221414a.png",
+    "file": "coin-logos/binance/link.png",
+    "bytes": 1008
+  },
+  "VETUSDT": {
+    "asset": "VET",
+    "name": "VeChain",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20250711/0d448ed0-8136-4a31-93ae-7678a79a6aea.jpeg",
+    "file": "coin-logos/binance/vet.png",
+    "bytes": 8239
+  },
+  "HOTUSDT": {
+    "asset": "HOT",
+    "name": "Holo",
+    "source": "https://bin.bnbstatic.com/images/20191211/772281f0-386f-4582-95ac-15df3e75c2a2.png",
+    "file": "coin-logos/binance/hot.png",
+    "bytes": 6702
+  },
+  "ZRXUSDT": {
+    "asset": "ZRX",
+    "name": "0x",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20220920/dc8e88ba-fd8c-464a-a2f0-87e72889deac.png",
+    "file": "coin-logos/binance/zrx.png",
+    "bytes": 1340
+  },
+  "ZILUSDT": {
+    "asset": "ZIL",
+    "name": "Zilliqa",
+    "source": "https://bin.bnbstatic.com/images/20191212/80289eb9-ed6f-47ef-867e-8de7c485bcbc.png",
+    "file": "coin-logos/binance/zil.png",
+    "bytes": 2435
+  },
+  "FETUSDT": {
+    "asset": "FET",
+    "name": "Artificial Superintelligence Alliance",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20260721/7362f545-b31f-4b1f-ae6c-e7ec8f13d204.png",
+    "file": "coin-logos/binance/fet.png",
+    "bytes": 924
+  },
+  "BATUSDT": {
+    "asset": "BAT",
+    "name": "Basic Attention Token",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20261007/ed192f1c-9723-474d-8acf-c153625ac656.png",
+    "file": "coin-logos/binance/bat.png",
+    "bytes": 2678
+  },
+  "ZECUSDT": {
+    "asset": "ZEC",
+    "name": "Zcash",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20201110/4d538dc7-6543-4bd0-ab9a-cfc37363cab8.png",
+    "file": "coin-logos/binance/zec.png",
+    "bytes": 1543
+  },
+  "IOSTUSDT": {
+    "asset": "IOST",
+    "name": "IOST",
+    "source": "https://bin.bnbstatic.com/images/20191211/ac3c4be1-e585-4923-bd1d-d8e19a8c4a6c.png",
+    "file": "coin-logos/binance/iost.png",
+    "bytes": 2115
+  },
+  "DASHUSDT": {
+    "asset": "DASH",
+    "name": "Dash",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20201110/c050f81f-97d8-445c-9f3b-619bbb644cb0.png",
+    "file": "coin-logos/binance/dash.png",
+    "bytes": 952
+  },
+  "CELRUSDT": {
+    "asset": "CELR",
+    "name": "Celer Network",
+    "source": "https://bin.bnbstatic.com/images/20191211/5c9b1c61-4605-4795-82ad-1206d01b54a9.png",
+    "file": "coin-logos/binance/celr.png",
+    "bytes": 3023
+  },
+  "ATOMUSDT": {
+    "asset": "ATOM",
+    "name": "Cosmos",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20201110/b6b0ea3d-995f-4c16-b635-c76a21c0a726.png",
+    "file": "coin-logos/binance/atom.png",
+    "bytes": 1970
+  },
+  "THETAUSDT": {
+    "asset": "THETA",
+    "name": "Theta Token",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20230404/b76cc364-05c6-4924-87e1-34d743778ea3.png",
+    "file": "coin-logos/binance/theta.png",
+    "bytes": 846
+  },
+  "ENJUSDT": {
+    "asset": "ENJ",
+    "name": "Enjin Coin",
+    "source": "https://bin.bnbstatic.com/images/20191212/7b92e616-13f1-40e2-a691-af6aee1586d5.png",
+    "file": "coin-logos/binance/enj.png",
+    "bytes": 10373
+  },
+  "ONEUSDT": {
+    "asset": "ONE",
+    "name": "Harmony",
+    "source": "https://bin.bnbstatic.com/images/20191212/133e0469-3a96-4e3a-9c42-b4c5a4f8def8.png",
+    "file": "coin-logos/binance/one.png",
+    "bytes": 9702
+  },
+  "ALGOUSDT": {
+    "asset": "ALGO",
+    "name": "Algorand",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20250205/887cec99-9d90-4604-9024-f9003673ee08.png",
+    "file": "coin-logos/binance/algo.png",
+    "bytes": 5004
+  },
+  "DOGEUSDT": {
+    "asset": "DOGE",
+    "name": "Dogecoin",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20201110/22ef2baf-b210-4882-afd9-1317bb7a3603.png",
+    "file": "coin-logos/binance/doge.png",
+    "bytes": 2808
+  },
+  "TFUELUSDT": {
+    "asset": "TFUEL",
+    "name": "Theta Fuel",
+    "source": "https://bin.bnbstatic.com/images/20191212/d1208752-7976-4679-9347-52958184aab8.png",
+    "file": "coin-logos/binance/tfuel.png",
+    "bytes": 12483
+  },
+  "DUSKUSDT": {
+    "asset": "DUSK",
+    "name": "Dusk",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20240812/b3fa61ab-4dfc-4ccc-88e4-a6d40da09138.png",
+    "file": "coin-logos/binance/dusk.png",
+    "bytes": 6823
+  },
+  "ANKRUSDT": {
+    "asset": "ANKR",
+    "name": "Ankr",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20220329/e97839bc-289c-4ea5-9fba-c75a92c3e781.png",
+    "file": "coin-logos/binance/ankr.png",
+    "bytes": 1147
+  },
+  "WINUSDT": {
+    "asset": "WIN",
+    "name": "WINkLink",
+    "source": "https://bin.bnbstatic.com/images/20191212/9e5470a4-ca68-469d-a78d-abdcabbf5c51.png",
+    "file": "coin-logos/binance/win.png",
+    "bytes": 6026
+  },
+  "MTLUSDT": {
+    "asset": "MTL",
+    "name": "Metal DAO",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20250205/4e891bc5-ecc3-4d98-af38-acdae9e78804.png",
+    "file": "coin-logos/binance/mtl.png",
+    "bytes": 5443
+  },
+  "CHZUSDT": {
+    "asset": "CHZ",
+    "name": "Chiliz",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20240812/7a18d57c-e533-4d36-8fa0-29c18ffbef23.png",
+    "file": "coin-logos/binance/chz.png",
+    "bytes": 2091
+  },
+  "BANDUSDT": {
+    "asset": "BAND",
+    "name": "BAND",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20250808/bac3978c-eff2-4769-b1e1-7fcce1641cdb.png",
+    "file": "coin-logos/binance/band.png",
+    "bytes": 1915
+  },
+  "CVCUSDT": {
+    "asset": "CVC",
+    "name": "Civic",
+    "source": "https://bin.bnbstatic.com/images/20191211/f9198c3e-089d-442b-a8ce-0f09aa3a7ea7.png",
+    "file": "coin-logos/binance/cvc.png",
+    "bytes": 3085
+  },
+  "RVNUSDT": {
+    "asset": "RVN",
+    "name": "Ravencoin",
+    "source": "https://bin.bnbstatic.com/images/20191212/1f86ae3f-11ff-4ea2-a740-6f4017271baa.png",
+    "file": "coin-logos/binance/rvn.png",
+    "bytes": 3536
+  },
+  "XTZUSDT": {
+    "asset": "XTZ",
+    "name": "Tezos",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20201110/e3a871e5-049f-47e5-bd60-9852b163f0ee.png",
+    "file": "coin-logos/binance/xtz.png",
+    "bytes": 1108
+  },
+  "STXUSDT": {
+    "asset": "STX",
+    "name": "Stacks",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20240812/1ebca0be-881c-4794-9cc6-27dd76397bbe.png",
+    "file": "coin-logos/binance/stx.png",
+    "bytes": 1729
+  },
+  "KAVAUSDT": {
+    "asset": "KAVA",
+    "name": "Kava",
+    "source": "https://bin.bnbstatic.com/images/20200424/47687ce7-57a6-4965-96ae-b5592cb609a8.png",
+    "file": "coin-logos/binance/kava.png",
+    "bytes": 3944
+  },
+  "ARPAUSDT": {
+    "asset": "ARPA",
+    "name": "ARPA Network",
+    "source": "https://bin.bnbstatic.com/images/20191211/d2f05b7e-25c3-4403-9249-0861c221a6c9.png",
+    "file": "coin-logos/binance/arpa.png",
+    "bytes": 1992
+  },
+  "IOTXUSDT": {
+    "asset": "IOTX",
+    "name": "IoTeX",
+    "source": "https://bin.bnbstatic.com/images/20191211/86c97fe9-1b7d-41ca-b5d4-a646baa22f47.png",
+    "file": "coin-logos/binance/iotx.png",
+    "bytes": 12474
+  },
+  "BCHUSDT": {
+    "asset": "BCH",
+    "name": "Bitcoin Cash",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20201110/db45566d-6c97-4944-937e-1b6333be3a7f.png",
+    "file": "coin-logos/binance/bch.png",
+    "bytes": 1218
+  },
+  "FTTUSDT": {
+    "asset": "FTT",
+    "name": "FTX Token",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20250205/1d6b6c08-8129-48de-a6f7-931379e2a7f4.png",
+    "file": "coin-logos/binance/ftt.png",
+    "bytes": 3931
+  },
+  "OGNUSDT": {
+    "asset": "OGN",
+    "name": "OriginToken",
+    "source": "https://bin.bnbstatic.com/images/20200110/b0372bb4-3b77-4106-af0d-818d695f1734.png",
+    "file": "coin-logos/binance/ogn.png",
+    "bytes": 674
+  },
+  "BNTUSDT": {
+    "asset": "BNT",
+    "name": "Bancor",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20250205/506841b2-a778-439b-8e71-a868c4410005.png",
+    "file": "coin-logos/binance/bnt.png",
+    "bytes": 7077
+  },
+  "MBLUSDT": {
+    "asset": "MBL",
+    "name": "MovieBloc",
+    "source": "https://bin.bnbstatic.com/images/20200221/76ed03c0-191f-44b9-a447-bc3dc8c14dfa.png",
+    "file": "coin-logos/binance/mbl.png",
+    "bytes": 453
+  },
+  "EURUSDT": {
+    "asset": "EUR",
+    "name": "Euro",
+    "source": "https://bin.bnbstatic.com/images/20200610/5d13145e-c557-4519-96b6-360f8e8e1f02.png",
+    "file": "coin-logos/binance/eur.png",
+    "bytes": 806
+  },
+  "LSKUSDT": {
+    "asset": "LSK",
+    "name": "Lisk",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20261123/59a157f3-ce92-4e9c-834a-284b96c4d754.png",
+    "file": "coin-logos/binance/lsk.png",
+    "bytes": 2250
+  },
+  "COTIUSDT": {
+    "asset": "COTI",
+    "name": "COTI",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20220329/06563581-ac97-4d7e-a500-cf85fa8cc2cc.png",
+    "file": "coin-logos/binance/coti.png",
+    "bytes": 1621
+  },
+  "SOLUSDT": {
+    "asset": "SOL",
+    "name": "Solana",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20230404/b2f0c70f-4fb2-4472-9fe7-480ad1592421.png",
+    "file": "coin-logos/binance/sol.png",
+    "bytes": 404
+  },
+  "CTSIUSDT": {
+    "asset": "CTSI",
+    "name": "Cartesi",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20230725/6fd273eb-8d8e-47f2-8e4c-3351e1a2cff2.png",
+    "file": "coin-logos/binance/ctsi.png",
+    "bytes": 1022
+  },
+  "KNCUSDT": {
+    "asset": "KNC",
+    "name": "KyberNetwork",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20210520/06470f9a-8f72-40d8-a31f-52166c4c70d6.png",
+    "file": "coin-logos/binance/knc.png",
+    "bytes": 3826
+  },
+  "COMPUSDT": {
+    "asset": "COMP",
+    "name": "Compound",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20201110/bbe7fb63-5b85-4f5a-9c7f-450a8cec116b.png",
+    "file": "coin-logos/binance/comp.png",
+    "bytes": 1062
+  },
+  "CHRUSDT": {
+    "asset": "CHR",
+    "name": "Chromia",
+    "source": "https://bin.bnbstatic.com/images/20200507/1ca0e8c6-e5bc-4cf3-94ee-2a5621afff67.png",
+    "file": "coin-logos/binance/chr.png",
+    "bytes": 1512
+  },
+  "SCUSDT": {
+    "asset": "SC",
+    "name": "Siacoin",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20250722/c14f7f54-0f62-402a-be2a-56f5308f56ab.png",
+    "file": "coin-logos/binance/sc.png",
+    "bytes": 234
+  },
+  "VTHOUSDT": {
+    "asset": "VTHO",
+    "name": "VeThor Token",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20250711/b33f007b-a194-47e3-a71a-fd81abd9a771.jpeg",
+    "file": "coin-logos/binance/vtho.png",
+    "bytes": 7285
+  },
+  "SNXUSDT": {
+    "asset": "SNX",
+    "name": "Synthetix Network Token",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20210128/2db1e7c6-b866-4884-aab7-7ef569fd8b12.png",
+    "file": "coin-logos/binance/snx.png",
+    "bytes": 49731
+  },
+  "HIVEUSDT": {
+    "asset": "HIVE",
+    "name": "Hive",
+    "source": "https://bin.bnbstatic.com/images/20200322/a79b224c-1a00-4fc0-84dc-5cf12b40a006.png",
+    "file": "coin-logos/binance/hive.png",
+    "bytes": 6052
+  },
+  "DCRUSDT": {
+    "asset": "DCR",
+    "name": "Decred",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20251107/2e6f1b0e-9926-47f1-af9f-c1bb178b4a50.png",
+    "file": "coin-logos/binance/dcr.png",
+    "bytes": 2804
+  },
+  "MANAUSDT": {
+    "asset": "MANA",
+    "name": "Decentraland",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20230404/6b960bb1-6caf-441e-95f7-fed41a035b12.png",
+    "file": "coin-logos/binance/mana.png",
+    "bytes": 2058
+  },
+  "DGBUSDT": {
+    "asset": "DGB",
+    "name": "DigiByte",
+    "source": "https://bin.bnbstatic.com/images/20200622/93051a23-b32f-45ca-bbc0-819651caaf11.png",
+    "file": "coin-logos/binance/dgb.png",
+    "bytes": 1183
+  },
+  "ONGUSDT": {
+    "asset": "ONG",
+    "name": "Ontology Gas",
+    "source": "https://bin.bnbstatic.com/images/20200708/d70872ca-6262-4c29-9fe8-c9526fa2b447.png",
+    "file": "coin-logos/binance/ong.png",
+    "bytes": 3194
+  },
+  "YFIUSDT": {
+    "asset": "YFI",
+    "name": "yearn.finance",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20260511/933c67ac-8474-4ddf-9d10-b3508fa2bfc9.png",
+    "file": "coin-logos/binance/yfi.png",
+    "bytes": 2031
+  },
+  "JSTUSDT": {
+    "asset": "JST",
+    "name": "JUST",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20200522/3dbaccf0-e55c-4bf6-ac6c-d8ea9b7943f0.png",
+    "file": "coin-logos/binance/jst.png",
+    "bytes": 1309
+  },
+  "SANDUSDT": {
+    "asset": "SAND",
+    "name": "The Sandbox",
+    "source": "https://bin.bnbstatic.com/images/20200814/1d2520e3-766c-4031-b05b-3f88562b1b31.png",
+    "file": "coin-logos/binance/sand.png",
+    "bytes": 818
+  },
+  "NMRUSDT": {
+    "asset": "NMR",
+    "name": "Numeraire",
+    "source": "https://bin.bnbstatic.com/images/20200817/bfefd59d-ac86-4fd6-875a-f9c41b4e44d8.png",
+    "file": "coin-logos/binance/nmr.png",
+    "bytes": 1915
+  },
+  "CRVUSDT": {
+    "asset": "CRV",
+    "name": "Curve",
+    "source": "https://bin.bnbstatic.com/images/20200814/f8d49a7f-d950-4e26-922f-42b11bd95584.png",
+    "file": "coin-logos/binance/crv.png",
+    "bytes": 3366
+  },
+  "DOTUSDT": {
+    "asset": "DOT",
+    "name": "Polkadot",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20230404/8e0060bf-9aed-4003-aba3-3d2367c18215.png",
+    "file": "coin-logos/binance/dot.png",
+    "bytes": 894
+  },
+  "RSRUSDT": {
+    "asset": "RSR",
+    "name": "Reserve Rights",
+    "source": "https://bin.bnbstatic.com/images/20200825/e91381f4-92eb-46c4-933a-88e7986eebf4.png",
+    "file": "coin-logos/binance/rsr.png",
+    "bytes": 376
+  },
+  "LUNAUSDT": {
+    "asset": "LUNA",
+    "name": "Terra",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20230310/a4966b95-103e-4ef5-8641-c85fdc2601c7.png",
+    "file": "coin-logos/binance/luna.png",
+    "bytes": 4142
+  },
+  "HBARUSDT": {
+    "asset": "HBAR",
+    "name": "Hedera Hashgraph",
+    "source": "https://bin.bnbstatic.com/images/20191211/c782ed58-b16f-4b21-9779-1d475efb3a81.png",
+    "file": "coin-logos/binance/hbar.png",
+    "bytes": 2959
+  },
+  "PAXGUSDT": {
+    "asset": "PAXG",
+    "name": "PAX Gold",
+    "source": "https://bin.bnbstatic.com/images/20200825/18a638a4-aed3-4306-9e18-ad35e03d442a.png",
+    "file": "coin-logos/binance/paxg.png",
+    "bytes": 2078
+  },
+  "SUSHIUSDT": {
+    "asset": "SUSHI",
+    "name": "Sushi",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20210113/b0d24a0a-1ed2-41e8-b5ec-c9ddafd82186.png",
+    "file": "coin-logos/binance/sushi.png",
+    "bytes": 2303
+  },
+  "TRBUSDT": {
+    "asset": "TRB",
+    "name": "Tellor Tributes",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20241108/e5e2d0b3-f892-4fd3-bf97-e77d8d6fda78.png",
+    "file": "coin-logos/binance/trb.png",
+    "bytes": 9492
+  },
+  "EGLDUSDT": {
+    "asset": "EGLD",
+    "name": "MultiversX",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20230116/84028495-9ab9-42fa-aed4-c8677a097435.png",
+    "file": "coin-logos/binance/egld.png",
+    "bytes": 2122
+  },
+  "KSMUSDT": {
+    "asset": "KSM",
+    "name": "Kusama",
+    "source": "https://bin.bnbstatic.com/images/20200831/d3073144-b468-4437-b917-578c5efb0c22.png",
+    "file": "coin-logos/binance/ksm.png",
+    "bytes": 465
+  },
+  "RUNEUSDT": {
+    "asset": "RUNE",
+    "name": "THORChain",
+    "source": "https://bin.bnbstatic.com/images/20200724/8f181a53-bacb-4a3a-a66a-e586a7b7b61a.png",
+    "file": "coin-logos/binance/rune.png",
+    "bytes": 828
+  },
+  "UMAUSDT": {
+    "asset": "UMA",
+    "name": "UMA",
+    "source": "https://bin.bnbstatic.com/images/20200909/98876d01-701c-4171-b145-47d18b829f07.png",
+    "file": "coin-logos/binance/uma.png",
+    "bytes": 532
+  },
+  "DIAUSDT": {
+    "asset": "DIA",
+    "name": "DIA",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20260416/d4121034-7714-4b58-9e55-febea0f74d62.png",
+    "file": "coin-logos/binance/dia.png",
+    "bytes": 1720
+  },
+  "RLCUSDT": {
+    "asset": "RLC",
+    "name": "iExecRLC",
+    "source": "https://bin.bnbstatic.com/images/20191212/c1e87a46-4f03-4cbb-a97f-d120ac65e266.png",
+    "file": "coin-logos/binance/rlc.png",
+    "bytes": 1912
+  },
+  "UNIUSDT": {
+    "asset": "UNI",
+    "name": "Uniswap",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20201110/1992e2e5-4f39-4a1a-a891-fe8afefc1e59.png",
+    "file": "coin-logos/binance/uni.png",
+    "bytes": 2522
+  },
+  "SUNUSDT": {
+    "asset": "SUN",
+    "name": "SUN",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20200921/9b62ff8d-1b89-4432-9108-d62ade9223b6.png",
+    "file": "coin-logos/binance/sun.png",
+    "bytes": 2822
+  },
+  "BELUSDT": {
+    "asset": "BEL",
+    "name": "Bella Protocol",
+    "source": "https://bin.bnbstatic.com/images/20200908/7578b4e5-2192-4f38-a74f-f1e9843f8a99.png",
+    "file": "coin-logos/binance/bel.png",
+    "bytes": 1050
+  },
+  "XVSUSDT": {
+    "asset": "XVS",
+    "name": "Venus",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20220405/91a3645c-5c68-4084-a13c-6e2308b508dd.png",
+    "file": "coin-logos/binance/xvs.png",
+    "bytes": 1147
+  },
+  "AVAXUSDT": {
+    "asset": "AVAX",
+    "name": "Avalanche",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20200922/3fc414d2-c33b-4c01-8138-0b0acac5657b.png",
+    "file": "coin-logos/binance/avax.png",
+    "bytes": 1110
+  },
+  "AAVEUSDT": {
+    "asset": "AAVE",
+    "name": "Aave",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20240711/51935450-ab9e-452c-a50a-550f8b977c6c.png",
+    "file": "coin-logos/binance/aave.png",
+    "bytes": 2502
+  },
+  "NEARUSDT": {
+    "asset": "NEAR",
+    "name": "NEAR Protocol",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20230403/60e9f278-b213-4bca-849f-7dc425f46ad1.png",
+    "file": "coin-logos/binance/near.png",
+    "bytes": 352
+  },
+  "INJUSDT": {
+    "asset": "INJ",
+    "name": "Injective",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20250207/cf1a2b76-6e30-4e76-815a-4aaf6701a1ba.png",
+    "file": "coin-logos/binance/inj.png",
+    "bytes": 2647
+  },
+  "FILUSDT": {
+    "asset": "FIL",
+    "name": "Filecoin",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20201014/6e56be27-4780-4dc7-ac1c-ec7f88940697.png",
+    "file": "coin-logos/binance/fil.png",
+    "bytes": 1251
+  },
+  "AUDIOUSDT": {
+    "asset": "AUDIO",
+    "name": "Audius",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20201023/234edf05-257f-4a1f-ae69-ba4eb9f98f31.png",
+    "file": "coin-logos/binance/audio.png",
+    "bytes": 22526
+  },
+  "CTKUSDT": {
+    "asset": "CTK",
+    "name": "Shentu",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20220513/890cbc6d-ea69-4cd0-a0ff-d850c696c64d.png",
+    "file": "coin-logos/binance/ctk.png",
+    "bytes": 1256
+  },
+  "AXSUSDT": {
+    "asset": "AXS",
+    "name": "Axie Infinity",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20230404/89bdbbca-712d-405a-a093-edeaf374975b.png",
+    "file": "coin-logos/binance/axs.png",
+    "bytes": 2078
+  },
+  "STRAXUSDT": {
+    "asset": "STRAX",
+    "name": "Xertra",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20251105/eca5c918-2ff9-4fd6-9b28-1bea4b7a1385.png",
+    "file": "coin-logos/binance/strax.png",
+    "bytes": 3979
+  },
+  "ROSEUSDT": {
+    "asset": "ROSE",
+    "name": "Oasis Network",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20211014/db08a7d7-75bf-40d2-a59c-ded7e6d9eeb1.png",
+    "file": "coin-logos/binance/rose.png",
+    "bytes": 5474
+  },
+  "SKLUSDT": {
+    "asset": "SKL",
+    "name": "SKALE Network",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20201130/491ab92e-74e5-4eeb-bb08-3e6c50b17467.png",
+    "file": "coin-logos/binance/skl.jpg",
+    "bytes": 1620
+  },
+  "AVAUSDT": {
+    "asset": "AVA",
+    "name": "AVA",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20250205/403e5325-f098-4789-838f-4307c2587707.png",
+    "file": "coin-logos/binance/ava.png",
+    "bytes": 9683
+  },
+  "GRTUSDT": {
+    "asset": "GRT",
+    "name": "The Graph",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20220329/7beb8b0f-af31-4958-b835-dc8489745770.png",
+    "file": "coin-logos/binance/grt.png",
+    "bytes": 1415
+  },
+  "JUVUSDT": {
+    "asset": "JUV",
+    "name": "Juventus Fan Token",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20201214/4593569d-c4cb-460e-8ba4-923d5154cf5d.png",
+    "file": "coin-logos/binance/juv.png",
+    "bytes": 2325
+  },
+  "1INCHUSDT": {
+    "asset": "1INCH",
+    "name": "1inch",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20251009/08139611-18cb-48dd-af89-eed7d009016c.png",
+    "file": "coin-logos/binance/1inch.png",
+    "bytes": 229
+  },
+  "PSGUSDT": {
+    "asset": "PSG",
+    "name": "Paris Saint-Germain Fan Token",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20201214/08ef1fff-0899-4121-8f85-8606c7f1a55a.png",
+    "file": "coin-logos/binance/psg.png",
+    "bytes": 3433
+  },
+  "OGUSDT": {
+    "asset": "OG",
+    "name": "OG Fan Token",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20260122/f5688824-9964-4774-96a4-f193b37f6d01.png",
+    "file": "coin-logos/binance/og.png",
+    "bytes": 21353
+  },
+  "ASRUSDT": {
+    "asset": "ASR",
+    "name": "AS Roma Fan Token",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20201223/32ff8f55-c0ff-4793-bf21-16a8c71f6c16.png",
+    "file": "coin-logos/binance/asr.png",
+    "bytes": 2622
+  },
+  "ATMUSDT": {
+    "asset": "ATM",
+    "name": "Atlético de Madrid Fan Token",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20220329/25c2df41-b796-4cf4-900d-c15f16480ce3.png",
+    "file": "coin-logos/binance/atm.png",
+    "bytes": 2765
+  },
+  "CELOUSDT": {
+    "asset": "CELO",
+    "name": "Celo",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20240812/84fce1f4-a4fe-4721-ba12-3054ca72ce45.png",
+    "file": "coin-logos/binance/celo.png",
+    "bytes": 2104
+  },
+  "RIFUSDT": {
+    "asset": "RIF",
+    "name": "Rootstock Infrastructure Framework",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20240812/f3256fa0-72ca-49c8-8e7f-8d384e43f5c3.png",
+    "file": "coin-logos/binance/rif.png",
+    "bytes": 2161
+  },
+  "TWTUSDT": {
+    "asset": "TWT",
+    "name": "Trust Wallet Token",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20231017/c0a133ab-2233-4309-ab2a-f15713014180.png",
+    "file": "coin-logos/binance/twt.png",
+    "bytes": 1108
+  },
+  "CKBUSDT": {
+    "asset": "CKB",
+    "name": "CKB",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20220311/c3b719e9-1f2e-49db-92be-ef57fc0534a5.png",
+    "file": "coin-logos/binance/ckb.png",
+    "bytes": 545
+  },
+  "SFPUSDT": {
+    "asset": "SFP",
+    "name": "SafePal",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20220817/e1e8124f-e298-409b-849f-9b725f390db7.png",
+    "file": "coin-logos/binance/sfp.png",
+    "bytes": 1663
+  },
+  "DODOUSDT": {
+    "asset": "DODO",
+    "name": "DODO",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20210218/4b7a91f3-0a9a-4ca1-8e7f-128370eba08b.png",
+    "file": "coin-logos/binance/dodo.png",
+    "bytes": 3003
+  },
+  "CAKEUSDT": {
+    "asset": "CAKE",
+    "name": "PancakeSwap",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20221222/f1dc6b39-65b6-4f56-a25f-0d0dc5183e79.png",
+    "file": "coin-logos/binance/cake.png",
+    "bytes": 4407
+  },
+  "ACMUSDT": {
+    "asset": "ACM",
+    "name": "AC Milan Fan Token",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20210224/78c47d06-6f8d-40b7-b3b2-9697853e85d1.png",
+    "file": "coin-logos/binance/acm.png",
+    "bytes": 9079
+  },
+  "CFXUSDT": {
+    "asset": "CFX",
+    "name": "Conflux Network",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20220126/6ffa7f2e-3327-4316-9081-a0819e53c8e8.png",
+    "file": "coin-logos/binance/cfx.png",
+    "bytes": 896
+  },
+  "SUPERUSDT": {
+    "asset": "SUPER",
+    "name": "SuperVerse",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20240223/236751e9-9784-4f2f-a4ff-d39cd4bd7fff.png",
+    "file": "coin-logos/binance/super.png",
+    "bytes": 2488
+  },
+  "ALICEUSDT": {
+    "asset": "ALICE",
+    "name": "My Neighbor Alice",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20250205/def7ce9c-35f6-4d00-bbd6-bd01938590c7.png",
+    "file": "coin-logos/binance/alice.png",
+    "bytes": 8292
+  },
+  "PUNDIXUSDT": {
+    "asset": "PUNDIX",
+    "name": "Pundi X",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20220126/d3ed884e-2ee7-441b-8764-082965bb6769.png",
+    "file": "coin-logos/binance/pundix.png",
+    "bytes": 975
+  },
+  "TKOUSDT": {
+    "asset": "TKO",
+    "name": "Tokocrypto",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20220329/fcdce56f-f979-4c96-8559-443ea9cd0394.png",
+    "file": "coin-logos/binance/tko.png",
+    "bytes": 1302
+  },
+  "BARUSDT": {
+    "asset": "BAR",
+    "name": "FC Barcelona Fan Token BAR",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20220126/def2b435-98fd-42fb-a52e-7fdec69da47b.png",
+    "file": "coin-logos/binance/bar.png",
+    "bytes": 2924
+  },
+  "TLMUSDT": {
+    "asset": "TLM",
+    "name": "Alien Worlds",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20220126/2edb3088-8008-482a-9e9b-d82b41afb31a.png",
+    "file": "coin-logos/binance/tlm.png",
+    "bytes": 1293
+  },
+  "SLPUSDT": {
+    "asset": "SLP",
+    "name": "Smooth Love Potion",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20250205/d476fbe4-a0bf-4290-b661-5fb0209eec54.png",
+    "file": "coin-logos/binance/slp.png",
+    "bytes": 10899
+  },
+  "ARUSDT": {
+    "asset": "AR",
+    "name": "Arweave",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20250205/75fa6e90-cf43-4b6e-8aa7-4e29088602ae.png",
+    "file": "coin-logos/binance/ar.png",
+    "bytes": 7964
+  },
+  "MASKUSDT": {
+    "asset": "MASK",
+    "name": "Mask Network",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20220126/7b22b8ef-17e0-4bcf-9b96-4f98e9e68111.png",
+    "file": "coin-logos/binance/mask.png",
+    "bytes": 1056
+  },
+  "LPTUSDT": {
+    "asset": "LPT",
+    "name": "Livepeer",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20240719/2523ce29-31b1-420d-9080-67546072ec75.png",
+    "file": "coin-logos/binance/lpt.png",
+    "bytes": 1406
+  },
+  "XVGUSDT": {
+    "asset": "XVG",
+    "name": "Verge",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20201110/723b3e38-b779-40da-a921-9e30d0b2f996.png",
+    "file": "coin-logos/binance/xvg.png",
+    "bytes": 1049
+  },
+  "PHAUSDT": {
+    "asset": "PHA",
+    "name": "Phala.Network",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20210225/8b78389a-dd02-487a-a41b-ebc81acaf276.png",
+    "file": "coin-logos/binance/pha.png",
+    "bytes": 394
+  },
+  "GTCUSDT": {
+    "asset": "GTC",
+    "name": "Gitcoin",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20220126/7d049c5f-3d90-4e56-b449-2475c34651bd.png",
+    "file": "coin-logos/binance/gtc.png",
+    "bytes": 1216
+  },
+  "DEXEUSDT": {
+    "asset": "DEXE",
+    "name": "DeXe",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20231023/55f9d432-a1a8-48e3-b5c4-2ae16eb89679.png",
+    "file": "coin-logos/binance/dexe.png",
+    "bytes": 1213
+  },
+  "QNTUSDT": {
+    "asset": "QNT",
+    "name": "Quant",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20260721/475722d3-406a-4f0b-8b9d-47d0f125e151.png",
+    "file": "coin-logos/binance/qnt.png",
+    "bytes": 1863
+  },
+  "FLOWUSDT": {
+    "asset": "FLOW",
+    "name": "Flow",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20220126/e963718b-7589-45a1-94a8-974978ce7032.png",
+    "file": "coin-logos/binance/flow.png",
+    "bytes": 1003
+  },
+  "MINAUSDT": {
+    "asset": "MINA",
+    "name": "Mina",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20220126/4778a5ac-b23c-4ee8-b40c-b86b8fc4d911.png",
+    "file": "coin-logos/binance/mina.png",
+    "bytes": 5718
+  },
+  "REQUSDT": {
+    "asset": "REQ",
+    "name": "Request Network",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20220329/22f11316-2a7e-465a-ae72-3f8d2207920a.png",
+    "file": "coin-logos/binance/req.png",
+    "bytes": 963
+  },
+  "RAYUSDT": {
+    "asset": "RAY",
+    "name": "Raydium",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20250205/356d7f34-6578-43a2-b994-5a1e708e422b.png",
+    "file": "coin-logos/binance/ray.png",
+    "bytes": 5314
+  },
+  "WAXPUSDT": {
+    "asset": "WAXP",
+    "name": "WAX",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20220126/72df1c55-644c-45a5-96bc-56316d015b81.png",
+    "file": "coin-logos/binance/waxp.png",
+    "bytes": 4998
+  },
+  "GNOUSDT": {
+    "asset": "GNO",
+    "name": "Gnosis",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20220126/8df21532-157b-4db2-abff-9570e5d06f69.png",
+    "file": "coin-logos/binance/gno.png",
+    "bytes": 2287
+  },
+  "XECUSDT": {
+    "asset": "XEC",
+    "name": "eCash",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20220126/470e3c9b-e96f-47e5-a3a4-41ae2f5c42ca.png",
+    "file": "coin-logos/binance/xec.png",
+    "bytes": 2176
+  },
+  "GALAUSDT": {
+    "asset": "GALA",
+    "name": "Gala",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20220126/93b2779f-b858-49ce-a28c-fa3b9a4b02d1.png",
+    "file": "coin-logos/binance/gala.png",
+    "bytes": 1483
+  },
+  "DYDXUSDT": {
+    "asset": "DYDX",
+    "name": "dYdX",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20220126/3d0a3cb6-4ebf-417f-adef-694ab90c19ff.png",
+    "file": "coin-logos/binance/dydx.png",
+    "bytes": 1391
+  },
+  "ILVUSDT": {
+    "asset": "ILV",
+    "name": "Illuvium",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20220126/ab37df62-f419-4d89-a732-1d87d9c219d9.png",
+    "file": "coin-logos/binance/ilv.png",
+    "bytes": 13263
+  },
+  "FIDAUSDT": {
+    "asset": "FIDA",
+    "name": "Bonfida",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20240624/6d08c940-09ab-493d-9633-b97cd253b18c.png",
+    "file": "coin-logos/binance/fida.png",
+    "bytes": 6711
+  },
+  "AGLDUSDT": {
+    "asset": "AGLD",
+    "name": "Adventure Gold",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20220126/e074c75b-96a5-413f-8231-17e1d22754c8.png",
+    "file": "coin-logos/binance/agld.png",
+    "bytes": 2786
+  },
+  "RADUSDT": {
+    "asset": "RAD",
+    "name": "Radworks",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20220126/d80197d1-07bf-4357-a0ff-55c63edacae4.png",
+    "file": "coin-logos/binance/rad.png",
+    "bytes": 1118
+  },
+  "RAREUSDT": {
+    "asset": "RARE",
+    "name": "SuperRare",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20220126/fc0beb58-0966-4730-b971-1b8e77abd3cc.png",
+    "file": "coin-logos/binance/rare.png",
+    "bytes": 1198
+  },
+  "LAZIOUSDT": {
+    "asset": "LAZIO",
+    "name": "Lazio Fan Token",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20220126/2d9eea37-acbd-47f1-8a53-de1980cdd2ad.png",
+    "file": "coin-logos/binance/lazio.png",
+    "bytes": 1611
+  },
+  "ADXUSDT": {
+    "asset": "ADX",
+    "name": "heyAura",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20260512/f167d3d4-65da-4b3b-8b71-b2598ec3d0a1.png",
+    "file": "coin-logos/binance/adx.png",
+    "bytes": 5359
+  },
+  "AUCTIONUSDT": {
+    "asset": "AUCTION",
+    "name": "Auction",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20210224/81fb7676-fedb-42e0-b227-b9f219baf8a3.png",
+    "file": "coin-logos/binance/auction.png",
+    "bytes": 250
+  },
+  "MOVRUSDT": {
+    "asset": "MOVR",
+    "name": "Moonriver",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20250205/e9d250d9-9100-4851-9f98-9b6edbde6881.png",
+    "file": "coin-logos/binance/movr.png",
+    "bytes": 3662
+  },
+  "CITYUSDT": {
+    "asset": "CITY",
+    "name": "Manchester City Fan Token",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20220126/6dba2796-c081-465d-a5e0-c4163e73cac6.png",
+    "file": "coin-logos/binance/city.png",
+    "bytes": 4291
+  },
+  "ENSUSDT": {
+    "asset": "ENS",
+    "name": "Ethereum Name Service",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20211110/41e21941-ce24-460f-a6bc-ef9beb66e711.png",
+    "file": "coin-logos/binance/ens.png",
+    "bytes": 1363
+  },
+  "QIUSDT": {
+    "asset": "QI",
+    "name": "BENQI",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20220126/ba13379c-0cf9-484c-9b89-c3a356d74d39.png",
+    "file": "coin-logos/binance/qi.png",
+    "bytes": 1171
+  },
+  "PORTOUSDT": {
+    "asset": "PORTO",
+    "name": "FC Porto Fan Token",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20220126/54b1601b-1c77-44ad-b0b7-91df635a96bb.png",
+    "file": "coin-logos/binance/porto.png",
+    "bytes": 4457
+  },
+  "POWRUSDT": {
+    "asset": "POWR",
+    "name": "Powerledger",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20250205/c5344f4a-6caf-474d-bb25-3adb0b3a066e.png",
+    "file": "coin-logos/binance/powr.png",
+    "bytes": 13242
+  },
+  "JASMYUSDT": {
+    "asset": "JASMY",
+    "name": "JasmyCoin",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20220126/981a0181-9a85-4b3b-86c7-65e044a1e2ba.png",
+    "file": "coin-logos/binance/jasmy.png",
+    "bytes": 3201
+  },
+  "AMPUSDT": {
+    "asset": "AMP",
+    "name": "AMP",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20211123/6a964611-3430-47f2-8ca6-bc8939b228c9.png",
+    "file": "coin-logos/binance/amp.png",
+    "bytes": 532
+  },
+  "SANTOSUSDT": {
+    "asset": "SANTOS",
+    "name": "Santos FC Fan Token",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20220126/4d8e2aae-71c2-4286-ab1b-a3aa57f68c75.png",
+    "file": "coin-logos/binance/santos.png",
+    "bytes": 3661
+  },
+  "BICOUSDT": {
+    "asset": "BICO",
+    "name": "Biconomy",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20220126/4c57d13f-9ba8-4af1-a268-209f96b4e8d7.png",
+    "file": "coin-logos/binance/bico.png",
+    "bytes": 960
+  },
+  "SHIBUSDT": {
+    "asset": "SHIB",
+    "name": "SHIBA INU",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20250205/b017e300-d68a-48e0-ae8d-7f83390e4750.png",
+    "file": "coin-logos/binance/shib.png",
+    "bytes": 14230
+  },
+  "FLUXUSDT": {
+    "asset": "FLUX",
+    "name": "Flux",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20211210/14ce15d1-c481-4b97-a035-dfc584bfde34.png",
+    "file": "coin-logos/binance/flux.png",
+    "bytes": 615
+  },
+  "ICPUSDT": {
+    "asset": "ICP",
+    "name": "Internet Computer",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20220126/b0a24999-f7b2-4ae5-b1f2-083c9df79447.png",
+    "file": "coin-logos/binance/icp.png",
+    "bytes": 1788
+  },
+  "CVXUSDT": {
+    "asset": "CVX",
+    "name": "Convex Finance",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20211223/d9f56cce-aa12-4351-bc9a-710f1a53545e.png",
+    "file": "coin-logos/binance/cvx.png",
+    "bytes": 1492
+  },
+  "PEOPLEUSDT": {
+    "asset": "PEOPLE",
+    "name": "ConstitutionDAO",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20220126/fca13cc6-3034-4136-a740-ecb8af48d53c.png",
+    "file": "coin-logos/binance/people.png",
+    "bytes": 7410
+  },
+  "SPELLUSDT": {
+    "asset": "SPELL",
+    "name": "Spell Token",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20220126/508e8baf-8d2b-41c3-8729-59fbe0335a5e.png",
+    "file": "coin-logos/binance/spell.png",
+    "bytes": 2933
+  },
+  "IMXUSDT": {
+    "asset": "IMX",
+    "name": "ImmutableX",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20230112/63426e7a-d347-47bc-ae01-8d5593596b8d.png",
+    "file": "coin-logos/binance/imx.png",
+    "bytes": 2773
+  },
+  "ACHUSDT": {
+    "asset": "ACH",
+    "name": "Alchemy Pay",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20250205/5d8df6a5-f664-43d8-a921-df75bef0210b.png",
+    "file": "coin-logos/binance/ach.png",
+    "bytes": 5512
+  },
+  "JOEUSDT": {
+    "asset": "JOE",
+    "name": "JOE",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20220126/729e5137-3f04-4441-821a-8d2e2c24160a.png",
+    "file": "coin-logos/binance/joe.png",
+    "bytes": 2328
+  },
+  "GLMRUSDT": {
+    "asset": "GLMR",
+    "name": "Moonbeam",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20250205/20211a21-274e-42e5-858b-d54460e5f430.png",
+    "file": "coin-logos/binance/glmr.png",
+    "bytes": 6644
+  },
+  "XNOUSDT": {
+    "asset": "XNO",
+    "name": "Nano",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20220125/9430e2ea-73c8-49b2-9b4c-4eb166caf280.png",
+    "file": "coin-logos/binance/xno.png",
+    "bytes": 10548
+  },
+  "API3USDT": {
+    "asset": "API3",
+    "name": "API3",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20250430/5de47c94-0711-4946-b6a0-ccc89964dab9.jpeg",
+    "file": "coin-logos/binance/api3.png",
+    "bytes": 11304
+  },
+  "BTTCUSDT": {
+    "asset": "BTTC",
+    "name": "BitTorrent",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20220117/855a404c-52c7-4dab-ae56-eb2bbb6f4c55.png",
+    "file": "coin-logos/binance/bttc.png",
+    "bytes": 1549
+  },
+  "WOOUSDT": {
+    "asset": "WOO",
+    "name": "WOO",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20261023/7fb795e6-abc3-4796-86cd-2b3140592368.png",
+    "file": "coin-logos/binance/woo.png",
+    "bytes": 5370
+  },
+  "ALPINEUSDT": {
+    "asset": "ALPINE",
+    "name": "Alpine F1 Team Fan Token",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20220223/9cd1d6e6-c674-48fc-a9da-62253a4ce5f0.png",
+    "file": "coin-logos/binance/alpine.png",
+    "bytes": 2552
+  },
+  "TUSDT": {
+    "asset": "T",
+    "name": "Threshold",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20220216/f4502845-4d8a-4416-a854-9cadfea404af.png",
+    "file": "coin-logos/binance/t.png",
+    "bytes": 437
+  },
+  "ASTRUSDT": {
+    "asset": "ASTR",
+    "name": "Astar",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20211101/e1b90e36-2b64-4683-89f2-abf35ef4dee3.png",
+    "file": "coin-logos/binance/astr.png",
+    "bytes": 4029
+  },
+  "STEEMUSDT": {
+    "asset": "STEEM",
+    "name": "Steem",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20220329/0aba3da3-5e35-40e8-be2a-af60a880ec80.png",
+    "file": "coin-logos/binance/steem.png",
+    "bytes": 1806
+  },
+  "APEUSDT": {
+    "asset": "APE",
+    "name": "ApeCoin",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20250929/455dde84-5779-4c55-9970-3470cca4799e.jpeg",
+    "file": "coin-logos/binance/ape.png",
+    "bytes": 14701
+  },
+  "NEXOUSDT": {
+    "asset": "NEXO",
+    "name": "Nexo",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20241105/c9d7827c-2f97-4ff2-a990-7f59b8107878.png",
+    "file": "coin-logos/binance/nexo.png",
+    "bytes": 10349
+  },
+  "OPUSDT": {
+    "asset": "OP",
+    "name": "Optimism",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20220601/369d7a6a-1afe-49e1-bc55-b903bdfc470e.png",
+    "file": "coin-logos/binance/op.png",
+    "bytes": 1138
+  },
+  "LDOUSDT": {
+    "asset": "LDO",
+    "name": "Lido DAO",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20240423/956965ce-a877-4d3f-a1cf-4e69bcc40d3c.png",
+    "file": "coin-logos/binance/ldo.png",
+    "bytes": 3304
+  },
+  "LUNCUSDT": {
+    "asset": "LUNC",
+    "name": "Terra Classic",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20220527/ac6e1e2b-a18b-4ab7-9d0b-18104b78fdbe.png",
+    "file": "coin-logos/binance/lunc.png",
+    "bytes": 1367
+  },
+  "GMXUSDT": {
+    "asset": "GMX",
+    "name": "GMX",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20221005/5084ffc7-dc4a-4850-8647-079ed674ec7e.png",
+    "file": "coin-logos/binance/gmx.png",
+    "bytes": 1700
+  },
+  "POLYXUSDT": {
+    "asset": "POLYX",
+    "name": "Polymesh",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20240529/19cba355-06bd-4c3b-8dd0-cea69d6f458a.png",
+    "file": "coin-logos/binance/polyx.png",
+    "bytes": 5379
+  },
+  "APTUSDT": {
+    "asset": "APT",
+    "name": "Aptos",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20221017/f3dff438-2cc0-4d32-b419-935ab660b3ea.png",
+    "file": "coin-logos/binance/apt.png",
+    "bytes": 408
+  },
+  "OSMOUSDT": {
+    "asset": "OSMO",
+    "name": "Osmosis",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20250205/4b00737b-8fea-440d-bcdc-b63a51dbdc48.png",
+    "file": "coin-logos/binance/osmo.png",
+    "bytes": 13178
+  },
+  "MAGICUSDT": {
+    "asset": "MAGIC",
+    "name": "Treasure",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20221212/ce37a584-e8ec-48aa-ae8f-a868e094a527.png",
+    "file": "coin-logos/binance/magic.png",
+    "bytes": 350
+  },
+  "RPLUSDT": {
+    "asset": "RPL",
+    "name": "Rocket Pool",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20230118/8eb21779-16da-41d9-9064-64d2bca94751.png",
+    "file": "coin-logos/binance/rpl.png",
+    "bytes": 2424
+  },
+  "GNSUSDT": {
+    "asset": "GNS",
+    "name": "Gains Network",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20230217/ffb2bb77-afd1-491b-8d9a-2cfeb8bb7c6b.png",
+    "file": "coin-logos/binance/gns.png",
+    "bytes": 2231
+  },
+  "SYNUSDT": {
+    "asset": "SYN",
+    "name": "Synapse",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20230222/d7a07df2-9d4d-4ed3-b8b4-8d277f68812c.png",
+    "file": "coin-logos/binance/syn.png",
+    "bytes": 1043
+  },
+  "SSVUSDT": {
+    "asset": "SSV",
+    "name": "SSV Token",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20240812/44867bd1-d6c2-44e4-ad47-18c259ef9b4d.png",
+    "file": "coin-logos/binance/ssv.png",
+    "bytes": 1994
+  },
+  "GLMUSDT": {
+    "asset": "GLM",
+    "name": "Golem",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20250205/24a7c7f4-8655-4990-b69d-856838fce4b1.png",
+    "file": "coin-logos/binance/glm.png",
+    "bytes": 10262
+  },
+  "LQTYUSDT": {
+    "asset": "LQTY",
+    "name": "Liquity",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20241106/de6b3811-752d-46d7-9c77-4e2dc034304b.png",
+    "file": "coin-logos/binance/lqty.png",
+    "bytes": 12064
+  },
+  "GASUSDT": {
+    "asset": "GAS",
+    "name": "NeoGas",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20220329/2f072c6c-ff20-4e1f-8e48-799254514b70.png",
+    "file": "coin-logos/binance/gas.png",
+    "bytes": 734
+  },
+  "PROMUSDT": {
+    "asset": "PROM",
+    "name": "Prometeus",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20220712/74a1a4e8-f352-424d-b8fd-85c2d7e78ccf.png",
+    "file": "coin-logos/binance/prom.png",
+    "bytes": 2114
+  },
+  "QKCUSDT": {
+    "asset": "QKC",
+    "name": "QuarkChain",
+    "source": "https://bin.bnbstatic.com/images/20191212/c02edb28-1d4f-4231-b281-5d2d952791f9.png",
+    "file": "coin-logos/binance/qkc.png",
+    "bytes": 4814
+  },
+  "IDUSDT": {
+    "asset": "ID",
+    "name": "Space ID",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20240423/519bf329-f3e9-4aa0-a810-8361b795a890.png",
+    "file": "coin-logos/binance/id.png",
+    "bytes": 1249
+  },
+  "WBTCUSDT": {
+    "asset": "WBTC",
+    "name": "Wrapped Bitcoin",
+    "source": "https://bin.bnbstatic.com/images/20200831/2cd9e66b-357d-41f7-a093-89d24bb012aa.png",
+    "file": "coin-logos/binance/wbtc.png",
+    "bytes": 2403
+  },
+  "ARBUSDT": {
+    "asset": "ARB",
+    "name": "Arbitrum",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20230321/d33c0f1f-f989-4ec5-b4ce-9bbe82829d0a.png",
+    "file": "coin-logos/binance/arb.png",
+    "bytes": 1279
+  },
+  "SUIUSDT": {
+    "asset": "SUI",
+    "name": "Sui",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20250426/29b2a289-c671-4a28-ba59-4b57bb748900.jpg",
+    "file": "coin-logos/binance/sui.png",
+    "bytes": 9367
+  },
+  "EDUUSDT": {
+    "asset": "EDU",
+    "name": "Open Campus",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20230421/bf251974-14f5-4bab-bfd8-277a19383701.png",
+    "file": "coin-logos/binance/edu.png",
+    "bytes": 247
+  },
+  "PEPEUSDT": {
+    "asset": "PEPE",
+    "name": "Pepe",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20240812/a7120d40-14bd-4332-80fd-cd483ffbe086.png",
+    "file": "coin-logos/binance/pepe.png",
+    "bytes": 2545
+  },
+  "FLOKIUSDT": {
+    "asset": "FLOKI",
+    "name": "FLOKI",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20250205/3665df05-f705-4200-904e-9558dad558cc.png",
+    "file": "coin-logos/binance/floki.png",
+    "bytes": 11164
+  },
+  "MAVUSDT": {
+    "asset": "MAV",
+    "name": "Maverick Protocol",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20240812/b6c43331-410a-442d-a38f-01e8a1223421.png",
+    "file": "coin-logos/binance/mav.png",
+    "bytes": 3015
+  },
+  "ARKMUSDT": {
+    "asset": "ARKM",
+    "name": "Arkham",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20240812/0977f4ab-5955-4fdc-b67f-f05c26a0ade3.png",
+    "file": "coin-logos/binance/arkm.png",
+    "bytes": 7216
+  },
+  "WBETHUSDT": {
+    "asset": "WBETH",
+    "name": "Wrapped Beacon ETH (WBETH)",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20230427/59f88a2f-6656-4c37-836e-694e0c533c75.png",
+    "file": "coin-logos/binance/wbeth.png",
+    "bytes": 8367
+  },
+  "PENDLEUSDT": {
+    "asset": "PENDLE",
+    "name": "Pendle",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20240812/e31a7ece-5df2-41f1-b6e8-7ca74f938d97.png",
+    "file": "coin-logos/binance/pendle.png",
+    "bytes": 3030
+  },
+  "WLDUSDT": {
+    "asset": "WLD",
+    "name": "Worldcoin",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20240812/5e63bd55-8a04-4666-baf8-84a5a7048c4c.png",
+    "file": "coin-logos/binance/wld.png",
+    "bytes": 2812
+  },
+  "SEIUSDT": {
+    "asset": "SEI",
+    "name": "Sei",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20260521/1c762ad5-137f-48f8-b1cb-e5b39d0e0633.png",
+    "file": "coin-logos/binance/sei.png",
+    "bytes": 1855
+  },
+  "CYBERUSDT": {
+    "asset": "CYBER",
+    "name": "Cyber",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20240517/65b57121-d030-4257-b839-e8434ce2ba82.png",
+    "file": "coin-logos/binance/cyber.png",
+    "bytes": 3964
+  },
+  "ARKUSDT": {
+    "asset": "ARK",
+    "name": "Ark",
+    "source": "https://bin.bnbstatic.com/images/20191211/31fea7a1-1bcf-4738-95d4-7b64b88ee555.png",
+    "file": "coin-logos/binance/ark.png",
+    "bytes": 1591
+  },
+  "IQUSDT": {
+    "asset": "IQ",
+    "name": "IQ",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20250205/362e29f3-982d-4fd1-9563-3960e8f9c8aa.png",
+    "file": "coin-logos/binance/iq.png",
+    "bytes": 11813
+  },
+  "TIAUSDT": {
+    "asset": "TIA",
+    "name": "Celestia",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20231031/d8bdcc47-6653-4e27-bd80-4a9a8921872c.png",
+    "file": "coin-logos/binance/tia.png",
+    "bytes": 11137
+  },
+  "MEMEUSDT": {
+    "asset": "MEME",
+    "name": "Memecoin",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20231027/1fe7a9d3-2f97-4a81-b6b0-51e9c7d1e6af.png",
+    "file": "coin-logos/binance/meme.png",
+    "bytes": 1434
+  },
+  "ORDIUSDT": {
+    "asset": "ORDI",
+    "name": "ORDI",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20230926/e1520879-9cd8-4259-bb0b-ad1d19f2c4f4.png",
+    "file": "coin-logos/binance/ordi.png",
+    "bytes": 863
+  },
+  "BEAMXUSDT": {
+    "asset": "BEAMX",
+    "name": "Beam (Formerly Merit Circle)",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20231103/3ac6517b-db43-4c7c-9b64-8c9d449709f1.png",
+    "file": "coin-logos/binance/beamx.png",
+    "bytes": 3834
+  },
+  "BLURUSDT": {
+    "asset": "BLUR",
+    "name": "Blur",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20231124/53b9cf27-aef9-4d70-a588-d2d2ae0eba3a.png",
+    "file": "coin-logos/binance/blur.png",
+    "bytes": 10359
+  },
+  "BONKUSDT": {
+    "asset": "BONK",
+    "name": "Bonk",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20231215/c82e3e80-e26e-4ccb-8f59-ff22b21c3cb7.png",
+    "file": "coin-logos/binance/bonk.png",
+    "bytes": 14620
+  },
+  "1000SATSUSDT": {
+    "asset": "1000SATS",
+    "name": "1000*SATS (Ordinals)",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20250205/3cf37197-5859-4bae-be73-d9a0b41f39de.png",
+    "file": "coin-logos/binance/1000sats.png",
+    "bytes": 9024
+  },
+  "JTOUSDT": {
+    "asset": "JTO",
+    "name": "JITO",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20231207/30e96b78-fd5c-4d4a-9b09-a6ad86702c63.png",
+    "file": "coin-logos/binance/jto.png",
+    "bytes": 1640
+  },
+  "AIUSDT": {
+    "asset": "AI",
+    "name": "Sleepless AI",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20250205/a0308dbf-913f-4b5b-87bc-d8877d6c3c02.png",
+    "file": "coin-logos/binance/ai.png",
+    "bytes": 7550
+  },
+  "MANTAUSDT": {
+    "asset": "MANTA",
+    "name": "Manta",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20240115/10e66475-7a42-4a81-8943-5afb1f61f538.png",
+    "file": "coin-logos/binance/manta.png",
+    "bytes": 5961
+  },
+  "XAIUSDT": {
+    "asset": "XAI",
+    "name": "Xai",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20250811/2dc72d9f-160d-4548-b97e-55df7edab873.jpg",
+    "file": "coin-logos/binance/xai.png",
+    "bytes": 6613
+  },
+  "ALTUSDT": {
+    "asset": "ALT",
+    "name": "AltLayer",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20240117/5b268e58-53f4-48cb-b78f-13b63be5543d.png",
+    "file": "coin-logos/binance/alt.png",
+    "bytes": 2689
+  },
+  "JUPUSDT": {
+    "asset": "JUP",
+    "name": "Jupiter",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20240812/c284f43d-0e25-4da1-aaa2-23bfe791e121.png",
+    "file": "coin-logos/binance/jup.png",
+    "bytes": 15418
+  },
+  "PYTHUSDT": {
+    "asset": "PYTH",
+    "name": "Pyth Network",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20240202/97ed56a6-7e6f-4fd4-a44e-395e8f3c0584.png",
+    "file": "coin-logos/binance/pyth.png",
+    "bytes": 1980
+  },
+  "DYMUSDT": {
+    "asset": "DYM",
+    "name": "Dymension",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20240206/56a7a6e3-dae3-445f-bb81-23f220fba940.png",
+    "file": "coin-logos/binance/dym.png",
+    "bytes": 3526
+  },
+  "RONINUSDT": {
+    "asset": "RONIN",
+    "name": "Ronin",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20250205/36f0a60d-4e5c-44fc-aa02-c549b7aaa8ad.png",
+    "file": "coin-logos/binance/ronin.png",
+    "bytes": 7429
+  },
+  "PIXELUSDT": {
+    "asset": "PIXEL",
+    "name": "Pixels",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20240221/a400e124-6c71-4eb9-9aa0-a37b1fb7cbf3.png",
+    "file": "coin-logos/binance/pixel.png",
+    "bytes": 4234
+  },
+  "STRKUSDT": {
+    "asset": "STRK",
+    "name": "Starknet Token",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20240220/55fcd8fb-bf2b-426b-9cb7-2a300868cce7.png",
+    "file": "coin-logos/binance/strk.png",
+    "bytes": 4579
+  },
+  "PORTALUSDT": {
+    "asset": "PORTAL",
+    "name": "Portal",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20240229/288d85a4-f96f-42f1-84b8-696bca5c2a09.png",
+    "file": "coin-logos/binance/portal.png",
+    "bytes": 11645
+  },
+  "AXLUSDT": {
+    "asset": "AXL",
+    "name": "Axelar",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20231219/76222466-68ec-4dbd-8d7c-d159d6cb1a31.png",
+    "file": "coin-logos/binance/axl.png",
+    "bytes": 3255
+  },
+  "METISUSDT": {
+    "asset": "METIS",
+    "name": "MetisDAO",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20240311/37cecf66-50ec-4536-8e87-25dee04e97ed.png",
+    "file": "coin-logos/binance/metis.png",
+    "bytes": 3450
+  },
+  "AEVOUSDT": {
+    "asset": "AEVO",
+    "name": "AEVO",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20240311/5fb96541-a260-412d-85ab-b6dbed87bb01.png",
+    "file": "coin-logos/binance/aevo.png",
+    "bytes": 1971
+  },
+  "WIFUSDT": {
+    "asset": "WIF",
+    "name": "Dogwifhat",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20240305/ca762203-3b9c-4315-a052-fca62900b68e.png",
+    "file": "coin-logos/binance/wif.png",
+    "bytes": 15930
+  },
+  "BOMEUSDT": {
+    "asset": "BOME",
+    "name": "BOOK OF MEME",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20240316/717f8be7-1ebb-46a6-884b-16eb0b0e48f9.png",
+    "file": "coin-logos/binance/bome.png",
+    "bytes": 16560
+  },
+  "ENAUSDT": {
+    "asset": "ENA",
+    "name": "Ethena",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20240329/2ec2f51d-813a-43da-8b1a-0d27b8ad744b.png",
+    "file": "coin-logos/binance/ena.png",
+    "bytes": 5645
+  },
+  "ETHFIUSDT": {
+    "asset": "ETHFI",
+    "name": "ether.fi",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20250205/06bd7f9f-c835-457e-a473-44f00f9dc546.png",
+    "file": "coin-logos/binance/ethfi.png",
+    "bytes": 11956
+  },
+  "WUSDT": {
+    "asset": "W",
+    "name": "Wormhole",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20240402/dc129753-47be-4b7b-a1c1-722948c20885.png",
+    "file": "coin-logos/binance/w.png",
+    "bytes": 1979
+  },
+  "TNSRUSDT": {
+    "asset": "TNSR",
+    "name": "Tensor",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20250205/6db442c4-2cc1-4c9f-80a4-f630db19492d.png",
+    "file": "coin-logos/binance/tnsr.png",
+    "bytes": 4767
+  },
+  "SAGAUSDT": {
+    "asset": "SAGA",
+    "name": "Saga",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20250205/f8b09cd9-7e62-4828-84bf-efb0df98c96b.png",
+    "file": "coin-logos/binance/saga.png",
+    "bytes": 5049
+  },
+  "TAOUSDT": {
+    "asset": "TAO",
+    "name": "Bittensor",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20240405/e46210b3-26dd-4eeb-976c-c209a90c3613.png",
+    "file": "coin-logos/binance/tao.png",
+    "bytes": 1184
+  },
+  "REZUSDT": {
+    "asset": "REZ",
+    "name": "Renzo",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20260910/d095051d-3b97-4ba6-b8d0-b9afc55992ce.png",
+    "file": "coin-logos/binance/rez.png",
+    "bytes": 2004
+  },
+  "BBUSDT": {
+    "asset": "BB",
+    "name": "BounceBit",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20240425/27776dc0-2561-405a-b365-79ee16a930b2.png",
+    "file": "coin-logos/binance/bb.png",
+    "bytes": 1668
+  },
+  "NOTUSDT": {
+    "asset": "NOT",
+    "name": "Notcoin",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20240511/7e7d2a4f-18fe-4f43-bbff-ec0a4ddfb739.png",
+    "file": "coin-logos/binance/not.png",
+    "bytes": 2819
+  },
+  "IOUSDT": {
+    "asset": "IO",
+    "name": "IO.NET",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20240812/d063c868-6765-40f7-8eba-433bd13dfa59.png",
+    "file": "coin-logos/binance/io.png",
+    "bytes": 2700
+  },
+  "ZKUSDT": {
+    "asset": "ZK",
+    "name": "zkSync",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20240812/dd07668e-fab3-46ad-adf2-62df1c300708.png",
+    "file": "coin-logos/binance/zk.png",
+    "bytes": 1738
+  },
+  "LISTAUSDT": {
+    "asset": "LISTA",
+    "name": "Lista",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20240524/ee977d5b-2fbb-4589-8856-8f5bdefd89eb.png",
+    "file": "coin-logos/binance/lista.png",
+    "bytes": 2400
+  },
+  "GUSDT": {
+    "asset": "G",
+    "name": "Gravity",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20240812/6421504a-eb28-4931-984c-0166ef171346.png",
+    "file": "coin-logos/binance/g.png",
+    "bytes": 9215
+  },
+  "ZROUSDT": {
+    "asset": "ZRO",
+    "name": "LayerZero",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20240812/e95e5c1f-f407-4685-b040-e9adf6cdec23.png",
+    "file": "coin-logos/binance/zro.png",
+    "bytes": 2284
+  },
+  "BANANAUSDT": {
+    "asset": "BANANA",
+    "name": "Banana Gun",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20240718/eda12d5a-d135-4d90-b6f2-3bc8ffe3d409.png",
+    "file": "coin-logos/binance/banana.png",
+    "bytes": 2815
+  },
+  "RENDERUSDT": {
+    "asset": "RENDER",
+    "name": "Render",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20240723/686b322a-b63a-4231-910a-eeab1465b358.png",
+    "file": "coin-logos/binance/render.png",
+    "bytes": 2179
+  },
+  "EURIUSDT": {
+    "asset": "EURI",
+    "name": "Eurite",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20240826/6193b3d3-bd09-40a2-b54a-a241fa99563a.png",
+    "file": "coin-logos/binance/euri.png",
+    "bytes": 2736
+  },
+  "DOGSUSDT": {
+    "asset": "DOGS",
+    "name": "Dogs",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20240821/2e948a93-a01a-43c9-a7df-367451026854.png",
+    "file": "coin-logos/binance/dogs.png",
+    "bytes": 4208
+  },
+  "POLUSDT": {
+    "asset": "POL",
+    "name": "Polygon Ecosystem Token",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20240909/bb09660d-a1cb-496e-8a9b-92db30904156.png",
+    "file": "coin-logos/binance/pol.png",
+    "bytes": 2146
+  },
+  "NEIROUSDT": {
+    "asset": "NEIRO",
+    "name": "First Neiro On Ethereum",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20240916/0d983347-fb26-4a39-835f-ed52fa23f003.png",
+    "file": "coin-logos/binance/neiro.png",
+    "bytes": 9998
+  },
+  "TURBOUSDT": {
+    "asset": "TURBO",
+    "name": "Turbo",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20240916/71f8e087-5da6-4ead-8949-334fb0fadd30.png",
+    "file": "coin-logos/binance/turbo.png",
+    "bytes": 12131
+  },
+  "1MBABYDOGEUSDT": {
+    "asset": "1MBABYDOGE",
+    "name": "1M x BABYDOGE",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20240916/ac34b858-aa93-47fc-95d2-4c32a4e93ac2.png",
+    "file": "coin-logos/binance/1mbabydoge.png",
+    "bytes": 4895
+  },
+  "CATIUSDT": {
+    "asset": "CATI",
+    "name": "Catizen",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20240925/436053ad-bd56-490b-aacc-bd15be9186e3.png",
+    "file": "coin-logos/binance/cati.png",
+    "bytes": 10533
+  },
+  "EIGENUSDT": {
+    "asset": "EIGEN",
+    "name": "EigenLayer",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20240930/d12b2f3a-3187-4c78-ae94-338dda0533bd.png",
+    "file": "coin-logos/binance/eigen.png",
+    "bytes": 1216
+  },
+  "SCRUSDT": {
+    "asset": "SCR",
+    "name": "Scroll",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20241009/76c847ec-bb01-4e67-ae19-674caf3dc799.png",
+    "file": "coin-logos/binance/scr.png",
+    "bytes": 1705
+  },
+  "BNSOLUSDT": {
+    "asset": "BNSOL",
+    "name": "Binance Staked SOL",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20240828/7240a723-d0c5-48dd-873d-0638cf8d15eb.png",
+    "file": "coin-logos/binance/bnsol.png",
+    "bytes": 2861
+  },
+  "LUMIAUSDT": {
+    "asset": "LUMIA",
+    "name": "LUMIA",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20250205/9c66b2a0-9b26-41ac-b88f-a8c6a8263f76.png",
+    "file": "coin-logos/binance/lumia.png",
+    "bytes": 2640
+  },
+  "COWUSDT": {
+    "asset": "COW",
+    "name": "CoW Protocol",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20241106/8f12403e-7833-425f-8b81-977f6b6753ec.png",
+    "file": "coin-logos/binance/cow.png",
+    "bytes": 7862
+  },
+  "KAIAUSDT": {
+    "asset": "KAIA",
+    "name": "Kaia",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20241030/24e1f60c-7cd4-44ee-9e82-14e50171e5d4.png",
+    "file": "coin-logos/binance/kaia.png",
+    "bytes": 7495
+  },
+  "PNUTUSDT": {
+    "asset": "PNUT",
+    "name": "Peanut the Squirrel",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20241223/08cfd585-774b-41d1-ac84-c734d9f294d5.png",
+    "file": "coin-logos/binance/pnut.png",
+    "bytes": 13682
+  },
+  "ACTUSDT": {
+    "asset": "ACT",
+    "name": "Act I : The AI Prophecy",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20241111/17684754-d5ff-44df-99c2-64b65afd7e63.png",
+    "file": "coin-logos/binance/act.png",
+    "bytes": 58812
+  },
+  "USUALUSDT": {
+    "asset": "USUAL",
+    "name": "Usual",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20241114/594f26a8-1328-4ea7-ac54-1a75a22d31db.png",
+    "file": "coin-logos/binance/usual.png",
+    "bytes": 35232
+  },
+  "THEUSDT": {
+    "asset": "THE",
+    "name": "THENA",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20241126/5649a22b-d487-4402-a2db-c5b23122b221.png",
+    "file": "coin-logos/binance/the.png",
+    "bytes": 6368
+  },
+  "ORCAUSDT": {
+    "asset": "ORCA",
+    "name": "Orca",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20241206/109144b0-b969-4595-b4ff-b908cb7173a9.png",
+    "file": "coin-logos/binance/orca.png",
+    "bytes": 13622
+  },
+  "MOVEUSDT": {
+    "asset": "MOVE",
+    "name": "Movement",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20241209/ca412c98-ca05-459b-b5e4-bd9c9390f3f3.png",
+    "file": "coin-logos/binance/move.png",
+    "bytes": 1859
+  },
+  "MEUSDT": {
+    "asset": "ME",
+    "name": "Magic Eden",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20241212/08b96d89-de22-464a-8d96-cf6a5a7e26aa.jpg",
+    "file": "coin-logos/binance/me.png",
+    "bytes": 5553
+  },
+  "VANAUSDT": {
+    "asset": "VANA",
+    "name": "Vana",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20260424/95845911-5a4d-48fd-865a-766f802633c3.png",
+    "file": "coin-logos/binance/vana.png",
+    "bytes": 7343
+  },
+  "1000CATUSDT": {
+    "asset": "1000CAT",
+    "name": "1000*Simons Cat",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20241216/4eb3b103-b10f-4290-a496-9ed97644c17c.png",
+    "file": "coin-logos/binance/1000cat.png",
+    "bytes": 3956
+  },
+  "PENGUUSDT": {
+    "asset": "PENGU",
+    "name": "Pudgy Penguins",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20241216/bc24be66-84af-4277-b8fe-528bc821c20c.png",
+    "file": "coin-logos/binance/pengu.png",
+    "bytes": 2810
+  },
+  "CETUSUSDT": {
+    "asset": "CETUS",
+    "name": "Cetus Protocol",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20241106/c96ba12f-7a70-4155-b6dc-1cbcdc7a09cd.png",
+    "file": "coin-logos/binance/cetus.png",
+    "bytes": 4945
+  },
+  "BIOUSDT": {
+    "asset": "BIO",
+    "name": "Bio Protocol",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20241223/4ee17e31-feca-455b-a3d9-fb6e26e9deaa.png",
+    "file": "coin-logos/binance/bio.png",
+    "bytes": 1813
+  },
+  "AIXBTUSDT": {
+    "asset": "AIXBT",
+    "name": "aixbt by Virtuals",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20250110/abef298e-9d78-4573-aa49-0d649855e99e.png",
+    "file": "coin-logos/binance/aixbt.png",
+    "bytes": 15565
+  },
+  "COOKIEUSDT": {
+    "asset": "COOKIE",
+    "name": "Cookie DAO",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20250110/b1d0f7e3-b61a-433b-9c64-375af94a2c00.png",
+    "file": "coin-logos/binance/cookie.png",
+    "bytes": 2513
+  },
+  "SUSDT": {
+    "asset": "S",
+    "name": "Sonic",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20250109/232328cc-6176-431a-8ba0-67e8885d3809.png",
+    "file": "coin-logos/binance/s.png",
+    "bytes": 5012
+  },
+  "SOLVUSDT": {
+    "asset": "SOLV",
+    "name": "Solv Protocol",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20250103/aae08194-ba1d-49fd-8466-b3fb930c9a1f.png",
+    "file": "coin-logos/binance/solv.png",
+    "bytes": 1858
+  },
+  "TRUMPUSDT": {
+    "asset": "TRUMP",
+    "name": "OFFICIAL TRUMP",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20250119/c3b580a8-66a1-4887-b464-f25e22ec6650.png",
+    "file": "coin-logos/binance/trump.png",
+    "bytes": 14906
+  },
+  "ANIMEUSDT": {
+    "asset": "ANIME",
+    "name": "Animecoin",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20250122/34059875-d0a5-4216-ae38-eb02b8e740f6.png",
+    "file": "coin-logos/binance/anime.png",
+    "bytes": 5054
+  },
+  "BERAUSDT": {
+    "asset": "BERA",
+    "name": "BERACHAIN",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20250204/4542b6e1-e8de-4c26-885b-afa9c94fc1ea.png",
+    "file": "coin-logos/binance/bera.png",
+    "bytes": 2541
+  },
+  "1000CHEEMSUSDT": {
+    "asset": "1000CHEEMS",
+    "name": "1000*cheems.pet",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20250209/875e65eb-bd42-4430-8362-0ff6b4d35781.png",
+    "file": "coin-logos/binance/1000cheems.png",
+    "bytes": 11082
+  },
+  "TSTUSDT": {
+    "asset": "TST",
+    "name": "Test",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20250209/3d65302e-8296-4830-9f40-411c73a4570f.png",
+    "file": "coin-logos/binance/tst.png",
+    "bytes": 2216
+  },
+  "LAYERUSDT": {
+    "asset": "LAYER",
+    "name": "Solayer",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20250211/6eedd01d-9b34-45b5-bf88-60c5738ebe17.png",
+    "file": "coin-logos/binance/layer.png",
+    "bytes": 1200
+  },
+  "HEIUSDT": {
+    "asset": "HEI",
+    "name": "Heima",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20250213/b58b4b52-8cc7-47ad-afe5-732baf9cd251.png",
+    "file": "coin-logos/binance/hei.png",
+    "bytes": 3233
+  },
+  "KAITOUSDT": {
+    "asset": "KAITO",
+    "name": "Kaito",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20250219/5f08dfc2-16a1-49c4-a59b-233f3f27c06d.png",
+    "file": "coin-logos/binance/kaito.png",
+    "bytes": 5768
+  },
+  "SHELLUSDT": {
+    "asset": "SHELL",
+    "name": "MyShell",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20250430/6e32b47c-824b-4092-b9f0-505ece9e9f40.jpeg",
+    "file": "coin-logos/binance/shell.png",
+    "bytes": 8266
+  },
+  "REDUSDT": {
+    "asset": "RED",
+    "name": "RedStone",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20250225/ef913d47-77ac-4544-9a92-28d669bcc704.png",
+    "file": "coin-logos/binance/red.png",
+    "bytes": 3096
+  },
+  "GPSUSDT": {
+    "asset": "GPS",
+    "name": "GoPlus Security",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20250304/bc0e89b2-f5c6-442a-8800-2673ab917b02.png",
+    "file": "coin-logos/binance/gps.png",
+    "bytes": 2721
+  },
+  "BMTUSDT": {
+    "asset": "BMT",
+    "name": "Bubblemaps",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20250318/100f8e60-c7f9-4e29-93ac-8b1eeb8f92d9.png",
+    "file": "coin-logos/binance/bmt.png",
+    "bytes": 3847
+  },
+  "FORMUSDT": {
+    "asset": "FORM",
+    "name": "Four",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20250320/a3d57e5d-3a9b-4e01-8179-69fa887b96e9.png",
+    "file": "coin-logos/binance/form.png",
+    "bytes": 13201
+  },
+  "XUSDUSDT": {
+    "asset": "XUSD",
+    "name": "XUSD",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20250306/a39b505a-22e2-450e-a8e9-7522a2bab938.png",
+    "file": "coin-logos/binance/xusd.png",
+    "bytes": 3837
+  },
+  "NILUSDT": {
+    "asset": "NIL",
+    "name": "Nillion",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20250224/504688d6-5c4c-4a67-a6d5-1e9fcd08e28f.png",
+    "file": "coin-logos/binance/nil.png",
+    "bytes": 1420
+  },
+  "PARTIUSDT": {
+    "asset": "PARTI",
+    "name": "Particle Network",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20250324/0b93c129-a18f-4820-8d3d-6fa2742e8dda.png",
+    "file": "coin-logos/binance/parti.png",
+    "bytes": 13826
+  },
+  "MUBARAKUSDT": {
+    "asset": "MUBARAK",
+    "name": "Mubarak",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20250327/0913eea0-4ebf-4a21-904e-6261141fa51b.png",
+    "file": "coin-logos/binance/mubarak.png",
+    "bytes": 15397
+  },
+  "TUTUSDT": {
+    "asset": "TUT",
+    "name": "Tutorial",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20250327/a86cfa26-67fe-417a-ac4a-ebf30ceabbdb.png",
+    "file": "coin-logos/binance/tut.png",
+    "bytes": 1563
+  },
+  "BROCCOLI714USDT": {
+    "asset": "BROCCOLI714",
+    "name": "CZ’s Dog",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20250327/19199629-9ee8-41fd-82a9-551d5b5690af.png",
+    "file": "coin-logos/binance/broccoli714.png",
+    "bytes": 15100
+  },
+  "BANANAS31USDT": {
+    "asset": "BANANAS31",
+    "name": "Banana For Scale",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20250327/c66cc7c4-e2fc-4d96-960e-8e3027ddd7ad.png",
+    "file": "coin-logos/binance/bananas31.png",
+    "bytes": 9884
+  },
+  "GUNUSDT": {
+    "asset": "GUN",
+    "name": "GUNZ",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20250505/0aec0e5b-eb76-4b20-a810-406c00af39d1.png",
+    "file": "coin-logos/binance/gun.png",
+    "bytes": 4118
+  },
+  "BABYUSDT": {
+    "asset": "BABY",
+    "name": "Babylon",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20250409/0a706316-b77e-4d64-baef-42d8a611782f.png",
+    "file": "coin-logos/binance/baby.png",
+    "bytes": 1157
+  },
+  "ONDOUSDT": {
+    "asset": "ONDO",
+    "name": "Ondo",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20250515/3abb7d89-0fac-43ef-8be4-a95c19dd5653.png",
+    "file": "coin-logos/binance/ondo.png",
+    "bytes": 10766
+  },
+  "BIGTIMEUSDT": {
+    "asset": "BIGTIME",
+    "name": "Big Time",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20250411/1aaf52b4-d65f-419b-8efb-b23a0ed3dc55.png",
+    "file": "coin-logos/binance/bigtime.png",
+    "bytes": 2485
+  },
+  "VIRTUALUSDT": {
+    "asset": "VIRTUAL",
+    "name": "Virtuals Protocol",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20250116/3a8d3ce6-39e8-47d1-a5b9-39a2a7ac6fa3.png",
+    "file": "coin-logos/binance/virtual.png",
+    "bytes": 7865
+  },
+  "KERNELUSDT": {
+    "asset": "KERNEL",
+    "name": "KernelDAO",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20250401/811c362e-e863-4960-a47b-2b9dc2c8dc1e.png",
+    "file": "coin-logos/binance/kernel.png",
+    "bytes": 3892
+  },
+  "WCTUSDT": {
+    "asset": "WCT",
+    "name": "WalletConnect",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20250410/9b5eef31-fe86-40da-8eb1-4e27a3236dbf.png",
+    "file": "coin-logos/binance/wct.png",
+    "bytes": 2253
+  },
+  "HYPERUSDT": {
+    "asset": "HYPER",
+    "name": "Hyperlane",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20250421/fcb4368a-265f-43f8-a234-d17d3e33ec67.png",
+    "file": "coin-logos/binance/hyper.png",
+    "bytes": 6781
+  },
+  "INITUSDT": {
+    "asset": "INIT",
+    "name": "Initia",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20250418/f5aee34b-6452-49df-84c9-544027bccbe3.png",
+    "file": "coin-logos/binance/init.png",
+    "bytes": 2472
+  },
+  "SIGNUSDT": {
+    "asset": "SIGN",
+    "name": "Sign",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20250425/b1ea90f3-860c-4528-b68d-5df25e21d4e3.png",
+    "file": "coin-logos/binance/sign.png",
+    "bytes": 12653
+  },
+  "STOUSDT": {
+    "asset": "STO",
+    "name": "StakeStone",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20250502/e64b4f86-5a09-4573-b68b-7af547762b8c.png",
+    "file": "coin-logos/binance/sto.png",
+    "bytes": 7717
+  },
+  "SYRUPUSDT": {
+    "asset": "SYRUP",
+    "name": "Maple Finance",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20250522/88214e91-aab5-4c80-9460-a5cddf3c2e95.png",
+    "file": "coin-logos/binance/syrup.png",
+    "bytes": 1701
+  },
+  "KMNOUSDT": {
+    "asset": "KMNO",
+    "name": "Kamino Finance",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20250515/32db5f83-79fc-4fa3-a654-a36b73f8c62e.png",
+    "file": "coin-logos/binance/kmno.png",
+    "bytes": 2941
+  },
+  "SXTUSDT": {
+    "asset": "SXT",
+    "name": "Space and Time",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20250505/9234564c-948e-4d26-b270-3aeaae66cd3f.png",
+    "file": "coin-logos/binance/sxt.png",
+    "bytes": 5184
+  },
+  "NXPCUSDT": {
+    "asset": "NXPC",
+    "name": "Nexpace",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20250515/023f778a-1ff8-40c4-af15-c99d9f4aae53.png",
+    "file": "coin-logos/binance/nxpc.png",
+    "bytes": 10375
+  },
+  "AWEUSDT": {
+    "asset": "AWE",
+    "name": "AWE Network",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20250516/45b017d4-bd0b-4248-bdbd-9749bcd222c9.png",
+    "file": "coin-logos/binance/awe.png",
+    "bytes": 1772
+  },
+  "HAEDALUSDT": {
+    "asset": "HAEDAL",
+    "name": "Haedal",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20250521/40f711e3-1c51-4000-bbc4-70489278008b.png",
+    "file": "coin-logos/binance/haedal.png",
+    "bytes": 2683
+  },
+  "HUMAUSDT": {
+    "asset": "HUMA",
+    "name": "Huma Finance",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20250522/4e324a81-0373-4d96-ad65-a2d1cec2cf46.png",
+    "file": "coin-logos/binance/huma.png",
+    "bytes": 4645
+  },
+  "AUSDT": {
+    "asset": "A",
+    "name": "Vaulta",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20250526/096003f9-3b66-4add-b0c7-2ec27e14948b.png",
+    "file": "coin-logos/binance/a.png",
+    "bytes": 5038
+  },
+  "SOPHUSDT": {
+    "asset": "SOPH",
+    "name": "Sophon",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20250528/2721b0f8-1535-42ed-80a5-4032daf82af5.png",
+    "file": "coin-logos/binance/soph.png",
+    "bytes": 3951
+  },
+  "RESOLVUSDT": {
+    "asset": "RESOLV",
+    "name": "Resolv",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20250611/cdd30bc6-e6c6-4cc4-b91b-39ac8170e2db.png",
+    "file": "coin-logos/binance/resolv.png",
+    "bytes": 8041
+  },
+  "HOMEUSDT": {
+    "asset": "HOME",
+    "name": "Defi App",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20250612/45fcd40f-4c89-42d8-8235-8b12167950b5.png",
+    "file": "coin-logos/binance/home.png",
+    "bytes": 4665
+  },
+  "SPKUSDT": {
+    "asset": "SPK",
+    "name": "Spark",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20250616/22071ac6-bc75-48e9-85b8-7d90582c1342.png",
+    "file": "coin-logos/binance/spk.png",
+    "bytes": 5828
+  },
+  "NEWTUSDT": {
+    "asset": "NEWT",
+    "name": "Newton Protocol",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20250623/233935a2-e2b0-45b7-96cb-3cfb1c3fa5d0.png",
+    "file": "coin-logos/binance/newt.png",
+    "bytes": 2706
+  },
+  "SAHARAUSDT": {
+    "asset": "SAHARA",
+    "name": "Sahara AI",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20250624/f1ffc7d4-fc4a-42a7-b494-efd988aa55b1.png",
+    "file": "coin-logos/binance/sahara.png",
+    "bytes": 4483
+  },
+  "LAUSDT": {
+    "asset": "LA",
+    "name": "Lagrange",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20250709/7b127195-059f-4226-b011-5df8d0762e4f.png",
+    "file": "coin-logos/binance/la.png",
+    "bytes": 3169
+  },
+  "ERAUSDT": {
+    "asset": "ERA",
+    "name": "Caldera",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20250716/63cbc507-41ad-41a4-907d-b6ba909dc636.png",
+    "file": "coin-logos/binance/era.png",
+    "bytes": 1305
+  },
+  "ZENUSDT": {
+    "asset": "ZEN",
+    "name": "Horizen",
+    "source": "https://bin.bnbstatic.com/images/20191212/050e8aeb-2c87-4c50-9b45-d3b21455f7b0.png",
+    "file": "coin-logos/binance/zen.png",
+    "bytes": 8372
+  },
+  "TREEUSDT": {
+    "asset": "TREE",
+    "name": "Treehouse",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20250728/01ec92aa-7045-4a1f-893c-5bf015d5cf53.png",
+    "file": "coin-logos/binance/tree.png",
+    "bytes": 1819
+  },
+  "TOWNSUSDT": {
+    "asset": "TOWNS",
+    "name": "Towns Protocol",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20250804/ec39c1c3-721c-45da-98e6-cb6b6effc350.png",
+    "file": "coin-logos/binance/towns.png",
+    "bytes": 1144
+  },
+  "C98USDT": {
+    "asset": "C98",
+    "name": "Coin98",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20220126/8e480e84-0408-467e-a883-7df06e58fd6e.png",
+    "file": "coin-logos/binance/c98.png",
+    "bytes": 1267
+  },
+  "BFUSDUSDT": {
+    "asset": "BFUSD",
+    "name": "BFUSD",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20250924/43e72df9-3452-4c64-8e52-3887f004b49c.png",
+    "file": "coin-logos/binance/bfusd.png",
+    "bytes": 1640
+  },
+  "PLUMEUSDT": {
+    "asset": "PLUME",
+    "name": "PLUME",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20261023/973729c3-2ff2-420c-b10f-6d9d09cd0bf4.png",
+    "file": "coin-logos/binance/plume.png",
+    "bytes": 6202
+  },
+  "PROVEUSDT": {
+    "asset": "PROVE",
+    "name": "Succinct",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20250805/11ea7dc3-2b43-48ee-a7c3-87fb7b269bc6.png",
+    "file": "coin-logos/binance/prove.png",
+    "bytes": 1718
+  },
+  "YGGUSDT": {
+    "asset": "YGG",
+    "name": "Yield Guild Games",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20250205/1120eaaa-3c2d-4029-8c1a-ea0882f0cd7d.png",
+    "file": "coin-logos/binance/ygg.png",
+    "bytes": 9929
+  },
+  "MITOUSDT": {
+    "asset": "MITO",
+    "name": "Mitosis",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20250821/0fc2dbf2-7a89-4abf-a8d5-d999bd6333fb.png",
+    "file": "coin-logos/binance/mito.png",
+    "bytes": 15635
+  },
+  "DOLOUSDT": {
+    "asset": "DOLO",
+    "name": "Dolomite",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20250827/4f8d27c6-b4fd-4227-9606-09882399b5dc.png",
+    "file": "coin-logos/binance/dolo.png",
+    "bytes": 3156
+  },
+  "WLFIUSDT": {
+    "asset": "WLFI",
+    "name": "World Liberty Financial",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20250901/f268a964-ba1a-4ac2-9ec0-6997ae9ca9e9.png",
+    "file": "coin-logos/binance/wlfi.png",
+    "bytes": 2472
+  },
+  "SOMIUSDT": {
+    "asset": "SOMI",
+    "name": "Somnia",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20260505/e48f2978-df85-4736-b433-66f7fa2c0775.png",
+    "file": "coin-logos/binance/somi.png",
+    "bytes": 1718
+  },
+  "OPENUSDT": {
+    "asset": "OPEN",
+    "name": "OpenLedger",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20250905/e4bcb6e9-7714-4c5a-9523-d24928a6c768.png",
+    "file": "coin-logos/binance/open.png",
+    "bytes": 1505
+  },
+  "USDEUSDT": {
+    "asset": "USDE",
+    "name": "USD Ethena",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20250909/3ebae70f-2547-4f77-b35e-f8de920a0e02.png",
+    "file": "coin-logos/binance/usde.png",
+    "bytes": 5711
+  },
+  "LINEAUSDT": {
+    "asset": "LINEA",
+    "name": "Linea",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20250908/ab0d2d51-d6e5-4a05-837a-2bba2f108dfb.png",
+    "file": "coin-logos/binance/linea.png",
+    "bytes": 1196
+  },
+  "HOLOUSDT": {
+    "asset": "HOLO",
+    "name": "Holoworld AI",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20250911/533be9f1-3ebe-4dc9-bf35-66d84c747fdc.png",
+    "file": "coin-logos/binance/holo.png",
+    "bytes": 16753
+  },
+  "PUMPUSDT": {
+    "asset": "PUMP",
+    "name": "Pump.Fun",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20250911/e4f746bf-8caa-469b-a56d-4038ddd0c109.png",
+    "file": "coin-logos/binance/pump.png",
+    "bytes": 10884
+  },
+  "ZKCUSDT": {
+    "asset": "ZKC",
+    "name": "Boundless",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20250912/09b822fc-b32f-4b73-9575-41ab155eb4dc.png",
+    "file": "coin-logos/binance/zkc.png",
+    "bytes": 1598
+  },
+  "AVNTUSDT": {
+    "asset": "AVNT",
+    "name": "Veranta",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20250915/924197e7-2125-447b-acd3-878036eed703.png",
+    "file": "coin-logos/binance/avnt.png",
+    "bytes": 1903
+  },
+  "SKYUSDT": {
+    "asset": "SKY",
+    "name": "Sky",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20250912/7150d720-0821-4e54-9d70-ed23fa4db0e7.png",
+    "file": "coin-logos/binance/sky.png",
+    "bytes": 15978
+  },
+  "BARDUSDT": {
+    "asset": "BARD",
+    "name": "Lombard",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20250917/15b2cbfa-fa3f-4e3b-a509-5b64019d33ad.png",
+    "file": "coin-logos/binance/bard.png",
+    "bytes": 1189
+  },
+  "0GUSDT": {
+    "asset": "0G",
+    "name": "0G",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20250921/137e9686-843c-469b-a8ba-df3b5fb6e968.png",
+    "file": "coin-logos/binance/0g.png",
+    "bytes": 2283
+  },
+  "HEMIUSDT": {
+    "asset": "HEMI",
+    "name": "HEMI",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20250923/7d5fe681-3046-4349-bad1-c524e84d4f1d.png",
+    "file": "coin-logos/binance/hemi.png",
+    "bytes": 1660
+  },
+  "XPLUSDT": {
+    "asset": "XPL",
+    "name": "Plasma",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20250924/4432fa9b-6c36-44c5-9a0c-3b54cc96e2cf.png",
+    "file": "coin-logos/binance/xpl.png",
+    "bytes": 3698
+  },
+  "MIRAUSDT": {
+    "asset": "MIRA",
+    "name": "Mira",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20250925/6eebc31d-55f1-4a0b-82d5-0ff0791bb9e3.png",
+    "file": "coin-logos/binance/mira.png",
+    "bytes": 2878
+  },
+  "FFUSDT": {
+    "asset": "FF",
+    "name": "Falcon Finance",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20250926/5eb37434-0047-4e99-a219-e0b978448a0d.png",
+    "file": "coin-logos/binance/ff.png",
+    "bytes": 1586
+  },
+  "EDENUSDT": {
+    "asset": "EDEN",
+    "name": "OpenEden",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20250930/d5d92071-e7eb-4dc0-94bf-159769f67790.png",
+    "file": "coin-logos/binance/eden.png",
+    "bytes": 2038
+  },
+  "2ZUSDT": {
+    "asset": "2Z",
+    "name": "DoubleZero",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20251002/509252d2-1c2a-48a4-ac78-2fa397f30322.png",
+    "file": "coin-logos/binance/2z.png",
+    "bytes": 1692
+  },
+  "NOMUSDT": {
+    "asset": "NOM",
+    "name": "Nomina",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20260330/c661c303-e7c1-4fa0-a181-3f35466881e0.png",
+    "file": "coin-logos/binance/nom.png",
+    "bytes": 5995
+  },
+  "MORPHOUSDT": {
+    "asset": "MORPHO",
+    "name": "Morpho Token",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20251003/c5a6130c-fbc5-4508-9a3a-65501e8ea84a.png",
+    "file": "coin-logos/binance/morpho.png",
+    "bytes": 3621
+  },
+  "ASTERUSDT": {
+    "asset": "ASTER",
+    "name": "Aster",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20251006/5dc769cc-c302-4e3e-a5d4-fe5199f1cb7e.png",
+    "file": "coin-logos/binance/aster.png",
+    "bytes": 5186
+  },
+  "WALUSDT": {
+    "asset": "WAL",
+    "name": "Walrus",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20260224/38719179-54f1-4eb9-ac92-b0ce48a05d5b.png",
+    "file": "coin-logos/binance/wal.png",
+    "bytes": 11825
+  },
+  "EULUSDT": {
+    "asset": "EUL",
+    "name": "Euler",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20251013/17ef1a91-3084-4bc7-8f53-00333bf25d88.png",
+    "file": "coin-logos/binance/eul.png",
+    "bytes": 2449
+  },
+  "ENSOUSDT": {
+    "asset": "ENSO",
+    "name": "Enso",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20251014/9258e19b-b163-45ac-8dbc-1ea640e11b00.png",
+    "file": "coin-logos/binance/enso.png",
+    "bytes": 3402
+  },
+  "YBUSDT": {
+    "asset": "YB",
+    "name": "Yield Basis",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20251014/bb5ddb3f-730a-408c-aedf-b572a73cd509.png",
+    "file": "coin-logos/binance/yb.png",
+    "bytes": 1551
+  },
+  "ZBTUSDT": {
+    "asset": "ZBT",
+    "name": "Zerobase",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20251017/90e94da1-e088-47f1-a1ba-b13b8aa5c68a.png",
+    "file": "coin-logos/binance/zbt.png",
+    "bytes": 2224
+  },
+  "GMTUSDT": {
+    "asset": "GMT",
+    "name": "Green Metaverse Token",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20220301/38ece034-cbaa-44eb-89ce-42013145f9f7.png",
+    "file": "coin-logos/binance/gmt.png",
+    "bytes": 3262
+  },
+  "TURTLEUSDT": {
+    "asset": "TURTLE",
+    "name": "Turtle",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20251027/dd6b8c73-c201-4ba0-9ff2-c0cf19a17783.png",
+    "file": "coin-logos/binance/turtle.png",
+    "bytes": 4197
+  },
+  "GIGGLEUSDT": {
+    "asset": "GIGGLE",
+    "name": "Giggle Fund",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20251025/19ec102e-b7ba-42ec-8c66-38a27c74970e.png",
+    "file": "coin-logos/binance/giggle.png",
+    "bytes": 10214
+  },
+  "FUSDT": {
+    "asset": "F",
+    "name": "SynFutures",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20251025/d4892727-daa1-43be-a34e-03486f9d060e.png",
+    "file": "coin-logos/binance/f.png",
+    "bytes": 10302
+  },
+  "KITEUSDT": {
+    "asset": "KITE",
+    "name": "KITE",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20251102/ecefa373-da7d-441e-b4db-e63fe4eaba01.png",
+    "file": "coin-logos/binance/kite.png",
+    "bytes": 4829
+  },
+  "MMTUSDT": {
+    "asset": "MMT",
+    "name": "Momentum",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20251103/6abb32d0-aab0-41b1-a503-737910a0408e.png",
+    "file": "coin-logos/binance/mmt.png",
+    "bytes": 1186
+  },
+  "SAPIENUSDT": {
+    "asset": "SAPIEN",
+    "name": "SAPIEN",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20251106/e7ff3ae3-36c0-4e56-9801-d683c53137cb.png",
+    "file": "coin-logos/binance/sapien.png",
+    "bytes": 3515
+  },
+  "BANKUSDT": {
+    "asset": "BANK",
+    "name": "Lorenzo Protocol",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20251113/35ce0395-0c9e-449d-9d98-7d7a0188e4ac.png",
+    "file": "coin-logos/binance/bank.png",
+    "bytes": 6189
+  },
+  "ATUSDT": {
+    "asset": "AT",
+    "name": "APRO",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20251127/01eacb2c-3d1f-43b3-9c1f-0704536e48ea.png",
+    "file": "coin-logos/binance/at.png",
+    "bytes": 1649
+  },
+  "METUSDT": {
+    "asset": "MET",
+    "name": "Meteora",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20251113/35fcc6e1-7289-40b5-877e-483ff3eb68ee.png",
+    "file": "coin-logos/binance/met.png",
+    "bytes": 4971
+  },
+  "KGSTUSDT": {
+    "asset": "KGST",
+    "name": "Kyrgyz Som Stablecoin",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20251222/b7cce72f-73fd-47e8-aaab-fca0006d7288.png",
+    "file": "coin-logos/binance/kgst.png",
+    "bytes": 8270
+  },
+  "BREVUSDT": {
+    "asset": "BREV",
+    "name": "Brevis",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20260324/d2486ab2-5521-460b-a811-aea4e1940b6f.png",
+    "file": "coin-logos/binance/brev.png",
+    "bytes": 1465
+  },
+  "币安人生USDT": {
+    "asset": "币安人生",
+    "name": "币安人生",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20260107/ce994b01-1841-419a-ae2d-101465c3c7b4.png",
+    "file": "coin-logos/binance/币安人生.png",
+    "bytes": 8056
+  },
+  "ZKPUSDT": {
+    "asset": "ZKP",
+    "name": "zkPass",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20260107/6b7866e9-150c-4f8a-8ac8-9ab5ae5db809.png",
+    "file": "coin-logos/binance/zkp.png",
+    "bytes": 1439
+  },
+  "UUSDT": {
+    "asset": "U",
+    "name": "United Stables",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20260112/f65d34cb-fb83-4736-bf68-38836164df24.png",
+    "file": "coin-logos/binance/u.png",
+    "bytes": 10308
+  },
+  "FOGOUSDT": {
+    "asset": "FOGO",
+    "name": "FOGO",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20260112/e1fedf49-d4e3-4e62-8794-8ec3dd6064d8.png",
+    "file": "coin-logos/binance/fogo.png",
+    "bytes": 2832
+  },
+  "RLUSDUSDT": {
+    "asset": "RLUSD",
+    "name": "Ripple USD",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20260121/75a0b9b4-1f9b-4e89-8b77-9ef94251e093.png",
+    "file": "coin-logos/binance/rlusd.png",
+    "bytes": 3303
+  },
+  "SENTUSDT": {
+    "asset": "SENT",
+    "name": "Sentient",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20260122/74c332aa-ca52-4968-99d2-220ac77da1f8.png",
+    "file": "coin-logos/binance/sent.png",
+    "bytes": 1669
+  },
+  "ESPUSDT": {
+    "asset": "ESP",
+    "name": "Espresso",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20260212/5cba848a-d675-450d-9a91-6e29ee45cd1b.png",
+    "file": "coin-logos/binance/esp.png",
+    "bytes": 2868
+  },
+  "ZAMAUSDT": {
+    "asset": "ZAMA",
+    "name": "ZAMA",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20260202/bc97b1cd-bd31-4980-a9a3-9a34349b63b7.png",
+    "file": "coin-logos/binance/zama.png",
+    "bytes": 1715
+  },
+  "MANTRAUSDT": {
+    "asset": "MANTRA",
+    "name": "MANTRA",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20260223/ae6a629d-9df9-489f-a136-722833e0a7b5.png",
+    "file": "coin-logos/binance/mantra.png",
+    "bytes": 5883
+  },
+  "ROBOUSDT": {
+    "asset": "ROBO",
+    "name": "Fabric Protocol",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20260304/18bfbdc8-a249-40dd-a351-4feba0700651.png",
+    "file": "coin-logos/binance/robo.png",
+    "bytes": 3316
+  },
+  "NIGHTUSDT": {
+    "asset": "NIGHT",
+    "name": "Midnight",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20260128/4da4d8b7-2cd2-42f0-a130-098d6f520d57.png",
+    "file": "coin-logos/binance/night.png",
+    "bytes": 5363
+  },
+  "CFGUSDT": {
+    "asset": "CFG",
+    "name": "Centrifuge",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20260316/55d8deee-e7bd-4114-b650-d8d66abb894c.png",
+    "file": "coin-logos/binance/cfg.png",
+    "bytes": 6115
+  },
+  "KATUSDT": {
+    "asset": "KAT",
+    "name": "Katana",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20260313/9bd0c4fb-83ee-4592-ac4a-b483ed2637fb.png",
+    "file": "coin-logos/binance/kat.png",
+    "bytes": 7284
+  },
+  "XAUTUSDT": {
+    "asset": "XAUT",
+    "name": "Tether Gold",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20260326/95524eaf-76d3-4928-baab-1c87147e7c79.png",
+    "file": "coin-logos/binance/xaut.png",
+    "bytes": 2095
+  },
+  "USDSUSDT": {
+    "asset": "USDS",
+    "name": "USDS",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20260327/2a9e4641-f4c7-4ebc-82d9-461b708f36e9.png",
+    "file": "coin-logos/binance/usds.png",
+    "bytes": 4389
+  },
+  "CHIPUSDT": {
+    "asset": "CHIP",
+    "name": "USD.AI",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20261106/23d90bb7-a58e-4340-affe-3f7a785c533e.png",
+    "file": "coin-logos/binance/chip.png",
+    "bytes": 1815
+  },
+  "MEGAUSDT": {
+    "asset": "MEGA",
+    "name": "MEGA",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20260501/8999daed-281a-4ba8-b291-7dcf9f50b474.jpeg",
+    "file": "coin-logos/binance/mega.png",
+    "bytes": 9611
+  },
+  "AIGENSYNUSDT": {
+    "asset": "AIGENSYN",
+    "name": "Gensyn",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20260506/6cadf1c7-7ea5-4162-81e3-3f8567a99b56.png",
+    "file": "coin-logos/binance/aigensyn.png",
+    "bytes": 4112
+  },
+  "GENIUSUSDT": {
+    "asset": "GENIUS",
+    "name": "Genius Terminal",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20260522/57c77c92-0fc6-444c-9651-c6413f6e1527.png",
+    "file": "coin-logos/binance/genius.png",
+    "bytes": 13421
+  },
+  "OPGUSDT": {
+    "asset": "OPG",
+    "name": "OpenGradient",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20260522/16e127f4-f4f5-437b-bf9f-a3a3bfa13792.png",
+    "file": "coin-logos/binance/opg.png",
+    "bytes": 9326
+  },
+  "MUBUSDT": {
+    "asset": "MUB",
+    "name": "Micron Technology (bStocks)",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20260609/3cd64427-39e0-4c46-9304-9bfe37414993.png",
+    "file": "coin-logos/binance/mub.png",
+    "bytes": 9919
+  },
+  "CRCLBUSDT": {
+    "asset": "CRCLB",
+    "name": "Circle Internet Group (bStocks)",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20260609/3eb2b5b9-22ab-4951-a1dc-55ce15cd6e52.png",
+    "file": "coin-logos/binance/crclb.png",
+    "bytes": 6594
+  },
+  "SNDKBUSDT": {
+    "asset": "SNDKB",
+    "name": "SanDisk (bStocks)",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20260609/435b9745-9714-495c-9db9-ab15bffb0667.png",
+    "file": "coin-logos/binance/sndkb.png",
+    "bytes": 10895
+  },
+  "TSLABUSDT": {
+    "asset": "TSLAB",
+    "name": "Tesla (bStocks)",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20260609/140cfbca-4de9-47ac-93e8-88868f63d600.png",
+    "file": "coin-logos/binance/tslab.png",
+    "bytes": 11334
+  },
+  "SPCXBUSDT": {
+    "asset": "SPCXB",
+    "name": "SpaceX (bStocks)",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20260611/7e8ad4e1-b452-4eca-b533-ef150ba92e0e.png",
+    "file": "coin-logos/binance/spcxb.png",
+    "bytes": 5283
+  },
+  "REUSDT": {
+    "asset": "RE",
+    "name": "Re",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20260618/f0a4eb60-2458-4550-890a-887eaaee22b7.png",
+    "file": "coin-logos/binance/re.png",
+    "bytes": 2434
+  },
+  "AMDBUSDT": {
+    "asset": "AMDB",
+    "name": "Advanced Micro Devices (bStocks)",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20260622/6b1bf5e9-09bb-4e67-a806-96b28ab3477f.png",
+    "file": "coin-logos/binance/amdb.png",
+    "bytes": 7469
+  },
+  "EWYBUSDT": {
+    "asset": "EWYB",
+    "name": "iShares MSCI South Korea ETF (bStocks)",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20261118/5fd818ac-6614-4c17-891c-4e2bdefc8607.png",
+    "file": "coin-logos/binance/ewyb.png",
+    "bytes": 4135
+  },
+  "INTCBUSDT": {
+    "asset": "INTCB",
+    "name": "Intel (bStocks)",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20260622/1d64fbff-07af-4b57-8cbe-7f716f66247b.png",
+    "file": "coin-logos/binance/intcb.png",
+    "bytes": 13661
+  },
+  "MSTRBUSDT": {
+    "asset": "MSTRB",
+    "name": "Strategy (bStocks)",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20260622/98cf316a-ee4c-432b-adba-198f6814ad18.png",
+    "file": "coin-logos/binance/mstrb.png",
+    "bytes": 7033
+  },
+  "LITEBUSDT": {
+    "asset": "LITEB",
+    "name": "Lumentum (bStocks)",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20260628/dd998e0f-bab1-4be8-bba1-4c6aa10e21cf.png",
+    "file": "coin-logos/binance/liteb.png",
+    "bytes": 3722
+  },
+  "METABUSDT": {
+    "asset": "METAB",
+    "name": "Meta (bStocks)",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20260628/5b4a4309-c178-48ca-b03f-8436ff2c793e.png",
+    "file": "coin-logos/binance/metab.png",
+    "bytes": 3562
+  },
+  "MSFTBUSDT": {
+    "asset": "MSFTB",
+    "name": "Microsoft (bStocks)",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20260628/69665bdf-8c09-4c3e-a765-39fa18cee172.png",
+    "file": "coin-logos/binance/msftb.png",
+    "bytes": 2238
+  },
+  "NVDABUSDT": {
+    "asset": "NVDAB",
+    "name": "NVIDIA (bStocks)",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20260609/1a7dd0c6-e431-4ef3-a19f-4f9b8940712e.png",
+    "file": "coin-logos/binance/nvdab.png",
+    "bytes": 10687
+  },
+  "PLTRBUSDT": {
+    "asset": "PLTRB",
+    "name": "Palantir (bStocks)",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20260628/3d96f3e2-90e7-4480-b962-237afaf71748.png",
+    "file": "coin-logos/binance/pltrb.png",
+    "bytes": 11754
+  },
+  "GRAMUSDT": {
+    "asset": "GRAM",
+    "name": "Gram",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20260629/fa322105-372f-434a-97c8-982cac3f8583.png",
+    "file": "coin-logos/binance/gram.png",
+    "bytes": 1938
+  },
+  "CBRSBUSDT": {
+    "asset": "CBRSB",
+    "name": "Cerebras (bStocks)",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20260705/9b185ecc-c7c0-43d9-86b0-bcccb944665c.png",
+    "file": "coin-logos/binance/cbrsb.png",
+    "bytes": 4146
+  },
+  "COINBUSDT": {
+    "asset": "COINB",
+    "name": "Coinbase (bStocks)",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20260705/3b89a393-9435-49cb-afa3-506e4a74a27f.png",
+    "file": "coin-logos/binance/coinb.png",
+    "bytes": 3118
+  },
+  "DRAMBUSDT": {
+    "asset": "DRAMB",
+    "name": "Roundhill Memory ETF (bStocks)",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20260705/12c068a5-dd3e-4fe1-82dc-1586f80319b7.png",
+    "file": "coin-logos/binance/dramb.png",
+    "bytes": 3708
+  },
+  "QQQBUSDT": {
+    "asset": "QQQB",
+    "name": "Invesco QQQ Trust (bStocks)",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20260628/35109755-aa9d-4c0b-95a9-bdbd37e7f482.png",
+    "file": "coin-logos/binance/qqqb.png",
+    "bytes": 3456
+  },
+  "GOOGLBUSDT": {
+    "asset": "GOOGLB",
+    "name": "Alphabet (bStocks)",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20260705/60011c61-52f9-44c8-9d66-006cde36ad04.png",
+    "file": "coin-logos/binance/googlb.png",
+    "bytes": 3270
+  },
+  "GLWBUSDT": {
+    "asset": "GLWB",
+    "name": "Corning (bStocks)",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20260705/b97b0d4c-d2e3-4cc8-847b-0e1110850fe7.png",
+    "file": "coin-logos/binance/glwb.png",
+    "bytes": 3642
+  },
+  "NBISBUSDT": {
+    "asset": "NBISB",
+    "name": "Nebius (bStocks)",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20260705/7ded22a8-7feb-4494-9f06-a323c56818b3.png",
+    "file": "coin-logos/binance/nbisb.png",
+    "bytes": 2943
+  },
+  "SOXLBUSDT": {
+    "asset": "SOXLB",
+    "name": "Semicon Bull 3X ETF (bStocks)",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20260705/a123cf2e-5e04-417f-8ee7-3ccaf386bcb0.png",
+    "file": "coin-logos/binance/soxlb.png",
+    "bytes": 3554
+  },
+  "HMSTRUSDT": {
+    "asset": "HMSTR",
+    "name": "Hamster Kombat",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20240926/8780da90-2a87-4f59-8839-d77c99dcf0cf.png",
+    "file": "coin-logos/binance/hmstr.png",
+    "bytes": 18959
+  },
+  "SPYBUSDT": {
+    "asset": "SPYB",
+    "name": "SPY (bStocks)",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20260705/d66c1fa5-6f16-4aae-9d5c-d35f79b430ef.png",
+    "file": "coin-logos/binance/spyb.png",
+    "bytes": 4231
+  },
+  "WDCBUSDT": {
+    "asset": "WDCB",
+    "name": "Western Digital (bStocks)",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20260705/8b249c71-0c6b-48be-92dc-c45c1056658d.png",
+    "file": "coin-logos/binance/wdcb.png",
+    "bytes": 4004
+  },
+  "SKHYBUSDT": {
+    "asset": "SKHYB",
+    "name": "SK Hynix (bStocks)",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20260705/d76160d6-bf62-4854-a2a5-c8ceacdb7666.png",
+    "file": "coin-logos/binance/skhyb.png",
+    "bytes": 3839
+  },
+  "AAOIBUSDT": {
+    "asset": "AAOIB",
+    "name": "Applied Optoelectronics (bStocks)",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20260712/d6ddd82c-55f2-483f-b49b-b47960c103b8.png",
+    "file": "coin-logos/binance/aaoib.png",
+    "bytes": 2827
+  },
+  "AVGOBUSDT": {
+    "asset": "AVGOB",
+    "name": "Broadcom (bStocks)",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20260712/4db2b863-c33f-4b93-ac51-6afff33c4e84.png",
+    "file": "coin-logos/binance/avgob.png",
+    "bytes": 3242
+  },
+  "BABABUSDT": {
+    "asset": "BABAB",
+    "name": "Alibaba (bStocks)",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20260712/9125f748-bf0f-42f5-906e-fa4ff61103b3.png",
+    "file": "coin-logos/binance/babab.png",
+    "bytes": 3651
+  },
+  "ARMBUSDT": {
+    "asset": "ARMB",
+    "name": "ARM (bStocks)",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20260712/718e3564-9d7c-4c57-8b18-6770886aeca9.png",
+    "file": "coin-logos/binance/armb.png",
+    "bytes": 3130
+  },
+  "HOODBUSDT": {
+    "asset": "HOODB",
+    "name": "Robinhood (bStocks)",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20260712/4f5a1691-3856-4ef5-abac-bceeff00c6a5.png",
+    "file": "coin-logos/binance/hoodb.png",
+    "bytes": 10044
+  },
+  "IBMBUSDT": {
+    "asset": "IBMB",
+    "name": "IBM (bStocks)",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20260712/ec8c50c1-cdb8-4713-8cbb-0747afe24df6.png",
+    "file": "coin-logos/binance/ibmb.png",
+    "bytes": 3413
+  },
+  "MRVLBUSDT": {
+    "asset": "MRVLB",
+    "name": "Marvell Technology (bStocks)",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20260712/d43fbf43-983e-45ed-92b7-004e9afe99b3.png",
+    "file": "coin-logos/binance/mrvlb.png",
+    "bytes": 3070
+  },
+  "NOKBUSDT": {
+    "asset": "NOKB",
+    "name": "Nokia (bStocks)",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20260712/be103ba3-6613-4170-8e72-776c1da7ddae.png",
+    "file": "coin-logos/binance/nokb.png",
+    "bytes": 12958
+  },
+  "TSMBUSDT": {
+    "asset": "TSMB",
+    "name": "TSMC (bStocks)",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20260712/6d81e2ac-aff3-476d-9813-5c0c77095690.png",
+    "file": "coin-logos/binance/tsmb.png",
+    "bytes": 4741
+  },
+  "RKLBBUSDT": {
+    "asset": "RKLBB",
+    "name": "Rocket Lab (bStocks)",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20260712/4f110a85-4b12-422f-bc98-48e758c89454.png",
+    "file": "coin-logos/binance/rklbb.png",
+    "bytes": 4320
+  },
+  "AEROUSDT": {
+    "asset": "AERO",
+    "name": "Aerodrome",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20260717/01b20a09-0ad0-4103-836f-0814e4ed5330.png",
+    "file": "coin-logos/binance/aero.png",
+    "bytes": 4228
+  },
+  "AXTIBUSDT": {
+    "asset": "AXTIB",
+    "name": "AXT (bStocks)",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20260719/67a729ec-e6e9-496e-a2d8-45d5a4f28d73.png",
+    "file": "coin-logos/binance/axtib.png",
+    "bytes": 3549
+  },
+  "CRWVBUSDT": {
+    "asset": "CRWVB",
+    "name": "CoreWeave (bStocks)",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20260719/bfeaaf63-9123-4578-918f-dfbc8f5e8fc8.png",
+    "file": "coin-logos/binance/crwvb.png",
+    "bytes": 3995
+  },
+  "INTWBUSDT": {
+    "asset": "INTWB",
+    "name": "GraniteShares 2X Long INTC ETF (bStocks)",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20260719/8ba02fbd-8cc9-4ab9-ba1d-83c41793a2ea.png",
+    "file": "coin-logos/binance/intwb.png",
+    "bytes": 3860
+  },
+  "KORUBUSDT": {
+    "asset": "KORUB",
+    "name": "South Korea Bull 3X ETF (bStocks)",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20260719/fe6b8338-2594-4582-a78c-26d54b1c0e88.png",
+    "file": "coin-logos/binance/korub.png",
+    "bytes": 3554
+  },
+  "MVLLBUSDT": {
+    "asset": "MVLLB",
+    "name": "GraniteShares 2X Long MRVL ETF (bStocks)",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20260719/ae224a86-e348-4275-af9b-0caef070cadb.png",
+    "file": "coin-logos/binance/mvllb.png",
+    "bytes": 4542
+  },
+  "ORCLBUSDT": {
+    "asset": "ORCLB",
+    "name": "Oracle (bStocks)",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20260719/a8bbb4c9-9c5b-43eb-b24b-b28fbd917185.png",
+    "file": "coin-logos/binance/orclb.png",
+    "bytes": 3379
+  },
+  "QNTBUSDT": {
+    "asset": "QNTB",
+    "name": "Quantinuum (bStocks)",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20260719/5be806e3-a2bd-45fd-85fe-ccfa06e08c3d.png",
+    "file": "coin-logos/binance/qntb.png",
+    "bytes": 3872
+  },
+  "SNXXBUSDT": {
+    "asset": "SNXXB",
+    "name": "Tradr 2X Long SNDK ETF (bStocks)",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20260719/e32472b7-af08-4ef5-bb2c-b36ee0036a79.png",
+    "file": "coin-logos/binance/snxxb.png",
+    "bytes": 2718
+  },
+  "TQQQBUSDT": {
+    "asset": "TQQQB",
+    "name": "ProShares UltraPro QQQ (bStocks)",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20260719/18a1e0c7-baff-4486-aec4-d69ca816b0b1.png",
+    "file": "coin-logos/binance/tqqqb.png",
+    "bytes": 3402
+  },
+  "AAPLBUSDT": {
+    "asset": "AAPLB",
+    "name": "Apple (bStocks)",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20260727/8f4cd76d-33b6-4041-8c6e-6ed42372a773.png",
+    "file": "coin-logos/binance/aaplb.png",
+    "bytes": 3248
+  },
+  "AMATBUSDT": {
+    "asset": "AMATB",
+    "name": "Applied Materials (bStocks)",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20260727/6a0aee15-35b1-4576-93fd-2319b54fbeb6.png",
+    "file": "coin-logos/binance/amatb.png",
+    "bytes": 3669
+  },
+  "CGPTUSDT": {
+    "asset": "CGPT",
+    "name": "ChainGPT",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20250110/2e4bc144-75c6-4421-bb9e-05ad979bb0b3.png",
+    "file": "coin-logos/binance/cgpt.png",
+    "bytes": 4821
+  },
+  "BEBUSDT": {
+    "asset": "BEB",
+    "name": "Bloom Energy (bStocks)",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20260727/a8c8fc58-0513-4b06-9cda-792efd1d61ae.png",
+    "file": "coin-logos/binance/beb.png",
+    "bytes": 4773
+  },
+  "AMZNBUSDT": {
+    "asset": "AMZNB",
+    "name": "Amazon (bStocks)",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20260727/6ba2e54d-865c-48fd-bc04-4f87d575e1c3.png",
+    "file": "coin-logos/binance/amznb.png",
+    "bytes": 3197
+  },
+  "DELLBUSDT": {
+    "asset": "DELLB",
+    "name": "Dell (bStocks)",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20260727/78ab4b2b-98a2-437c-8655-52183064e14e.png",
+    "file": "coin-logos/binance/dellb.png",
+    "bytes": 3416
+  },
+  "FLNCBUSDT": {
+    "asset": "FLNCB",
+    "name": "Fluence Energy (bStocks)",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20260727/517f90fc-5fbe-4233-80d8-e02697eda3da.png",
+    "file": "coin-logos/binance/flncb.png",
+    "bytes": 3497
+  },
+  "PYPLBUSDT": {
+    "asset": "PYPLB",
+    "name": "Paypal (bStocks)",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20260728/91e96fcf-34bc-40a3-9572-7dcdb81a861c.png",
+    "file": "coin-logos/binance/pyplb.png",
+    "bytes": 3585
+  },
+  "SMHBUSDT": {
+    "asset": "SMHB",
+    "name": "VanEck Semiconductor ETF (bStocks)",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20260727/0f68a368-2607-4864-bb0a-a006d402a03b.png",
+    "file": "coin-logos/binance/smhb.png",
+    "bytes": 3620
+  },
+  "SOXSBUSDT": {
+    "asset": "SOXSB",
+    "name": "Direxion Semiconductor Bear 3X ETF (bStocks)",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20260727/1764ec7d-28cc-485d-b547-72964c656b66.png",
+    "file": "coin-logos/binance/soxsb.png",
+    "bytes": 3554
+  },
+  "ASMLBUSDT": {
+    "asset": "ASMLB",
+    "name": "ASML (bStocks)",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20260805/975e36e7-53b7-43c4-8357-de5f24d28927.png",
+    "file": "coin-logos/binance/asmlb.png",
+    "bytes": 3609
+  },
+  "GSBUSDT": {
+    "asset": "GSB",
+    "name": "Goldman Sachs (bStocks)",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20260727/ee4476f0-87f5-4e57-a267-f954ed11dbb9.png",
+    "file": "coin-logos/binance/gsb.png",
+    "bytes": 4502
+  },
+  "BMNRBUSDT": {
+    "asset": "BMNRB",
+    "name": "BitMine Immersion Technologies (bStocks)",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20260805/d234d4ce-107a-4efb-98b3-daf2e6e46ef9.png",
+    "file": "coin-logos/binance/bmnrb.png",
+    "bytes": 4147
+  },
+  "ASTSBUSDT": {
+    "asset": "ASTSB",
+    "name": "AST SpaceMobile (bStocks)",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20260805/07431d2b-e4c3-4e61-86a0-36a04171cbe4.png",
+    "file": "coin-logos/binance/astsb.png",
+    "bytes": 4099
+  },
+  "ACEUSDT": {
+    "asset": "ACE",
+    "name": "Fusionist",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20231211/3e5b4f09-6276-4c0f-bf92-3f7de4020428.png",
+    "file": "coin-logos/binance/ace.png",
+    "bytes": 2124
+  },
+  "CRDOBUSDT": {
+    "asset": "CRDOB",
+    "name": "Credo Technology (bStocks)",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20260805/60505876-c8aa-4383-a1dd-9e1958af893d.png",
+    "file": "coin-logos/binance/crdob.png",
+    "bytes": 3314
+  },
+  "IRENBUSDT": {
+    "asset": "IRENB",
+    "name": "IREN Limited (bStocks)",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20260805/9d75f444-60e3-412d-a4d6-3bf6a03fbce1.png",
+    "file": "coin-logos/binance/irenb.png",
+    "bytes": 3097
+  },
+  "NFLXBUSDT": {
+    "asset": "NFLXB",
+    "name": "Netflix (bStocks)",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20260805/ef27891b-8dd6-4480-b04d-46f27a1c19bc.png",
+    "file": "coin-logos/binance/nflxb.png",
+    "bytes": 3362
+  },
+  "USARBUSDT": {
+    "asset": "USARB",
+    "name": "USA Rare Earth (bStocks)",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20260805/fd3abfc7-4b05-4237-a017-328a7029a527.png",
+    "file": "coin-logos/binance/usarb.png",
+    "bytes": 4012
+  },
+  "ALABBUSDT": {
+    "asset": "ALABB",
+    "name": "Astera Labs (bStocks)",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20260805/25280065-0046-4bd2-a625-da6f3d6ce4bd.png",
+    "file": "coin-logos/binance/alabb.png",
+    "bytes": 3212
+  },
+  "GMEBUSDT": {
+    "asset": "GMEB",
+    "name": "GameStop (bStocks)",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20260810/066cca13-5725-407a-9cf6-84ff54a5fa8e.png",
+    "file": "coin-logos/binance/gmeb.png",
+    "bytes": 3691
+  },
+  "SMCIBUSDT": {
+    "asset": "SMCIB",
+    "name": "Super Micro Computer (bStocks)",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20260805/afab0a13-a13b-4929-b769-c2b77207c69d.png",
+    "file": "coin-logos/binance/smcib.png",
+    "bytes": 4101
+  },
+  "DJTBUSDT": {
+    "asset": "DJTB",
+    "name": "Trump Media & Technology Group (bStocks)",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20260823/d8a96d89-6c76-422a-b387-5e199608542a.png",
+    "file": "coin-logos/binance/djtb.png",
+    "bytes": 3527
+  },
+  "CRWDBUSDT": {
+    "asset": "CRWDB",
+    "name": "CrowdStrike (bStocks)",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20260901/c40895da-dd6a-493f-89b7-c325f9eea3c4.png",
+    "file": "coin-logos/binance/crwdb.png",
+    "bytes": 4210
+  },
+  "MRNABUSDT": {
+    "asset": "MRNAB",
+    "name": "Moderna (bStocks)",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20260901/1f7667a2-eabb-4527-afa0-571845a19478.png",
+    "file": "coin-logos/binance/mrnab.png",
+    "bytes": 4462
+  },
+  "STXBUSDT": {
+    "asset": "STXB",
+    "name": "Seagate (bStocks)",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20260901/a3d0cebd-e130-4bb2-a869-08c6276c99aa.png",
+    "file": "coin-logos/binance/stxb.png",
+    "bytes": 3871
+  },
+  "MARSCOINUSDT": {
+    "asset": "MARSCOIN",
+    "name": "MarsCoin",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20260904/69f563a0-1407-457c-8888-647ca9a0dae7.png",
+    "file": "coin-logos/binance/marscoin.png",
+    "bytes": 13853
+  },
+  "SQQQBUSDT": {
+    "asset": "SQQQB",
+    "name": "ProShares UltraPro Short QQQ (bStocks)",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20260831/3b0c9b67-363a-42fc-86b6-ddbbed8289fa.png",
+    "file": "coin-logos/binance/sqqqb.png",
+    "bytes": 3540
+  },
+  "CRMBUSDT": {
+    "asset": "CRMB",
+    "name": "Salesforce (bStocks)",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20260907/4069c84e-c5dc-4621-977e-875e48e7c975.png",
+    "file": "coin-logos/binance/crmb.png",
+    "bytes": 3708
+  },
+  "HIMSBUSDT": {
+    "asset": "HIMSB",
+    "name": "Hims & Hers (bStocks)",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20260907/3f51d006-1b76-4ecd-9a79-b2b291c24c08.png",
+    "file": "coin-logos/binance/himsb.png",
+    "bytes": 3574
+  },
+  "牛来USDT": {
+    "asset": "牛来",
+    "name": "牛来",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20260909/ac062589-da28-423f-a563-08127cc5d63f.png",
+    "file": "coin-logos/binance/牛来.png",
+    "bytes": 17086
+  },
+  "BNCBUSDT": {
+    "asset": "BNCB",
+    "name": "BNB Standard Corporation (bStocks)",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20261022/7c352593-9589-48a1-85f2-fd3a6fe72401.png",
+    "file": "coin-logos/binance/bncb.png",
+    "bytes": 5803
+  },
+  "GPROBUSDT": {
+    "asset": "GPROB",
+    "name": "GoPro (bStocks)",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20260915/d7d433b8-110b-4de3-859d-be1832b303e7.png",
+    "file": "coin-logos/binance/gprob.png",
+    "bytes": 3751
+  },
+  "AGPUBUSDT": {
+    "asset": "AGPUB",
+    "name": "Axe Compute (bStocks)",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20260922/6fb302d9-2753-4a71-a473-7cffb4d62e7e.png",
+    "file": "coin-logos/binance/agpub.png",
+    "bytes": 3431
+  },
+  "CUSDT": {
+    "asset": "C",
+    "name": "Chainbase",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20250718/e033419e-9eb6-41d4-a6ee-d0b620bd4ff9.png",
+    "file": "coin-logos/binance/c.png",
+    "bytes": 1779
+  },
+  "CYPHBUSDT": {
+    "asset": "CYPHB",
+    "name": "Cypherpunk Technologies (bStocks)",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20260922/39fa1873-5d84-4897-ae15-e327421d9b53.png",
+    "file": "coin-logos/binance/cyphb.png",
+    "bytes": 5216
+  },
+  "HYPEUSDT": {
+    "asset": "HYPE",
+    "name": "Hyperliquid",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20260924/e525c247-9348-4ff3-bb85-7bf5c6e9d515.png",
+    "file": "coin-logos/binance/hype.png",
+    "bytes": 5870
+  },
+  "ADBEBUSDT": {
+    "asset": "ADBEB",
+    "name": "Adobe (bStocks)",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20260930/8e52d2fa-b1a0-4843-b93a-deff56aec8f7.png",
+    "file": "coin-logos/binance/adbeb.png",
+    "bytes": 3625
+  },
+  "FWDIBUSDT": {
+    "asset": "FWDIB",
+    "name": "Forward Industries (bStocks)",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20260930/b8603c53-4ba1-4d75-a556-d7e69ae4ebf3.png",
+    "file": "coin-logos/binance/fwdib.png",
+    "bytes": 3352
+  },
+  "HPEBUSDT": {
+    "asset": "HPEB",
+    "name": "Hewlett Packard (bStocks)",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20260930/12246062-ef21-4935-bbfa-14cae8d364e6.png",
+    "file": "coin-logos/binance/hpeb.png",
+    "bytes": 2917
+  },
+  "PDDBUSDT": {
+    "asset": "PDDB",
+    "name": "PDD Holdings (bStocks)",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20260930/76c71254-5034-4e69-be81-9831cf74b980.png",
+    "file": "coin-logos/binance/pddb.png",
+    "bytes": 3719
+  },
+  "SHAZBUSDT": {
+    "asset": "SHAZB",
+    "name": "SharonAI (bStocks)",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20260930/564d8acc-385a-4300-87a4-a27c3bbed411.png",
+    "file": "coin-logos/binance/shazb.png",
+    "bytes": 3104
+  },
+  "WENBUSDT": {
+    "asset": "WENB",
+    "name": "Wendy's (bStocks)",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20260930/6a24ac03-f938-4e7f-9d27-46a9e5d4f55a.png",
+    "file": "coin-logos/binance/wenb.png",
+    "bytes": 5477
+  },
+  "ZMBUSDT": {
+    "asset": "ZMB",
+    "name": "Zoom (bStocks)",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20260930/836f2824-b94e-46f7-91a5-5aee3934c807.png",
+    "file": "coin-logos/binance/zmb.png",
+    "bytes": 4500
+  },
+  "USDEBUSDT": {
+    "asset": "USDEB",
+    "name": "StablecoinX (bStocks)",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20261006/a5bcd2e1-17ca-44e9-8611-416319279f86.png",
+    "file": "coin-logos/binance/usdeb.png",
+    "bytes": 4179
+  },
+  "SECZBUSDT": {
+    "asset": "SECZB",
+    "name": "Securitize (bStocks)",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20261006/126dbb30-ae44-4e7d-b111-4e9817375d57.png",
+    "file": "coin-logos/binance/seczb.png",
+    "bytes": 3896
+  },
+  "AMCBUSDT": {
+    "asset": "AMCB",
+    "name": "AMC Entertainment Holdings (bStocks)",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20260922/0adcbd80-dae2-4b1d-8bd9-8ea6a8fb211d.png",
+    "file": "coin-logos/binance/amcb.png",
+    "bytes": 3736
+  },
+  "JPMBUSDT": {
+    "asset": "JPMB",
+    "name": "JPMorgan Chase (bStocks)",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20261006/8931a5ad-a0fe-48b3-8f4d-bbd94128cf0e.png",
+    "file": "coin-logos/binance/jpmb.png",
+    "bytes": 4821
+  },
+  "RWUSDUSDT": {
+    "asset": "RWUSD",
+    "name": "RWUSD",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20250717/ebd673d1-efeb-4f49-9111-bd4c173f2990.png",
+    "file": "coin-logos/binance/rwusd.png",
+    "bytes": 2101
+  },
+  "BBBUSDT": {
+    "asset": "BBB",
+    "name": "Blackberry（bStocks）",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20261013/24f1da44-e52e-46c5-9aff-a82489666e09.png",
+    "file": "coin-logos/binance/bbb.png",
+    "bytes": 3529
+  },
+  "MDBBUSDT": {
+    "asset": "MDBB",
+    "name": "Mongodb (bStocks)",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20261013/4d201fdc-4036-40c2-8410-f3d701eb290b.png",
+    "file": "coin-logos/binance/mdbb.png",
+    "bytes": 3418
+  },
+  "PENGBUSDT": {
+    "asset": "PENGB",
+    "name": "Penguin Solutions (bStocks）",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20261013/ae0aeaff-3378-457b-825a-88785ced47f9.png",
+    "file": "coin-logos/binance/pengb.png",
+    "bytes": 3397
+  },
+  "UVXYBUSDT": {
+    "asset": "UVXYB",
+    "name": "ProShares Ultra VIX Short-Term Futures ETF (bStocks)",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20261013/9d007d75-a2d5-4fe3-aa33-9bfd1b7149a6.png",
+    "file": "coin-logos/binance/uvxyb.png",
+    "bytes": 4166
+  },
+  "BOTBUSDT": {
+    "asset": "BOTB",
+    "name": "RoboStrategy Inc (bStocks)",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20261019/e252fdfe-e467-4256-9903-4d20ef7921a3.png",
+    "file": "coin-logos/binance/botb.png",
+    "bytes": 3313
+  },
+  "KSTRBUSDT": {
+    "asset": "KSTRB",
+    "name": "KraneShares STAR Market 50 ETF (bStocks）",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20261019/b7671c4f-9d23-4292-a36c-5145011bb365.png",
+    "file": "coin-logos/binance/kstrb.png",
+    "bytes": 3381
+  },
+  "TMFBUSDT": {
+    "asset": "TMFB",
+    "name": "Direxion Daily 20 Year Treasury Bull 3X ETF (bStocks)",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20261021/37456e89-da08-4b00-9302-84a3a738612f.png",
+    "file": "coin-logos/binance/tmfb.png",
+    "bytes": 3854
+  },
+  "VSTBUSDT": {
+    "asset": "VSTB",
+    "name": "Vistra Corp (bStocks)",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20261019/ef502e3e-40c0-4fd9-a2bd-e2dc420f019d.png",
+    "file": "coin-logos/binance/vstb.png",
+    "bytes": 3939
+  },
+  "BRKBBUSDT": {
+    "asset": "BRKBB",
+    "name": "Berkshire Hathaway (bStocks)",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20261019/44682b76-5f7b-4291-874a-62db00488de5.png",
+    "file": "coin-logos/binance/brkbb.png",
+    "bytes": 3942
+  },
+  "APPBUSDT": {
+    "asset": "APPB",
+    "name": "Applovin Corp (bStocks)",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20261026/faec8c58-9969-4927-b0f4-7681c8bda00b.png",
+    "file": "coin-logos/binance/appb.png",
+    "bytes": 3828
+  },
+  "ALLOUSDT": {
+    "asset": "ALLO",
+    "name": "Allora",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20251027/082322e0-1fde-4645-8b02-36eab23f6d5b.png",
+    "file": "coin-logos/binance/allo.png",
+    "bytes": 5322
+  },
+  "BSPBUSDT": {
+    "asset": "BSPB",
+    "name": "Bending Spoons (bStocks）",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20261026/cec4c250-7da6-4d94-aaa6-e21fef814607.png",
+    "file": "coin-logos/binance/bspb.png",
+    "bytes": 4273
+  },
+  "GEVBUSDT": {
+    "asset": "GEVB",
+    "name": "GE Vernova Inc (bStocks）",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20261026/dfe1022e-b8e2-425d-b6f0-58b55cb1e5da.png",
+    "file": "coin-logos/binance/gevb.png",
+    "bytes": 4368
+  },
+  "SKUUBUSDT": {
+    "asset": "SKUUB",
+    "name": "GraniteShares 2x Long SK Hynix Daily ETF (bStocks)",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20261028/91613027-13f5-493a-a1a8-3aadfeb20ea8.png",
+    "file": "coin-logos/binance/skuub.png",
+    "bytes": 4306
+  },
+  "EWJBUSDT": {
+    "asset": "EWJB",
+    "name": "iShares MSCI Japan ETF (bStocks)",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20261118/92ef18c6-9e0e-494e-a438-ab4b18eb6850.png",
+    "file": "coin-logos/binance/ewjb.png",
+    "bytes": 4135
+  },
+  "OPNUSDT": {
+    "asset": "OPN",
+    "name": "OPINION",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20260302/6f8c2bfb-9a6a-4323-a5ba-6101399dfba7.png",
+    "file": "coin-logos/binance/opn.png",
+    "bytes": 2654
+  },
+  "EWTBUSDT": {
+    "asset": "EWTB",
+    "name": "iShares MSCI Taiwan ETF (bStocks)",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20261118/8d0b982d-3f3a-40d5-b74d-09cd0347f736.png",
+    "file": "coin-logos/binance/ewtb.png",
+    "bytes": 4135
+  },
+  "EWZSBUSDT": {
+    "asset": "EWZSB",
+    "name": "iShares MSCI Brazil Small-Cap ETF (bStocks)",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20261117/75e91f91-9883-43b9-b3f1-df5184b93bd3.png",
+    "file": "coin-logos/binance/ewzsb.png",
+    "bytes": 4135
+  },
+  "SKDDBUSDT": {
+    "asset": "SKDDB",
+    "name": "GraniteShares 2x Short SK Hynix Daily ETF (bStocks)",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20261028/4290e3dc-7a95-4470-8fbb-ae21399d5c96.png",
+    "file": "coin-logos/binance/skddb.png",
+    "bytes": 4306
+  },
+  "EWZBUSDT": {
+    "asset": "EWZB",
+    "name": "iShares MSCI Brazil ETF (bStocks)",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20261117/a66f0fc9-c745-4368-9918-e80862c6c5f3.png",
+    "file": "coin-logos/binance/ewzb.png",
+    "bytes": 4135
+  },
+  "IWMBUSDT": {
+    "asset": "IWMB",
+    "name": "iShares Russell 2000 Index Fund (bStocks)",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20261118/f615212b-5cf2-454c-8e4d-88fd1913703c.png",
+    "file": "coin-logos/binance/iwmb.png",
+    "bytes": 4135
+  },
+  "ANTBUSDT": {
+    "asset": "ANTB",
+    "name": "Anthropic (bStocks)",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20261117/b5d05382-daa3-4fdf-9318-328229c22856.png",
+    "file": "coin-logos/binance/antb.png",
+    "bytes": 3927
+  },
+  "ARTYBUSDT": {
+    "asset": "ARTYB",
+    "name": "iShares Future AI & Tech ETF（bStocks）",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20261124/2ba65d60-8d60-4c43-a667-bea25aeb61e0.png",
+    "file": "coin-logos/binance/artyb.png",
+    "bytes": 4135
+  },
+  "FRHCBUSDT": {
+    "asset": "FRHCB",
+    "name": "Freedom Holding Corp（bStocks）",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20261124/2f5e49e0-d2b9-48b6-8a25-5cb90f5b2b6f.png",
+    "file": "coin-logos/binance/frhcb.png",
+    "bytes": 4043
+  },
+  "IBITBUSDT": {
+    "asset": "IBITB",
+    "name": "iShares Bitcoin Trust （bStocks）",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20261124/fa92b19c-51ae-4be6-af18-a218d4318c47.png",
+    "file": "coin-logos/binance/ibitb.png",
+    "bytes": 4135
+  },
+  "MELIBUSDT": {
+    "asset": "MELIB",
+    "name": "MercadoLibre (bStocks)",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20261117/d3ce9e88-93d5-4b2d-8dfc-9b2848bc252e.png",
+    "file": "coin-logos/binance/melib.png",
+    "bytes": 5987
+  },
+  "NUBUSDT": {
+    "asset": "NUB",
+    "name": "Nu Holdings (bStocks)",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20261116/65d2f847-398c-46fb-a252-9b4b6a4e4d52.png",
+    "file": "coin-logos/binance/nub.png",
+    "bytes": 3531
+  },
+  "IGVBUSDT": {
+    "asset": "IGVB",
+    "name": "iShares Expanded Tech-Software Sector ETF（bStocks）",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20261124/e2b7b6a7-8b28-409c-9b90-c7ff881f3d64.png",
+    "file": "coin-logos/binance/igvb.png",
+    "bytes": 4135
+  },
+  "TENCENTBUSDT": {
+    "asset": "TENCENTB",
+    "name": "Tencent (bStocks) - HK 00700",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20261130/19dd9c54-9a9f-4253-94c1-db32130e4247.png",
+    "file": "coin-logos/binance/tencentb.png",
+    "bytes": 3713
+  },
+  "MINIMAXBUSDT": {
+    "asset": "MINIMAXB",
+    "name": "Minimax (bStocks) - HK 00100",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20261130/e3c2c281-e826-4f0e-96e3-ab6872e8f562.png",
+    "file": "coin-logos/binance/minimaxb.png",
+    "bytes": 4678
+  },
+  "ZHIPUBUSDT": {
+    "asset": "ZHIPUB",
+    "name": "Z.AI (bStocks) - HK 02513",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20261130/d5c409b5-efd2-4b5f-84df-cd1dd52333ae.png",
+    "file": "coin-logos/binance/zhipub.png",
+    "bytes": 3419
+  },
+  "MONUSDT": {
+    "asset": "MON",
+    "name": "Monad",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20261202/9821aec7-d9e4-4f69-89ce-2c41ab191f8f.png",
+    "file": "coin-logos/binance/mon.png",
+    "bytes": 2178
+  },
+  "SOXXBUSDT": {
+    "asset": "SOXXB",
+    "name": "iShares Semiconductor ETF（bStocks）",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20261124/3ae398d9-295e-4d73-b9ac-286e845b676e.png",
+    "file": "coin-logos/binance/soxxb.png",
+    "bytes": 4135
+  },
+  "TTWOBUSDT": {
+    "asset": "TTWOB",
+    "name": "Take-Two Interactive Software, Inc（bStocks）",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20261124/5bce5b57-094c-4502-9a38-aabccfc19266.png",
+    "file": "coin-logos/binance/ttwob.png",
+    "bytes": 3586
+  },
+  "QCOMBUSDT": {
+    "asset": "QCOMB",
+    "name": "Qualcomm (bStocks)",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20260705/d0d0d38c-98e9-49be-bce9-a1ed4c6b1e0c.png",
+    "file": "coin-logos/binance/qcomb.png",
+    "bytes": 3146
+  },
+  "MUUBUSDT": {
+    "asset": "MUUB",
+    "name": "Direxion MU Bull 2X ETF (bStocks)",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20260719/0495c22e-ea5e-4222-861d-0ee7ea31812d.png",
+    "file": "coin-logos/binance/muub.png",
+    "bytes": 3554
+  },
+  "COHRBUSDT": {
+    "asset": "COHRB",
+    "name": "Coherent (bStocks)",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20260805/9f9c06e4-7a05-481d-ba3e-0e4d2b5796ba.png",
+    "file": "coin-logos/binance/cohrb.png",
+    "bytes": 3655
+  },
+  "RDDTBUSDT": {
+    "asset": "RDDTB",
+    "name": "Reddit (bStocks)",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20260915/643b88cf-0bb2-4c65-a62e-2de246e958cd.png",
+    "file": "coin-logos/binance/rddtb.png",
+    "bytes": 4082
+  },
+  "LLYBUSDT": {
+    "asset": "LLYB",
+    "name": "Eli Lilly (bStocks)",
+    "source": "https://bin.bnbstatic.com/image/admin_mgs_image_upload/20261006/abbba11a-7610-4df9-9cff-387442ce3136.png",
+    "file": "coin-logos/binance/llyb.png",
+    "bytes": 4194
+  }
+}

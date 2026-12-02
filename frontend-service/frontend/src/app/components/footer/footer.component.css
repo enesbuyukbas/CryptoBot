@@ -10,20 +10,20 @@
   line-height: 1.6;
 }
 
-/* Shared container — matches navbar .container width */
+/* Shared container — matches the signal dashboard. */
 .footer-container {
-  max-width: 1140px;
+  width: min(1440px, calc(100% - 48px));
   margin: 0 auto;
-  padding: 0 16px;
+  padding: 0;
 }
 
 /* ============================================
    UPPER FOOTER
    ============================================ */
 .footer-upper {
-  background: var(--bg-secondary, #112240);
-  border-top: 1px solid var(--border-color, #1e3a5f);
-  padding: 48px 0 40px;
+  background: #101e35;
+  border-top: 1px solid #2b405c;
+  padding: 32px 0;
 }
 
 .footer-upper .footer-container {
@@ -103,7 +103,7 @@
 }
 
 .footer-tagline {
-  color: var(--text-muted, #64748b);
+  color: #9aacc1;
   font-size: 13px;
   line-height: 1.65;
   margin: 0;
@@ -136,7 +136,7 @@
 }
 
 .footer-nav a {
-  color: var(--text-muted, #64748b);
+  color: #9aacc1;
   text-decoration: none;
   font-size: 14px;
   transition: color 0.2s ease;
@@ -146,58 +146,11 @@
   color: var(--accent-cyan, #06b6d4);
 }
 
-/* ============================================
-   DISCLAIMER BAR
-   ============================================ */
-.footer-disclaimer-bar {
-  background: var(--bg-primary, #0d1b2a);
-  border-top: 1px solid var(--border-color, #1e3a5f);
-  padding: 12px 0;
-}
-
-.footer-disclaimer {
-  font-size: 11px;
-  color: var(--text-muted, #64748b);
-  line-height: 1.6;
-  margin: 0;
-  text-align: center;
-}
-
-/* ============================================
-   BOTTOM BAR
-   ============================================ */
-.footer-bottom {
-  background: var(--bg-primary, #0d1b2a);
-  border-top: 1px solid var(--border-color, #1e3a5f);
-  padding: 16px 0;
-}
-
-.footer-bottom-inner {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-}
-
-.footer-copyright {
-  color: var(--text-muted, #64748b);
-  font-size: 12px;
-}
-
-.footer-secondary-nav {
-  display: flex;
-  gap: 20px;
-}
-
-.footer-secondary-nav a {
-  color: var(--text-muted, #64748b);
-  text-decoration: none;
-  font-size: 12px;
-  transition: color 0.2s ease;
-}
-
-.footer-secondary-nav a:hover {
-  color: var(--accent-cyan, #06b6d4);
-}
+/* Legal area stays on the same surface as the upper footer. */
+.footer-legal { background: #101e35; }
+.footer-legal-inner { border-top: 1px solid #2b405c; padding: 18px 0 22px; }
+.footer-disclaimer { margin: 0; color: #9aacc1; font-size: 12px; line-height: 1.7; text-align: left; }
+.footer-copyright { margin: 12px 0 0; color: #8195ad; font-size: 12px; }
 
 /* ============================================
    RESPONSIVE
@@ -206,7 +159,7 @@
 /* Tablet (768px–1024px): keep 4-col grid, just tighten spacing */
 @media (min-width: 768px) and (max-width: 1024px) {
   .footer-upper {
-    padding: 36px 0 32px;
+    padding: 28px 0;
   }
 
   .footer-upper .footer-container {
@@ -217,7 +170,7 @@
 /* Small tablet / large phone (below 768px) */
 @media (max-width: 767px) {
   .footer-upper {
-    padding: 36px 0 32px;
+    padding: 28px 0;
   }
 
   .footer-upper .footer-container {
@@ -243,7 +196,7 @@
 /* Mobile */
 @media (max-width: 480px) {
   .footer-upper {
-    padding: 32px 0 28px;
+    padding: 28px 0;
   }
 
   .footer-upper .footer-container {
@@ -266,19 +219,20 @@
     margin: 0 auto;
   }
 
-  .footer-bottom-inner {
-    flex-direction: column;
-    gap: 10px;
-    text-align: center;
-  }
 }
 
 /* ============================================
    ACCESSIBILITY
    ============================================ */
 @media (prefers-reduced-motion: reduce) {
-  .footer-nav a,
-  .footer-secondary-nav a {
+  .footer-nav a {
     transition: none;
   }
+}
+
+@media (max-width: 600px) {
+  .footer-container { width: calc(100% - 32px); }
+}
+@media (max-width: 480px) {
+  .footer-logo-wrapper { justify-content: center; }
 }

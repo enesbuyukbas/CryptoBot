@@ -1,37 +1,36 @@
 <!-- ===== HERO BANNER ===== -->
 <section class="guide-hero">
   <div class="guide-hero-content">
-    <div class="guide-hero-badge">📖 Kullanım Rehberi</div>
-    <h1>Kripto Sinyallerini <span class="accent">Doğru Okumayı</span> Öğren</h1>
-    <p>Platformumuzu nasıl kullanacağını adım adım anlattık.
-    Sinyalleri anlayarak daha bilinçli yatırım kararları ver.</p>
+    <div class="guide-hero-badge">{{ '📖 Kullanım Rehberi' | translate }}</div>
+    <h1>{{ 'Kripto Sinyallerini Doğru Okumayı Öğren' | translate }}</h1>
+    <p>{{ 'Platformumuzu nasıl kullanacağını adım adım anlattık. Sinyalleri anlayarak daha bilinçli yatırım kararları ver.' | translate }}</p>
   </div>
 
   <div class="hero-stats">
     <div class="stat-item">
-      <span class="stat-number">30 sn</span>
-      <span class="stat-label">Liste Yenileme</span>
+      <span class="stat-number">{{ '30 sn' | translate }}</span>
+      <span class="stat-label">{{ 'Liste Yenileme' | translate }}</span>
     </div>
     <div class="stat-item">
       <span class="stat-number">4</span>
-      <span class="stat-label">Zaman Dilimi</span>
+      <span class="stat-label">{{ 'Zaman Dilimi' | translate }}</span>
     </div>
     <div class="stat-item">
       <span class="stat-number">6</span>
-      <span class="stat-label">Analiz Göstergesi</span>
+      <span class="stat-label">{{ 'Analiz Göstergesi' | translate }}</span>
     </div>
   </div>
 </section>
 
 <!-- ===== LONG / SHORT KAVRAMLARI ===== -->
 <section class="guide-section">
-  <h2 class="section-title">📈 LONG ve SHORT Nedir?</h2>
-  <p class="section-desc">Platformumuzda iki tip sinyal üretilir. Hangisinin ne anlama geldiğini öğren.</p>
+  <h2 class="section-title">{{ '📈 LONG ve SHORT Nedir?' | translate }}</h2>
+  <p class="section-desc">{{ 'Platformumuzda iki tip sinyal üretilir. Hangisinin ne anlama geldiğini öğren.' | translate }}</p>
 
   <div class="flip-cards-container">
     <!-- LONG Kartı -->
     <div class="flip-card" role="button" tabindex="0" [class.flipped]="flipOpen['long']"
-      [attr.aria-pressed]="!!flipOpen['long']" aria-label="LONG açıklaması"
+      [attr.aria-pressed]="!!flipOpen['long']" [attr.aria-label]="'LONG açıklaması' | translate"
       (click)="flipOpen['long'] = !flipOpen['long']"
       (keydown.enter)="flipOpen['long'] = !flipOpen['long']"
       (keydown.space)="$event.preventDefault(); flipOpen['long'] = !flipOpen['long']">
@@ -39,21 +38,21 @@
         <div class="flip-card-front long-card" [attr.aria-hidden]="!!flipOpen['long']">
           <div class="card-icon">📈</div>
           <h3>LONG</h3>
-          <p>Fiyatın yükseleceği beklentisiyle verilen sinyal</p>
-          <span class="flip-hint">Detay için tıkla →</span>
+          <p>{{ 'Fiyatın yükseleceği beklentisiyle verilen sinyal' | translate }}</p>
+          <span class="flip-hint">{{ 'Detay için tıkla →' | translate }}</span>
         </div>
         <div class="flip-card-back long-card-back" [attr.aria-hidden]="!flipOpen['long']">
-          <h3>LONG Sinyal</h3>
+          <h3>{{ 'LONG Sinyal' | translate }}</h3>
           <ul>
-            <li>✅ Fiyat artışı bekleniyor</li>
-            <li>✅ Al ve yükselişten kazan</li>
-            <li>✅ Target fiyat, giriş fiyatının üzerinde</li>
-            <li>⚠️ Stop Loss, giriş fiyatının altında</li>
+            <li>{{ '✅ Fiyat artışı bekleniyor' | translate }}</li>
+            <li>{{ '✅ Al ve yükselişten kazan' | translate }}</li>
+            <li>{{ '✅ Target fiyat, giriş fiyatının üzerinde' | translate }}</li>
+            <li>{{ '⚠️ Stop Loss, giriş fiyatının altında' | translate }}</li>
           </ul>
           <div class="price-example">
-            <span class="entry">Giriş: $1.00</span>
+            <span class="entry">{{ 'Giriş: $1.00' | translate }}</span>
             <span class="arrow">→</span>
-            <span class="target">Hedef: $1.10</span>
+            <span class="target">{{ 'Hedef: $1.10' | translate }}</span>
           </div>
         </div>
       </div>
@@ -61,7 +60,7 @@
 
     <!-- SHORT Kartı -->
     <div class="flip-card" role="button" tabindex="0" [class.flipped]="flipOpen['short']"
-      [attr.aria-pressed]="!!flipOpen['short']" aria-label="SHORT açıklaması"
+      [attr.aria-pressed]="!!flipOpen['short']" [attr.aria-label]="'SHORT açıklaması' | translate"
       (click)="flipOpen['short'] = !flipOpen['short']"
       (keydown.enter)="flipOpen['short'] = !flipOpen['short']"
       (keydown.space)="$event.preventDefault(); flipOpen['short'] = !flipOpen['short']">
@@ -69,21 +68,21 @@
         <div class="flip-card-front short-card" [attr.aria-hidden]="!!flipOpen['short']">
           <div class="card-icon">📉</div>
           <h3>SHORT</h3>
-          <p>Fiyatın düşeceği beklentisiyle verilen sinyal</p>
-          <span class="flip-hint">Detay için tıkla →</span>
+          <p>{{ 'Fiyatın düşeceği beklentisiyle verilen sinyal' | translate }}</p>
+          <span class="flip-hint">{{ 'Detay için tıkla →' | translate }}</span>
         </div>
         <div class="flip-card-back short-card-back" [attr.aria-hidden]="!flipOpen['short']">
-          <h3>SHORT Sinyal</h3>
+          <h3>{{ 'SHORT Sinyal' | translate }}</h3>
           <ul>
-            <li>✅ Fiyat düşüşü bekleniyor</li>
-            <li>✅ Açığa sat ve düşüşten kazan</li>
-            <li>✅ Target fiyat, giriş fiyatının altında</li>
-            <li>⚠️ Stop Loss, giriş fiyatının üzerinde</li>
+            <li>{{ '✅ Fiyat düşüşü bekleniyor' | translate }}</li>
+            <li>{{ '✅ Açığa sat ve düşüşten kazan' | translate }}</li>
+            <li>{{ '✅ Target fiyat, giriş fiyatının altında' | translate }}</li>
+            <li>{{ '⚠️ Stop Loss, giriş fiyatının üzerinde' | translate }}</li>
           </ul>
           <div class="price-example">
-            <span class="entry">Giriş: $1.00</span>
+            <span class="entry">{{ 'Giriş: $1.00' | translate }}</span>
             <span class="arrow">→</span>
-            <span class="target-short">Hedef: $0.90</span>
+            <span class="target-short">{{ 'Hedef: $0.90' | translate }}</span>
           </div>
         </div>
       </div>
@@ -93,8 +92,8 @@
 
 <!-- ===== ADIM ADIM KULLANIM ===== -->
 <section class="guide-section alt-bg">
-  <h2 class="section-title">🚀 Nasıl Kullanılır?</h2>
-  <p class="section-desc">4 adımda sinyalleri anlamlandır ve işlem kararı ver.</p>
+  <h2 class="section-title">{{ '🚀 Nasıl Kullanılır?' | translate }}</h2>
+  <p class="section-desc">{{ '4 adımda sinyalleri anlamlandır ve işlem kararı ver.' | translate }}</p>
 
   <div class="steps-container">
     @for (step of steps; track step; let i = $index) {
@@ -105,11 +104,11 @@
         }
         <div class="step-card">
           <div class="step-icon">{{ step.icon }}</div>
-          <h3>{{ step.title }}</h3>
-          <p>{{ step.desc }}</p>
+          <h3>{{ (step.title) | translate }}</h3>
+          <p>{{ (step.desc) | translate }}</p>
           @if (step.tip) {
             <div class="step-tip">
-              💡 <em>{{ step.tip }}</em>
+              💡 <em>{{ (step.tip) | translate }}</em>
             </div>
           }
         </div>
@@ -120,70 +119,91 @@
 
 <!-- ===== GÖSTERGE AÇIKLAMALARI ===== -->
 <section class="guide-section">
-  <h2 class="section-title">🧩 Tablo Alanları Ne Anlama Gelir?</h2>
+  <h2 class="section-title">{{ '🧩 Tablo Alanları Ne Anlama Gelir?' | translate }}</h2>
 
-  <div class="indicator-grid">
-    @for (ind of indicators; track ind; let i = $index) {
-      <div class="indicator-card">
-        <button type="button" class="ind-header" (click)="ind.active = !ind.active" [attr.aria-expanded]="ind.active" [attr.aria-controls]="'indicator-' + i">
-          <span class="ind-icon">{{ ind.icon }}</span>
-          <span class="ind-name">{{ ind.name }}</span>
-        </button>
-        <div class="ind-short">{{ ind.short }}</div>
-        <div class="ind-detail" [class.visible]="ind.active" [id]="'indicator-' + i" [hidden]="!ind.active">
-          <p>{{ ind.detail }}</p>
-          @if (ind.example) {
-            <div class="ind-example">
-              <span class="ex-label">Örnek:</span> {{ ind.example }}
-            </div>
+  <p class="section-desc">{{ 'Alanı seçin; açıklamasını ve örneğini inceleyin.' | translate }}</p>
+  <p class="field-guide-caption">{{ 'Örnek değerler temsilidir; canlı sinyal değildir.' | translate }}</p>
+  <div class="indicator-grid field-guide-grid">
+    @for (ind of indicators; track ind.id; let i = $index) {
+      <article class="indicator-card" [class.expanded]="ind.active">
+        <button type="button" class="ind-header" (click)="toggleField(ind.id)" [attr.aria-expanded]="ind.active" [attr.aria-controls]="'indicator-' + i">
+          <span class="field-heading"><span class="field-icon" aria-hidden="true">{{ fieldIcons[ind.id] }}</span><span class="ind-name">{{ ind.name | translate }}</span><span class="field-toggle" aria-hidden="true">{{ ind.active ? '−' : '+' }}</span></span>
+          @if (ind.id === 'timeframeBadges') {
+            <span class="field-value field-timeframe-badges">
+              @for (tf of ['15m', '1h', '4h', '1d']; track tf) {
+                <span class="field-timeframe-badge">{{ tf }}</span>
+              }
+            </span>
+          } @else {
+          <span class="field-value" [class.field-direction]="ind.id === 'direction'" [class.field-change]="ind.id === 'change'">{{ ind.value | translate }}</span>
           }
+          <span class="ind-short">{{ ind.short | translate }}</span>
+        </button>
+        <div class="ind-detail" [class.visible]="ind.active" [id]="'indicator-' + i" [attr.aria-hidden]="!ind.active" [attr.inert]="!ind.active ? '' : null">
+          <div class="field-detail-inner"><p>{{ ind.detail | translate }}</p></div>
         </div>
-      </div>
+      </article>
     }
   </div>
 </section>
 
 <!-- ===== REASONS ETİKET REHBERİ ===== -->
 <section class="guide-section alt-bg">
-  <h2 class="section-title">🏷️ Sinyal Etiketleri Rehberi</h2>
+  <h2 class="section-title">{{ '🏷️ Sinyal Etiketleri Rehberi' | translate }}</h2>
 
-  <div class="reasons-guide-grid">
-    @for (group of reasonGroups; track group) {
-      <div class="reason-group">
-        <div class="reason-group-header" [style.borderColor]="group.color">
-          <span class="group-dot" [style.background]="group.color"></span>
-          {{ group.category }}
+  <p class="section-desc">{{ 'Etikete dokunun; hangi koşulda oluştuğunu öğrenin.' | translate }}</p>
+  <div class="reasons-guide-grid interactive-reasons">
+    @for (group of reasonGroups; track group.category) {
+      <article class="reason-group" [style.--reason-color]="group.color">
+        <div class="reason-category">
+          <h3 class="reason-group-header">
+            <span class="group-dot" [style.background]="group.color" aria-hidden="true"></span>
+            {{ group.category | translate }}
+          </h3>
+          <p class="reason-group-summary">{{ group.summary | translate }}</p>
         </div>
-        <div class="reason-tags">
-          @for (tag of group.tags; track tag) {
-            <div class="reason-guide-tag"
-              [style.color]="group.color"
-              [style.borderColor]="group.color + '44'"
-              [style.background]="group.color + '18'">
-              <span class="tag-name">{{ tag.label }}</span>
-              <span class="tag-desc">{{ tag.desc }}</span>
+        <div class="reason-content">
+          <div class="reason-tags">
+            @for (tag of group.tags; track tag.code) {
+              <button class="reason-guide-button" [class.reason-expanded]="openReasonCode === tag.code"
+                type="button" (click)="toggleReason(tag.code)"
+                [attr.aria-expanded]="openReasonCode === tag.code" [attr.aria-controls]="'reason-guide-' + tag.code">
+                <span class="tag-name">{{ tag.label | translate }}</span>
+                <span class="reason-toggle" aria-hidden="true">{{ openReasonCode === tag.code ? '−' : '+' }}</span>
+              </button>
+            }
+          </div>
+          @for (tag of group.tags; track tag.code) {
+            <div class="reason-detail" [class.visible]="openReasonCode === tag.code" [id]="'reason-guide-' + tag.code"
+              [attr.aria-hidden]="openReasonCode !== tag.code" [attr.inert]="openReasonCode !== tag.code ? '' : null">
+              <div class="reason-detail-inner">
+                <div class="reason-explanation">
+                  <strong>{{ tag.desc | translate }}</strong>
+                  <p>{{ tag.detail | translate }}</p>
+                </div>
+              </div>
             </div>
           }
         </div>
-      </div>
+      </article>
     }
   </div>
 </section>
 
 <!-- ===== SSS ACCORDION ===== -->
 <section class="guide-section">
-  <h2 class="section-title">❓ Sık Sorulan Sorular</h2>
+  <h2 class="section-title">{{ '❓ Sık Sorulan Sorular' | translate }}</h2>
 
   <div class="faq-list">
     @for (faq of faqs; track faq; let i = $index) {
       <div class="faq-item"
         [class.open]="faq.open">
-        <button type="button" class="faq-question" (click)="faq.open = !faq.open" [attr.aria-expanded]="faq.open" [attr.aria-controls]="'faq-' + i">
-          <span>{{ faq.q }}</span>
-          <span class="faq-arrow" aria-hidden="true">{{ faq.open ? '▲' : '▼' }}</span>
+        <button type="button" class="faq-question" (click)="toggleFaq(i)" [attr.aria-expanded]="faq.open" [attr.aria-controls]="'faq-' + i">
+          <span>{{ (faq.q) | translate }}</span>
+          <span class="faq-arrow" aria-hidden="true">{{ faq.open ? '−' : '+' }}</span>
         </button>
-        <div class="faq-answer" [id]="'faq-' + i" [hidden]="!faq.open">
-          <p>{{ faq.a }}</p>
+        <div class="faq-answer" [id]="'faq-' + i" [attr.aria-hidden]="!faq.open" [attr.inert]="!faq.open ? '' : null">
+          <div class="faq-answer-inner"><p>{{ faq.a | translate }}</p></div>
         </div>
       </div>
     }

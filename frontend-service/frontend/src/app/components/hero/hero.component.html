@@ -9,15 +9,16 @@
       <div class="hero-content container">
         <div class="content-wrapper">
           <h1 class="hero-title">
-            Kripto Sinyalleri ve Piyasa Analizi
+
+            {{ 'Kripto Sinyalleri ve Piyasa Analizi' | translate }}
           </h1>
           <p class="hero-subtitle">
-            Gerçek zamanlı sinyaller, teknik analizler ve önemli piyasa göstergeleriyle
-            fırsatları daha hızlı değerlendirin. Piyasadaki kritik hareketleri tek
-            ekranda izleyerek daha bilinçli kararlar alın.
+
+            {{ 'Gerçek zamanlı sinyaller, teknik analizler ve önemli piyasa göstergeleriyle fırsatları daha hızlı değerlendirin. Piyasadaki kritik hareketleri tek ekranda izleyerek daha bilinçli kararlar alın.' | translate }}
           </p>
           <p class="hero-disclaimer">
-            Bu platformda sunulan sinyaller ve analizler yatırım tavsiyesi değildir. Tüm yatırım kararları kullanıcı sorumluluğundadır.
+
+            {{ 'Bu platformda sunulan sinyaller ve analizler yatırım tavsiyesi değildir. Tüm yatırım kararları kullanıcı sorumluluğundadır.' | translate }}
           </p>
         </div>
       </div>
@@ -26,7 +27,7 @@
     <!-- SLIDE 1: METRICS CARDS -->
     <div class="slide" [class.active]="current() === 1" [class.inactive]="current() !== 1" [attr.inert]="current() !== 1 ? '' : null" [attr.aria-hidden]="current() !== 1">
       <div class="metrics-container container-fluid">
-        <h2 class="metrics-title">🌍 Global Market Metrics</h2>
+        <h2 class="metrics-title page-section-title">{{ 'Market Overview' | translate }}</h2>
         <div class="metrics-grid"
           [class.dir-metric-left]="metricDirection() === 'left'"
           [class.dir-metric-right]="metricDirection() === 'right'">
@@ -34,17 +35,18 @@
           <div class="metric-card metric-card--fng"
             [class.is-flipped]="flippedCards()['fng']"
             [class.metric-card--mobile-inactive]="currentMetric() !== 0"
-            aria-label="Bitcoin Fear & Greed">
-            <button type="button" class="metric-details-toggle" (click)="toggleFlip('fng')"
-              [attr.aria-expanded]="!!flippedCards()['fng']" aria-controls="metric-detail-fng">
-              {{ flippedCards()['fng'] ? 'Kapat' : 'Detay' }}
-            </button>
+            role="button" tabindex="0"
+            (click)="toggleFlip('fng')"
+            (keydown.enter)="toggleFlip('fng')"
+            (keydown.space)="$event.preventDefault(); toggleFlip('fng')"
+            [attr.aria-expanded]="!!flippedCards()['fng']" aria-controls="metric-detail-fng"
+            [attr.aria-label]="'Bitcoin Fear & Greed — Açıklamayı aç/kapat' | translate">
             <div class="card-flip-inner">
               <div class="card-face card-face--front"
                 [attr.aria-hidden]="flippedCards()['fng'] ? 'true' : 'false'" [attr.inert]="flippedCards()['fng'] ? '' : null">
                 <div class="card-header">
-                  <span class="card-label">Bitcoin Fear & Greed</span>
-                  <ng-container *ngTemplateOutlet="metricMeta; context: { $implicit: fng() }"></ng-container>
+                  <span class="card-label">{{ 'Bitcoin Fear & Greed' | translate }}</span>
+                  @if (fng()?.stale) { <span class="metric-stale" role="status">{{ 'Eski veri' | translate }}</span> }
 
                 </div>
 
@@ -83,12 +85,12 @@
                                       <div class="fng-label"
                                         [style.background]="getFngBadgeColor($safeNavigationMigration(fng()?.value))"
                                         [style.color]="'#fff'">
-                                        {{ getFngLabel($safeNavigationMigration(fng()?.value)) }}
+                                        {{ (getFngLabel($safeNavigationMigration(fng()?.value))) | translate }}
                                       </div>
                                     </div>
                                   </div>
                                 } @else {
-                                  <div class="card-error">{{ error() }}</div>
+                                  <div class="card-error">{{ (error()) | translate }}</div>
                                 }
                               }
                             </div>
@@ -96,12 +98,13 @@
 
                           <div class="card-face card-face--back"
                             id="metric-detail-fng" [attr.aria-hidden]="flippedCards()['fng'] ? 'false' : 'true'" [attr.inert]="flippedCards()['fng'] ? null : ''">
-                            <div class="card-back-title">Bitcoin Fear & Greed</div>
+                            <div class="card-back-title">{{ 'Bitcoin Fear & Greed' | translate }}</div>
+                            <ng-container *ngTemplateOutlet="metricMeta; context: { $implicit: fng() }"></ng-container>
                             <div class="card-back-body">
-                              <p>Alternative.me tarafından yayımlanan Bitcoin odaklı duygu göstergesidir. Sınıflandırma sağlayıcıdan alınır.</p>
+                              <p>{{ 'Alternative.me tarafından yayımlanan Bitcoin odaklı duygu göstergesidir. Sınıflandırma sağlayıcıdan alınır.' | translate }}</p>
 
 
-                              <p class="card-back-note">Tek başına yatırım kararı için yeterli değildir.</p>
+                              <p class="card-back-note">{{ 'Tek başına yatırım kararı için yeterli değildir.' | translate }}</p>
                             </div>
                           </div>
                         </div>
@@ -111,17 +114,18 @@
                       <div class="metric-card metric-card--mcap"
                         [class.is-flipped]="flippedCards()['mcap']"
                         [class.metric-card--mobile-inactive]="currentMetric() !== 1"
-                        aria-label="Global Market Cap">
-                        <button type="button" class="metric-details-toggle" (click)="toggleFlip('mcap')"
-                          [attr.aria-expanded]="!!flippedCards()['mcap']" aria-controls="metric-detail-mcap">
-                          {{ flippedCards()['mcap'] ? 'Kapat' : 'Detay' }}
-                        </button>
+                        role="button" tabindex="0"
+                        (click)="toggleFlip('mcap')"
+                        (keydown.enter)="toggleFlip('mcap')"
+                        (keydown.space)="$event.preventDefault(); toggleFlip('mcap')"
+                        [attr.aria-expanded]="!!flippedCards()['mcap']" aria-controls="metric-detail-mcap"
+                        [attr.aria-label]="'Global Market Cap — Açıklamayı aç/kapat' | translate">
                         <div class="card-flip-inner">
                           <div class="card-face card-face--front"
                             [attr.aria-hidden]="flippedCards()['mcap'] ? 'true' : 'false'" [attr.inert]="flippedCards()['mcap'] ? '' : null">
                             <div class="card-header">
-                              <span class="card-label">Global Market Cap</span>
-                              <ng-container *ngTemplateOutlet="metricMeta; context: { $implicit: market() }"></ng-container>
+                              <span class="card-label">{{ 'Global Market Cap' | translate }}</span>
+                              @if (market()?.stale) { <span class="metric-stale" role="status">{{ 'Eski veri' | translate }}</span> }
 
                             </div>
 
@@ -132,6 +136,19 @@
                               @if (!loadingMcap()) {
                                 @if (!errorMcap()) {
                                   <div class="mcap-chart-wrapper">
+                                    <div class="mcap-change-chart">
+                                      @if (market()?.change24h != null) {
+                                        <div class="mcap-change-track" role="img" [attr.aria-label]="'24 saatlik değişim: {value}%. Gösterge ölçeği eksi 10 ile artı 10 yüzde.' | translate: { value: market()!.change24h! }">
+                                          <span class="mcap-change-fill" [class.is-negative]="market()!.change24h! < 0"
+                                            [style.width.%]="marketChangeWidth(market()!.change24h)"
+                                            [style.left.%]="market()!.change24h! < 0 ? 50 - marketChangeWidth(market()!.change24h) : 50"></span>
+                                          <span class="mcap-zero"></span>
+                                        </div>
+                                        <div class="mcap-scale" aria-hidden="true"><span>−10%</span><span>0</span><span>+10%</span></div>
+                                      } @else {
+                                        <span class="mcap-unavailable">{{ 'Değişim verisi yok' | translate }}</span>
+                                      }
+                                    </div>
                                     <div class="mcap-value-box">
                                       <div class="mcap-value">{{ market()?.value ? '$' + short($safeNavigationMigration(market()?.value)) : '-' }}</div>
                                       <div class="mcap-change"
@@ -142,7 +159,7 @@
                                     </div>
                                   </div>
                                 } @else {
-                                  <div class="card-error">{{ errorMcap() }}</div>
+                                  <div class="card-error">{{ (errorMcap()) | translate }}</div>
                                 }
                               }
                             </div>
@@ -150,11 +167,12 @@
 
                           <div class="card-face card-face--back"
                             id="metric-detail-mcap" [attr.aria-hidden]="flippedCards()['mcap'] ? 'false' : 'true'" [attr.inert]="flippedCards()['mcap'] ? null : ''">
-                            <div class="card-back-title">Global Market Cap</div>
+                            <div class="card-back-title">{{ 'Global Market Cap' | translate }}</div>
+                            <ng-container *ngTemplateOutlet="metricMeta; context: { $implicit: market() }"></ng-container>
                             <div class="card-back-body">
-                              <p>Tüm kripto varlıkların toplam piyasa değerini gösterir.</p>
-                              <p>Toplam piyasa değerindeki değişim, doğrudan net fon girişini veya çıkışını ölçmez.</p>
-                              <p class="card-back-note">24 saatlik değişim, kısa vadeli piyasa momentumunu yansıtır.</p>
+                              <p>{{ 'Tüm kripto varlıkların toplam piyasa değerini gösterir.' | translate }}</p>
+                              <p>{{ 'Toplam piyasa değerindeki değişim, doğrudan net fon girişini veya çıkışını ölçmez.' | translate }}</p>
+                              <p class="card-back-note">{{ 'Gösterge 24 saatlik yüzde değişimini gösterir; geçmiş fiyat grafiği değildir. Ölçek −%10 ile +%10 arasındadır. Bu sınırları aşan değerlerde çubuk uçta kalır; gerçek yüzde altta gösterilir.' | translate }}</p>
                             </div>
                           </div>
                         </div>
@@ -164,17 +182,18 @@
                       <div class="metric-card metric-card--alt"
                         [class.is-flipped]="flippedCards()['alt']"
                         [class.metric-card--mobile-inactive]="currentMetric() !== 2"
-                        aria-label="Altcoin BTC Üstünlük Oranı — 30 gün">
-                        <button type="button" class="metric-details-toggle" (click)="toggleFlip('alt')"
-                          [attr.aria-expanded]="!!flippedCards()['alt']" aria-controls="metric-detail-alt">
-                          {{ flippedCards()['alt'] ? 'Kapat' : 'Detay' }}
-                        </button>
+                        role="button" tabindex="0"
+                        (click)="toggleFlip('alt')"
+                        (keydown.enter)="toggleFlip('alt')"
+                        (keydown.space)="$event.preventDefault(); toggleFlip('alt')"
+                        [attr.aria-expanded]="!!flippedCards()['alt']" aria-controls="metric-detail-alt"
+                        [attr.aria-label]="'Altcoin BTC Üstünlük Oranı — 30 gün — Açıklamayı aç/kapat' | translate">
                         <div class="card-flip-inner">
                           <div class="card-face card-face--front"
                             [attr.aria-hidden]="flippedCards()['alt'] ? 'true' : 'false'" [attr.inert]="flippedCards()['alt'] ? '' : null">
                             <div class="card-header">
-                              <span class="card-label">Altcoin BTC Üstünlük Oranı — 30 gün</span>
-                              <ng-container *ngTemplateOutlet="metricMeta; context: { $implicit: alt() }"></ng-container>
+                              <span class="card-label">{{ 'Altcoin / BTC · 30 gün' | translate }}</span>
+                              @if (alt()?.stale) { <span class="metric-stale" role="status">{{ 'Eski veri' | translate }}</span> }
 
                             </div>
 
@@ -210,8 +229,8 @@
                                             <div class="metric-chart-labels-bottom">
                                               <div class="alt-zone-labels">
                                                 <span class="alt-label-zone">Bitcoin</span>
-                                                <span class="alt-label-zone">Neutral</span>
-                                                <span class="alt-label-zone">Altcoins</span>
+                                                <span class="alt-label-zone">{{ 'Neutral' | translate }}</span>
+                                                <span class="alt-label-zone">{{ 'Altcoins' | translate }}</span>
                                               </div>
                                             </div>
                                           </div>
@@ -220,12 +239,12 @@
                                             <div class="alt-status-badge"
                                               [style.background]="badgeColor($safeNavigationMigration(alt()?.value))"
                                               [style.color]="'#fff'">
-                                              {{ badgeText($safeNavigationMigration(alt()?.value)) }}
+                                              {{ (badgeText($safeNavigationMigration(alt()?.value))) | translate }}
                                             </div>
                                           </div>
                                         </div>
                                       } @else {
-                                        <div class="card-error">{{ errorAlt() }}</div>
+                                        <div class="card-error">{{ (errorAlt()) | translate }}</div>
                                       }
                                     }
                                   </div>
@@ -233,12 +252,13 @@
 
                                 <div class="card-face card-face--back"
                                   id="metric-detail-alt" [attr.aria-hidden]="flippedCards()['alt'] ? 'false' : 'true'" [attr.inert]="flippedCards()['alt'] ? null : ''">
-                                  <div class="card-back-title">Altcoin BTC Üstünlük Oranı — 30 gün</div>
+                                  <div class="card-back-title">{{ 'Altcoin BTC Üstünlük Oranı — 30 gün' | translate }}</div>
+                            <ng-container *ngTemplateOutlet="metricMeta; context: { $implicit: alt() }"></ng-container>
                                   <div class="card-back-body">
-                                    <p>Güncel piyasa değeri sıralamasından seçilen 50 uygun altcoinin son 30 günde BTC’yi geçme oranıdır. Eşit performans üstünlük sayılmaz. Stablecoin ve wrapped/staking türevleri sürümlü listeyle hariç tutulur; sepet zamanla değişebilir.</p>
-                                    <p><strong>0–25 BTC üstünlüğü:</strong> Sepetin en fazla dörtte biri BTC’yi geçmiş.</p>
-                                    <p><strong>75–100 Altcoin üstünlüğü:</strong> Sepetin en az dörtte üçü BTC’yi geçmiş.</p>
-                                    <p class="card-back-note">25’in üstü ve 75’in altı karışık görünüm. Standart 90 günlük sezon endeksi değildir. 50/50 veri gerekir.</p>
+                                    <p>{{ 'Güncel piyasa değeri sıralamasından seçilen 50 uygun altcoinin son 30 günde BTC’yi geçme oranıdır. Eşit performans üstünlük sayılmaz. Stablecoin ve wrapped/staking türevleri sürümlü listeyle hariç tutulur; sepet zamanla değişebilir.' | translate }}</p>
+                                    <p><strong>{{ '0–25 BTC üstünlüğü:' | translate }}</strong>  {{ 'Sepetin en fazla dörtte biri BTC’yi geçmiş.' | translate }}</p>
+                                    <p><strong>{{ '75–100 Altcoin üstünlüğü:' | translate }}</strong>  {{ 'Sepetin en az dörtte üçü BTC’yi geçmiş.' | translate }}</p>
+                                    <p class="card-back-note">{{ '25’in üstü ve 75’in altı karışık görünüm. Standart 90 günlük sezon endeksi değildir. 50/50 veri gerekir.' | translate }}</p>
                                   </div>
                                 </div>
                               </div>
@@ -248,17 +268,18 @@
                             <div class="metric-card metric-card--rsi"
                               [class.is-flipped]="flippedCards()['rsi']"
                               [class.metric-card--mobile-inactive]="currentMetric() !== 3"
-                              aria-label="BTC+ETH Günlük RSI(14)">
-                              <button type="button" class="metric-details-toggle" (click)="toggleFlip('rsi')"
-                                [attr.aria-expanded]="!!flippedCards()['rsi']" aria-controls="metric-detail-rsi">
-                                {{ flippedCards()['rsi'] ? 'Kapat' : 'Detay' }}
-                              </button>
+                              role="button" tabindex="0"
+                              (click)="toggleFlip('rsi')"
+                              (keydown.enter)="toggleFlip('rsi')"
+                              (keydown.space)="$event.preventDefault(); toggleFlip('rsi')"
+                              [attr.aria-expanded]="!!flippedCards()['rsi']" aria-controls="metric-detail-rsi"
+                              [attr.aria-label]="'BTC+ETH Günlük RSI(14) — Açıklamayı aç/kapat' | translate">
                               <div class="card-flip-inner">
                                 <div class="card-face card-face--front"
                                   [attr.aria-hidden]="flippedCards()['rsi'] ? 'true' : 'false'" [attr.inert]="flippedCards()['rsi'] ? '' : null">
                                   <div class="card-header">
-                                    <span class="card-label">BTC+ETH Günlük RSI(14)</span>
-                                    <ng-container *ngTemplateOutlet="metricMeta; context: { $implicit: avgRsi() }"></ng-container>
+                                    <span class="card-label">BTC + ETH RSI(14)</span>
+                                    @if (avgRsi()?.stale) { <span class="metric-stale" role="status">{{ 'Eski veri' | translate }}</span> }
 
                                   </div>
 
@@ -293,9 +314,9 @@
                                                   <!-- Bottom labels -->
                                                   <div class="metric-chart-labels-bottom">
                                                     <div class="rsi-zone-labels">
-                                                      <span class="rsi-label-zone">Oversold</span>
-                                                      <span class="rsi-label-zone">Neutral</span>
-                                                      <span class="rsi-label-zone">Overbought</span>
+                                                      <span class="rsi-label-zone">{{ 'Oversold' | translate }}</span>
+                                                      <span class="rsi-label-zone">{{ 'Neutral' | translate }}</span>
+                                                      <span class="rsi-label-zone">{{ 'Overbought' | translate }}</span>
                                                     </div>
                                                   </div>
                                                 </div>
@@ -304,12 +325,12 @@
                                                   <div class="rsi-status-badge"
                                                     [style.background]="getRsiBgColor($safeNavigationMigration(avgRsi()?.value))"
                                                     [style.color]="'#fff'">
-                                                    {{ getRsiLabel($safeNavigationMigration(avgRsi()?.value)) }}
+                                                    {{ (getRsiLabel($safeNavigationMigration(avgRsi()?.value))) | translate }}
                                                   </div>
                                                 </div>
                                               </div>
                                             } @else {
-                                              <div class="card-error">{{ errorAvgRsi() }}</div>
+                                              <div class="card-error">{{ (errorAvgRsi()) | translate }}</div>
                                             }
                                           }
                                         </div>
@@ -317,12 +338,13 @@
 
                                       <div class="card-face card-face--back"
                                         id="metric-detail-rsi" [attr.aria-hidden]="flippedCards()['rsi'] ? 'false' : 'true'" [attr.inert]="flippedCards()['rsi'] ? null : ''">
-                                        <div class="card-back-title">BTC+ETH Günlük RSI(14)</div>
+                                        <div class="card-back-title">{{ 'BTC+ETH Günlük RSI(14)' | translate }}</div>
+                            <ng-container *ngTemplateOutlet="metricMeta; context: { $implicit: avgRsi() }"></ng-container>
                                         <div class="card-back-body">
-                                          <p>Binance BTCUSDT ve ETHUSDT için 250 kapanmış UTC günlük mumdan Wilder RSI(14) hesaplanır; iki sonuç eşit ağırlıkla ortalanır.</p>
-                                          <p><strong>RSI ≤ 30 Aşırı Satım:</strong> Potansiyel toparlanma sinyali olabilir.</p>
-                                          <p><strong>RSI ≥ 70 Aşırı Alım:</strong> Düzeltme ihtimali artabilir.</p>
-                                          <p class="card-back-note">Yalnız BTC ve ETH kapsamındadır; tüm kripto piyasasını temsil etmez. İki varlığın da verisi gerekir.</p>
+                                          <p>{{ 'Binance BTCUSDT ve ETHUSDT için 250 kapanmış UTC günlük mumdan Wilder RSI(14) hesaplanır; iki sonuç eşit ağırlıkla ortalanır.' | translate }}</p>
+                                          <p><strong>{{ 'RSI ≤ 30 Aşırı Satım:' | translate }}</strong>  {{ 'Potansiyel toparlanma sinyali olabilir.' | translate }}</p>
+                                          <p><strong>{{ 'RSI ≥ 70 Aşırı Alım:' | translate }}</strong>  {{ 'Düzeltme ihtimali artabilir.' | translate }}</p>
+                                          <p class="card-back-note">{{ 'Yalnız BTC ve ETH kapsamındadır; tüm kripto piyasasını temsil etmez. İki varlığın da verisi gerekir.' | translate }}</p>
                                         </div>
                                       </div>
                                     </div>
@@ -337,7 +359,7 @@
                                         class="metrics-dot-inner"
                                         [class.active]="currentMetric() === i"
                                         (click)="goMetric(i)"
-                                      [attr.aria-label]="'Metric ' + (i+1)"></button>
+                                      [attr.aria-label]="'Metric {n}' | translate: { n: i + 1 }"></button>
                                     }
                                   </div>
                                 </div>
@@ -346,12 +368,12 @@
                           </div>
 
                           <!-- Carousel Navigation: Arrows -->
-                          <button class="nav-arrow nav-prev" (click)="prev()" aria-label="Önceki Slayt" title="Önceki">
+                          <button class="nav-arrow nav-prev" (click)="prev()" [attr.aria-label]="'Önceki Slayt' | translate" [attr.title]="'Önceki' | translate">
                             <svg class="nav-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true" focusable="false">
                               <path d="M15 18l-6-6 6-6" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/>
                             </svg>
                           </button>
-                          <button class="nav-arrow nav-next" (click)="next()" aria-label="Sonraki Slayt" title="Sonraki">
+                          <button class="nav-arrow nav-next" (click)="next()" [attr.aria-label]="'Sonraki Slayt' | translate" [attr.title]="'Sonraki' | translate">
                             <svg class="nav-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true" focusable="false">
                               <path d="M9 18l6-6-6-6" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/>
                             </svg>
@@ -359,25 +381,22 @@
 
                           <!-- Slide Indicators (dots) -->
                           <div class="slide-indicators">
-                            <button class="dot" [class.active]="current() === 0" (click)="go(0)" aria-label="Slayt 1"></button>
-                            <button class="dot" [class.active]="current() === 1" (click)="go(1)" aria-label="Slayt 2"></button>
+                            <button class="dot" [class.active]="current() === 0" (click)="go(0)" [attr.aria-label]="'Slayt 1' | translate"></button>
+                            <button class="dot" [class.active]="current() === 1" (click)="go(1)" [attr.aria-label]="'Slayt 2' | translate"></button>
                           </div>
                         </section>
 
                         <ng-template #metricMeta let-m>
                           @if (m) {
                             <div class="metric-meta">
-                              @if (m.stale) {
-                                <span class="metric-stale" role="status">Eski veri</span>
-                              }
-                              <span>Veri: {{ m.asOf ? (m.asOf | date: 'dd.MM.yyyy HH:mm': 'UTC') + ' UTC' : 'tarihi bilinmiyor' }}</span>
-                              <span>Çekilme: {{ m.fetchedAt | date: 'dd.MM.yyyy HH:mm': 'UTC' }} UTC</span>
+                              <span>{{ 'Veri:' | translate }} {{ formatMetricDate(m.asOf) }}</span>
+                              <span>{{ 'Çekilme:' | translate }} {{ formatMetricDate(m.fetchedAt) }}</span>
                               @if (m.key !== 'fng') {
                                 <span>{{ m.source }} · {{ m.period }} · {{ m.sampleCount }}/{{ m.expectedCount }}</span>
                               }
                               @if (m.key === 'fng') {
                                 <a href="https://alternative.me/crypto/fear-and-greed-index/" target="_blank" rel="noopener noreferrer"
-                                (click)="$event.stopPropagation()" (keydown)="$event.stopPropagation()">Kaynak: Alternative.me</a>
+                                (click)="$event.stopPropagation()" (keydown)="$event.stopPropagation()">{{ 'Kaynak: Alternative.me' | translate }}</a>
                               }
                             </div>
                           }

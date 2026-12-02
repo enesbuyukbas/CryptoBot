@@ -678,3 +678,69 @@
 
 button.ind-header, button.faq-question { width: 100%; border: 0; background: transparent; color: inherit; text-align: left; font: inherit; cursor: pointer; }
 .ind-detail.visible, .faq-item.open .faq-answer { max-height: none; }
+
+/* Interactive table-field guide: scoped to this section only. */
+.field-guide-grid { max-width: 1200px; margin: 18px auto 0; gap: 16px; align-items: start; }
+.field-guide-grid .indicator-card { min-height: 0; padding: 0; border-radius: 8px; background: #101e35; border-color: #2b405c; overflow: hidden; transition: border-color .2s; }
+.field-guide-grid .indicator-card:hover, .field-guide-grid .indicator-card.expanded { border-color: #34849a; box-shadow: none; }
+.field-guide-grid button.ind-header { display: block; margin: 0; padding: 20px; min-height: 164px; }
+.field-heading { display: flex; align-items: center; gap: 10px; }
+.field-icon { font-size: 17px; line-height: 1; }
+.field-toggle { margin-left: auto; font-size: 21px; line-height: 1; color: #58cfe5; }
+.field-guide-grid .ind-name { font-size: 14px; }
+.field-value { display: block; margin-top: 18px; color: #e3edf9; font-size: 20px; font-weight: 600; line-height: 1.3; font-variant-numeric: tabular-nums; }
+.field-value.field-direction, .field-value.field-change { color: #65dfb3; }
+.field-guide-grid .ind-short { display: block; margin: 8px 0 0; color: #9aacc1; font-size: 12px; line-height: 1.6; }
+.field-guide-grid .ind-detail { display: grid; grid-template-rows: 0fr; max-height: none; opacity: 0; padding: 0; transition: grid-template-rows .3s ease, opacity .25s ease; }
+.field-guide-grid .ind-detail.visible { grid-template-rows: 1fr; opacity: 1; }
+.field-detail-inner { min-height: 0; overflow: hidden; }
+.field-guide-grid .ind-detail p { margin: 0 20px; padding: 16px 0 20px; border-top: 1px solid #2b405c; font-size: 13px; line-height: 1.8; }
+.field-guide-caption { max-width: 1200px; margin: 20px auto 0; color: #9aacc1; font-size: 12px; text-align: center; }
+.field-guide-grid button:focus-visible { outline: 2px solid #06b6d4; outline-offset: -3px; }
+@media (max-width: 768px) { .field-guide-grid button.ind-header { min-height: 150px; } }
+@media (prefers-reduced-motion: reduce) { .field-guide-grid .ind-detail { transition: none; } }
+
+.field-timeframe-badges { display: flex; align-items: center; gap: 8px; min-height: 30px; }
+.field-timeframe-badge { display: inline-block; min-width: 44px; padding: 6px 10px; border-radius: 6px; background: var(--bg-tertiary); color: var(--text-secondary); font-size: 13px; font-weight: 600; line-height: 1.2; text-align: center; }
+
+/* Horizontal label guide, with the same category colours as the signal table. */
+.interactive-reasons { display: block; max-width: 1200px; margin: 28px auto 0; }
+.interactive-reasons .reason-group { display: grid; grid-template-columns: 280px minmax(0, 1fr); gap: 36px; align-items: start; background: transparent; border: 0; border-bottom: 1px solid #293b53; border-radius: 0; padding: 26px 0; }
+.interactive-reasons .reason-group:first-child { border-top: 1px solid #293b53; }
+.interactive-reasons .reason-group-header { font-size: 14px; border: 0; margin: 0 0 8px; padding: 0; }
+.reason-group-summary { color: #a8b9cc; font-size: 12px; line-height: 1.65; margin: 0; }
+.reason-content { min-width: 0; }
+.interactive-reasons .reason-tags { flex-direction: row; flex-wrap: wrap; gap: 10px; }
+.reason-guide-button { display: inline-flex; align-items: center; gap: 14px; text-align: left; padding: 10px 14px; color: var(--reason-color); background: color-mix(in srgb, var(--reason-color) 9%, transparent); border: 1px solid color-mix(in srgb, var(--reason-color) 32%, transparent); border-radius: 6px; cursor: pointer; transition: background .2s, border-color .2s; }
+.reason-guide-button:hover, .reason-guide-button.reason-expanded { background: color-mix(in srgb, var(--reason-color) 16%, transparent); border-color: var(--reason-color); }
+.reason-toggle { font-size: 17px; line-height: 1; }
+.reason-detail { display: grid; grid-template-rows: 0fr; opacity: 0; transition: grid-template-rows .3s ease, opacity .25s ease; }
+.reason-detail.visible { grid-template-rows: 1fr; opacity: 1; }
+.reason-detail-inner { min-height: 0; overflow: hidden; }
+.reason-explanation { margin-top: 16px; padding: 14px 18px; border-left: 2px solid var(--reason-color); background: #ffffff03; color: #c4d3e3; font-size: 13px; line-height: 1.8; }
+.reason-explanation strong { color: var(--reason-color); font-weight: 500; }
+.reason-explanation p { margin: 6px 0 0; }
+.reason-guide-button:focus-visible { outline: 2px solid var(--reason-color); outline-offset: 3px; }
+@media (max-width: 768px) {
+  .interactive-reasons .reason-group { grid-template-columns: 1fr; gap: 16px; padding: 22px 0; }
+  .reason-guide-button { padding: 10px 12px; }
+}
+@media (prefers-reduced-motion: reduce) { .reason-detail, .reason-guide-button { transition: none; } }
+
+/* FAQ disclosures share the guide's restrained surfaces and motion. */
+.faq-list { max-width: 1000px; margin-top: 28px; gap: 10px; }
+.faq-item { background: #101e35; border-color: #2b405c; border-radius: 8px; cursor: default; }
+.faq-item.open { border-color: #34849a; }
+button.faq-question { min-height: 64px; height: auto; padding: 20px 24px; gap: 18px; font-size: 14px; font-weight: 500; line-height: 1.6; }
+.faq-question:hover { background: #ffffff03; }
+.faq-question:focus-visible { outline: 2px solid #06b6d4; outline-offset: -3px; }
+.faq-arrow { font-size: 22px; line-height: 1; margin: 0; }
+.faq-item .faq-answer { display: grid; grid-template-rows: 0fr; max-height: none; padding: 0; opacity: 0; transition: grid-template-rows .3s ease, opacity .25s ease; }
+.faq-item.open .faq-answer { grid-template-rows: 1fr; padding: 0; opacity: 1; }
+.faq-answer-inner { min-height: 0; overflow: hidden; }
+.faq-answer p { margin: 0 24px; padding: 0 0 22px; max-width: 850px; color: #adbed1; font-size: 13px; line-height: 1.85; }
+@media (max-width: 768px) {
+  button.faq-question { padding: 18px 16px; }
+  .faq-answer p { margin: 0 16px; padding-bottom: 18px; }
+}
+@media (prefers-reduced-motion: reduce) { .faq-item .faq-answer { transition: none; } }

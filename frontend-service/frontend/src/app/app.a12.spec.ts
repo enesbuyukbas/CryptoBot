@@ -1,3 +1,4 @@
+import { LanguageService } from './i18n/language.service';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideHttpClient, withXhr } from '@angular/common/http';
 import { provideHttpClientTesting, HttpTestingController } from '@angular/common/http/testing';
@@ -39,6 +40,7 @@ describe('A12 routes and navigation', () => {
     await TestBed.configureTestingModule({imports: [AppComponent],
       providers: [provideRouter(routes), provideHttpClient(withXhr()), provideHttpClientTesting()]}).compileComponents();
     http = TestBed.inject(HttpTestingController); router = TestBed.inject(Router);
+    TestBed.inject(LanguageService).setLanguage('tr');
     fixture = TestBed.createComponent(AppComponent); fixture.detectChanges();
   });
   afterEach(() => { fixture.destroy(); http.verify({ignoreCancelled: true}); });
@@ -92,6 +94,7 @@ describe('A12 routes and navigation', () => {
 describe('A12 guide keyboard disclosures', () => {
   it('exposes indicator/FAQ buttons and supports Space on the LONG card', async () => {
     await TestBed.configureTestingModule({imports: [GuideComponent]}).compileComponents();
+    TestBed.inject(LanguageService).setLanguage('tr');
     const fixture = TestBed.createComponent(GuideComponent);
     try {
       fixture.detectChanges();

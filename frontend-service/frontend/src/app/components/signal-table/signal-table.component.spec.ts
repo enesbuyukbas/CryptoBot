@@ -1,3 +1,4 @@
+import { LanguageService } from '../../i18n/language.service';
 import { ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testing';
 import { provideHttpClient, withXhr } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
@@ -17,6 +18,7 @@ describe('SignalTableComponent', () => {
     })
     .compileComponents();
 
+    TestBed.inject(LanguageService).setLanguage('en');
     fixture = TestBed.createComponent(SignalTableComponent);
     component = fixture.componentInstance;
     http = TestBed.inject(HttpTestingController);
@@ -89,6 +91,7 @@ describe('SignalTableComponent A08 data lifecycle', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({ imports: [SignalTableComponent],
       providers: [provideHttpClient(withXhr()), provideHttpClientTesting()] }).compileComponents();
+    TestBed.inject(LanguageService).setLanguage('en');
     fixture = TestBed.createComponent(SignalTableComponent);
     component = fixture.componentInstance;
     http = TestBed.inject(HttpTestingController);
@@ -239,6 +242,7 @@ describe('SignalTableComponent price precision', () => {
       imports: [SignalTableComponent],
       providers: [provideHttpClient(withXhr()), provideHttpClientTesting()]
     }).compileComponents();
+    TestBed.inject(LanguageService).setLanguage('en');
     fixture = TestBed.createComponent(SignalTableComponent);
     component = fixture.componentInstance;
   });

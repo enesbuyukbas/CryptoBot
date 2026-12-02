@@ -1,7 +1,10 @@
+import { CoinSymbolComponent } from '../coin-symbol/coin-symbol.component';
+import { TranslatePipe } from '../../i18n/translate.pipe';
 import { Component, HostListener, inject, OnDestroy, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { Observable, Subscription, timeout } from 'rxjs';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { LanguageService } from '../../i18n/language.service';
 import { SignalService } from '../../services/signal.service';
 import { BinancePriceService } from '../../services/binance-price.service';
 import { Signal } from '../../models/signal.model';
@@ -10,12 +13,13 @@ import { SignalFilter, SignalPagedResponse } from '../../models/signal-filter.mo
 @Component({
   selector: 'app-signal-table',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [TranslatePipe, CommonModule, FormsModule, CoinSymbolComponent],
   templateUrl: './signal-table.component.html',
   changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./signal-table.component.css']
 })
 export class SignalTableComponent implements OnInit, OnDestroy {
+  readonly language = inject(LanguageService);
   // Top signals section (now derived from filtered results)
   top3Signals: Signal[] = [];
 
@@ -32,7 +36,6 @@ export class SignalTableComponent implements OnInit, OnDestroy {
 
   // Active tab
   activeTab: 'open' | 'closed' = 'open';
-  showLegacyHistory = false;
 
   // All signals for multi-timeframe availability check
   allTimeframeSignals: Map<string, Signal[]> = new Map();
@@ -187,7 +190,7 @@ export class SignalTableComponent implements OnInit, OnDestroy {
       symbol: this.symbolSearch || undefined,
       direction: this.selectedDirection || undefined,
       minStrength: this.minStrength > 0 ? this.minStrength : undefined,
-      legacy: this.showLegacyHistory, status: 'closed', page: this.historyCurrentPage, pageSize: this.historyPageSize
+      status: 'closed', page: this.historyCurrentPage, pageSize: this.historyPageSize
     };
     this.request('history', this.signalService.getFilteredSignals(filter), data => {
       this.historyPagedResponse = data;
@@ -198,12 +201,6 @@ export class SignalTableComponent implements OnInit, OnDestroy {
       this.historyError = 'History could not be updated. Any displayed data is from the last successful request.';
       this.isHistoryLoading = false;
     }, background);
-  }
-
-  toggleLegacyHistory(): void {
-    this.showLegacyHistory = !this.showLegacyHistory;
-    this.historyCurrentPage = 1;
-    this.loadHistorySignals();
   }
 
   onTabChange(tab: 'open' | 'closed'): void {
@@ -314,15 +311,26 @@ export class SignalTableComponent implements OnInit, OnDestroy {
 
   formatDateTime(dateString: string): string {
     const date = new Date(dateString);
-    return date.toLocaleString('en-US', {
+    return date.toLocaleString(this.language.locale(), {
       year: '2-digit',
       month: '2-digit',
       day: '2-digit',
       hour: '2-digit',
       minute: '2-digit',
       second: '2-digit',
-      hour12: true
+      hour12: false
     });
+  }
+
+  formatCompactDateTime(dateString: string): string {
+    const date = new Date(dateString);
+    if (!Number.isFinite(date.getTime())) return '—';
+    const day = date.toLocaleDateString(this.language.locale(), {
+      day: '2-digit', month: 'short',
+      ...(date.getFullYear() !== new Date().getFullYear() ? { year: 'numeric' as const } : {})
+    });
+    const time = date.toLocaleTimeString(this.language.locale(), { hour: '2-digit', minute: '2-digit', hour12: false });
+    return `${day} · ${time}`;
   }
 
   formatRiskReward(value: number): string {
@@ -418,14 +426,14 @@ export class SignalTableComponent implements OnInit, OnDestroy {
   // Get Turkish label for reason code with fallback
   getReasonLabel(reason: string): string {
     if (this.reasonLabels[reason]) {
-      return this.reasonLabels[reason];
+      return this.language.translate(this.reasonLabels[reason]);
     }
     // Fallback: replace underscores with spaces and capitalize
-    return reason
+    return this.language.translate(reason
       .replace(/_/g, ' ')
       .split(' ')
       .map(word => word.charAt(0).toUpperCase() + word.slice(1).toLowerCase())
-      .join(' ');
+      .join(' '));
   }
 
   // Get category of reason (TREND, MOMENTUM, ADX, RSI, MACD, VOLUME)
@@ -474,10 +482,11 @@ export class SignalTableComponent implements OnInit, OnDestroy {
     const diffHours = Math.floor(diffMs / 3600000);
     const diffDays = Math.floor(diffMs / 86400000);
 
-    if (diffMins < 1) return 'now';
-    if (diffMins < 60) return `${diffMins}m ago`;
-    if (diffHours < 24) return `${diffHours}h ago`;
-    return `${diffDays}d ago`;
+    if (!Number.isFinite(diffMs)) return '—';
+    if (diffMins < 1) return this.language.translate('now');
+    if (diffMins < 60) return this.language.translate('{n}m ago', { n: diffMins });
+    if (diffHours < 24) return this.language.translate('{n}h ago', { n: diffHours });
+    return this.language.translate('{n}d ago', { n: diffDays });
   }
 
   getActiveTimeframes(symbol: string): string[] {
@@ -555,18 +564,8 @@ export class SignalTableComponent implements OnInit, OnDestroy {
   // Popover methods for reasons display
   toggleReasonPopover(popoverId: string, event?: Event): void {
     if (event && event.target && this.openPopoverId !== popoverId) {
-      const element = event.target as HTMLElement;
-      const rect = element.getBoundingClientRect();
-
-      // Position popover below the badge, centered
-      const popoverWidth = 280;
-      const centerX = rect.left + rect.width / 2 - popoverWidth / 2;
-      const topY = rect.bottom + 8; // 8px gap below button
-
-      this.popoverPosition = {
-        top: topY,
-        left: centerX
-      };
+      const element = (event.currentTarget || event.target) as HTMLElement;
+      this.popoverPosition = this.reasonPopoverPosition(element.getBoundingClientRect());
 
       // Add scroll listener to update position
       this.setupScrollListener();
@@ -576,6 +575,17 @@ export class SignalTableComponent implements OnInit, OnDestroy {
     }
   }
 
+  private reasonPopoverPosition(rect: DOMRect): { top: number; left: number } {
+    const margin = 12;
+    const width = Math.min(260, window.innerWidth - margin * 2);
+    const height = Math.min(220, window.innerHeight - margin * 2);
+    return {
+      left: Math.max(margin, Math.min(rect.left + rect.width / 2 - width / 2,
+        window.innerWidth - width - margin)),
+      top: Math.max(margin, Math.min(rect.bottom + 8, window.innerHeight - height - margin))
+    };
+  }
+
   private setupScrollListener(): void {
     if (this.scrollListener) return; // Already set up
 
@@ -583,15 +593,7 @@ export class SignalTableComponent implements OnInit, OnDestroy {
       // Update popover position on scroll
       const badge = document.querySelector(`[data-popover-id="${this.openPopoverId}"]`) as HTMLElement;
       if (badge) {
-        const rect = badge.getBoundingClientRect();
-        const popoverWidth = 280;
-        const centerX = rect.left + rect.width / 2 - popoverWidth / 2;
-        const topY = rect.bottom + 8;
-
-        if (this.popoverPosition) {
-          this.popoverPosition.top = topY;
-          this.popoverPosition.left = centerX;
-        }
+        this.popoverPosition = this.reasonPopoverPosition(badge.getBoundingClientRect());
       }
     };
 
@@ -613,6 +615,9 @@ export class SignalTableComponent implements OnInit, OnDestroy {
 
   @HostListener('document:keydown.escape')
   closeReasonPopover(): void {
+    if (document.activeElement?.closest('.reasons-popover') && this.openPopoverId) {
+      document.querySelector<HTMLElement>(`[data-popover-id="${this.openPopoverId}"]`)?.focus();
+    }
     this.openPopoverId = null;
     this.popoverPosition = null;
 
