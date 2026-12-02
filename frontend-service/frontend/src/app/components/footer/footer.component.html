@@ -48,23 +48,11 @@
     </div>
   </div>
 
-  <!-- ===== DISCLAIMER ===== -->
-  <div class="footer-disclaimer-bar">
-    <div class="footer-container">
+  <!-- Legal information shares one surface and alignment. -->
+  <div class="footer-legal">
+    <div class="footer-container footer-legal-inner">
       <p class="footer-disclaimer">{{ 'Bu platformda sunulan sinyaller, analizler ve piyasa verileri yalnızca bilgilendirme amaçlıdır; yatırım tavsiyesi değildir. Tüm yatırım kararları kullanıcı sorumluluğundadır. Kripto para piyasaları yüksek volatilite ve risk içerir.' | translate }}</p>
-    </div>
-  </div>
-
-  <!-- ===== BOTTOM BAR ===== -->
-  <div class="footer-bottom">
-    <div class="footer-container footer-bottom-inner">
-      <span class="footer-copyright">
-        &copy; {{ currentYear }} TrendiePilot. {{ 'All rights reserved.' | translate }}
-      </span>
-      <nav class="footer-secondary-nav" [attr.aria-label]="'Footer secondary navigation' | translate">
-        <a routerLink="/guide">{{ 'Rehber' | translate }}</a>
-        <a routerLink="/contact">{{ 'İletişim' | translate }}</a>
-      </nav>
+      <p class="footer-copyright">&copy; {{ currentYear }} TrendiePilot. {{ 'All rights reserved.' | translate }}</p>
     </div>
   </div>
 </footer>
