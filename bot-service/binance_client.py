@@ -20,6 +20,10 @@ from config import (
 logger = logging.getLogger(__name__)
 
 
+class HistoryGapError(ValueError):
+    """Closed history contains missing bars; never fill or stitch them."""
+
+
 # Stablecoin ve fiat bazlı tokenler — sinyal üretiminden hariç tutulur
 STABLECOIN_BASES = {
     "USDC", "BUSD", "TUSD", "USDP", "FDUSD", "USD1", "DAI", "FRAX",
@@ -83,7 +87,7 @@ def get_spot_symbols() -> List[str]:
         return []
 
 
-def fetch_klines(symbol: str, interval: str, limit: int = CANDLE_LIMIT) -> Optional[pd.DataFrame]:
+def fetch_klines(symbol: str, interval: str, limit: int = CANDLE_LIMIT, *, raise_on_history_gap: bool = False) -> Optional[pd.DataFrame]:
     """
     Belirtilen sembol ve timeframe için kline (mum) verilerini çeker.
     
@@ -92,6 +96,8 @@ def fetch_klines(symbol: str, interval: str, limit: int = CANDLE_LIMIT) -> Optio
         interval: Timeframe (örn: "15m", "1h", "4h", "1d")
         limit: Çekilecek mum sayısı
         
+    raise_on_history_gap lets the job report missing bars separately from upstream failures.
+
     Returns:
         Mum verilerini içeren DataFrame veya hata durumunda None
         
@@ -173,10 +179,14 @@ def fetch_klines(symbol: str, interval: str, limit: int = CANDLE_LIMIT) -> Optio
                 (df['high'] < df[['open', 'close']].max(axis=1)).any()):
             raise ValueError('Invalid closed OHLCV history')
         duration = pd.Timedelta(milliseconds=durations[interval])
+        steps = df['open_time'].diff().iloc[1:]
         if (df['open_time'].duplicated().any() or
-                not df['open_time'].diff().iloc[1:].eq(duration).all() or
+                not steps.ge(duration).all() or not (steps % duration).eq(pd.Timedelta(0)).all() or
                 not (df['close_time'] - df['open_time']).eq(duration - pd.Timedelta(milliseconds=1)).all()):
-            raise ValueError('Missing or malformed candle interval')
+            raise ValueError('Malformed candle interval')
+        if steps.gt(duration).any():
+            missing = int((steps / duration - 1).sum())
+            raise HistoryGapError(f'missing_closed_candles count={missing}')
 
         # Gereksiz kolonları kaldır
         df = df[["open_time", "open", "high", "low", "close", "volume", "close_time"]]
@@ -190,6 +200,18 @@ def fetch_klines(symbol: str, interval: str, limit: int = CANDLE_LIMIT) -> Optio
 
     except DeadlineExceeded:
         raise
+    except HistoryGapError as e:
+        logger.warning('History rejected: symbol=%s timeframe=%s outcome=history_gap reason=%s',
+                       symbol, interval, str(e))
+        if raise_on_history_gap:
+            raise
+        return None
     except Exception as e:
-        logger.error('Kline history failed: %s', type(e).__name__)
+        # Only our fixed validation reasons are safe to log; upstream exceptions
+        # can contain request URLs or other unbounded external content.
+        reasons = {'Invalid kline page', 'Duplicate or non-progressing kline page',
+                   'Missing candle timestamp', 'Invalid closed OHLCV history', 'Malformed candle interval'}
+        reason = str(e) if type(e) is ValueError and str(e) in reasons else 'upstream_or_decode_failure'
+        logger.error('Kline history failed: symbol=%s timeframe=%s reason=%s error=%s',
+                     symbol, interval, reason, type(e).__name__)
         return None

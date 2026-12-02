@@ -6,7 +6,7 @@ from math import isfinite
 from datetime import datetime, timezone, timedelta
 
 from config import MAX_WORKERS, CANDLE_LIMIT, SPOT_URL, REQUEST_TIMEOUT, CLOSED_SIGNAL_RETENTION_SECONDS, MAX_RETRIES, RETRY_DELAY
-from binance_client import get_spot_symbols, fetch_klines
+from binance_client import get_spot_symbols, fetch_klines, HistoryGapError
 from indicators import add_indicators
 from signals import generate_signal
 from repository import save_signal_if_new, get_db
@@ -25,7 +25,7 @@ class SymbolResult:
 def process_single_symbol(symbol, timeframe, *, writer=None):
     try:
         checkpoint()
-        df = fetch_klines(symbol, timeframe, limit=CANDLE_LIMIT)
+        df = fetch_klines(symbol, timeframe, limit=CANDLE_LIMIT, raise_on_history_gap=True)
         if df is None:
             return SymbolResult('upstream_error')
         if len(df) < CANDLE_LIMIT:
@@ -45,10 +45,12 @@ def process_single_symbol(symbol, timeframe, *, writer=None):
         if not save_signal_if_new(signal):
             return SymbolResult('persistence_error', candle)
         return SymbolResult('signal', candle)
+    except HistoryGapError:
+        return SymbolResult('history_gap')
     except DeadlineExceeded:
         return SymbolResult('deadline')
     except Exception as exc:
-        logger.error('Symbol processing failed: %s', type(exc).__name__)
+        logger.error('Symbol processing failed: symbol=%s timeframe=%s error=%s', symbol, timeframe, type(exc).__name__)
         return SymbolResult('calculation_error')
 
 

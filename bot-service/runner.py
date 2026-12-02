@@ -1,5 +1,6 @@
 """Shared CLI/Lambda lifecycle. No connection or execution on import."""
 import os
+import json
 from datetime import datetime, timezone
 import logging
 from uuid import uuid4
@@ -15,6 +16,8 @@ from repository import init_indexes, get_db
 from work_budget import WorkBudget, DeadlineExceeded
 
 logger = logging.getLogger(__name__)
+# Lambda already configures a root handler; basicConfig alone may leave INFO hidden.
+logger.setLevel(logging.INFO)
 DEFAULT_RUN_SECONDS = 240
 FINALIZE_RESERVE_SECONDS = 5
 
@@ -111,5 +114,5 @@ def execute_run(timeframe, *, seconds=DEFAULT_RUN_SECONDS, show_top=None, mode=N
         report['telemetry_error'] = type(exc).__name__
         if report['status'] == 'ok':
             report['status'] = 'partial'
-    logger.info('Run summary: %s', report)
+    logger.info('Run summary: %s', json.dumps(report, separators=(',', ':')))
     return report

@@ -104,14 +104,14 @@ class KlineHistoryTests(unittest.TestCase):
             start = (first + pd.Timedelta(hours=i)).value // 1_000_000
             self.rows.append([int(start), '100', '101', '99', '100', '5', int(start + 3599999), '0', 1, '0', '0', '0'])
 
-    def fetch(self, rows=None, limit=2000):
+    def fetch(self, rows=None, limit=2000, *, raise_on_history_gap=False):
         source = self.rows if rows is None else rows
         def response(url, params, timeout):
             self.assertLessEqual(params['limit'], 1000)
             eligible = [r for r in source if r[0] <= params['endTime']]
             return Mock(json=Mock(return_value=eligible[-params['limit']:]), raise_for_status=Mock())
         with patch('binance_client.pd.Timestamp.now', return_value=self.now), patch('binance_client.requests.get', side_effect=response) as get:
-            result = fetch_klines('TESTUSDT', '1h', limit=limit)
+            result = fetch_klines('TESTUSDT', '1h', limit=limit, raise_on_history_gap=raise_on_history_gap)
             calls = get.call_args_list
         return result, calls
 
@@ -141,6 +141,32 @@ class KlineHistoryTests(unittest.TestCase):
         bad[1000][6] += 1
         self.assertIsNone(self.fetch(bad)[0])
 
+    def test_gap_is_warning_with_context_and_remains_rejected(self):
+        from binance_client import HistoryGapError
+        gap = deepcopy(self.rows)
+        del gap[1000:1056]
+        with self.assertLogs('binance_client', level='WARNING') as captured:
+            with self.assertRaises(HistoryGapError):
+                self.fetch(gap, raise_on_history_gap=True)
+        self.assertEqual(len(captured.records), 1)
+        self.assertEqual(captured.records[0].levelname, 'WARNING')
+        self.assertIn('symbol=TESTUSDT timeframe=1h outcome=history_gap', captured.output[0])
+        self.assertIn('count=56', captured.output[0])
+
+    def test_malformed_candle_stays_error_and_upstream_details_are_not_logged(self):
+        bad = deepcopy(self.rows)
+        bad[1000][6] += 1
+        with self.assertLogs('binance_client', level='ERROR') as captured:
+            self.assertIsNone(self.fetch(bad, raise_on_history_gap=True)[0])
+        self.assertIn('reason=Malformed candle interval', captured.output[0])
+        import requests
+        with patch('binance_client.http_get', side_effect=requests.Timeout('secret-url-token')):
+            with self.assertLogs('binance_client', level='ERROR') as captured:
+                self.assertIsNone(fetch_klines('TESTUSDT', '1h', raise_on_history_gap=True))
+        self.assertIn('symbol=TESTUSDT timeframe=1h', captured.output[0])
+        self.assertIn('error=Timeout', captured.output[0])
+        self.assertNotIn('secret-url-token', captured.output[0])
+
     def test_insufficient_listing_history_stays_insufficient(self):
         result, _ = self.fetch(self.rows[-501:])
         self.assertEqual(len(result), 500)
@@ -167,6 +193,6 @@ class JobHistoryGateTests(unittest.TestCase):
         with patch.object(jobs, 'fetch_klines', return_value=frame(np.full(1999, 100.))) as fetch, patch.object(
                 jobs, 'add_indicators') as calculate, patch.object(jobs, 'save_signal_if_new') as save:
             self.assertEqual(jobs.process_single_symbol('TESTUSDT', '1d').status, 'insufficient_history')
-            fetch.assert_called_once_with('TESTUSDT', '1d', limit=2000)
+            fetch.assert_called_once_with('TESTUSDT', '1d', limit=2000, raise_on_history_gap=True)
             calculate.assert_not_called()
             save.assert_not_called()

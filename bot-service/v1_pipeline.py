@@ -76,7 +76,8 @@ class V1Pipeline:
                 break
             checkpoint()
             try:
-                target = min(self.clock(), utc(document['contract']['validUntil']))
+                # Contract coverage timestamps have millisecond precision.
+                target = utc(stamp(min(self.clock(), utc(document['contract']['validUntil']))))
                 result = self.resolve(document)
                 self.repo.commit_evaluation(str(document['_id']), document['revision'], result)
                 checked += 1

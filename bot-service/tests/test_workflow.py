@@ -79,6 +79,40 @@ class HttpBudgetTests(unittest.TestCase):
 
 @patch.dict(os.environ, {'SIGNAL_PIPELINE_MODE': 'legacy'})
 class WorkflowTests(unittest.TestCase):
+    def test_history_gap_is_distinct_and_never_calculates_or_writes(self):
+        from binance_client import HistoryGapError
+        with patch.object(jobs, 'get_spot_symbols', return_value=['GAPUSDT']), patch.object(
+                jobs, 'fetch_klines', side_effect=HistoryGapError('missing_closed_candles count=56')), patch.object(
+                jobs, 'add_indicators') as calculate, patch.object(jobs, 'save_signal_if_new') as save:
+            stats = jobs.run_job_for_timeframe('15m')
+        self.assertEqual(stats['counts'], {'history_gap': 1})
+        self.assertEqual(stats['successful'], 0)
+        self.assertEqual(stats['status'], 'error')
+        calculate.assert_not_called()
+        save.assert_not_called()
+
+    def test_summary_reaches_existing_lambda_root_handler_at_warning_root_level(self):
+        import io, json, logging
+        stream = io.StringIO()
+        handler = logging.StreamHandler(stream)
+        root = logging.getLogger()
+        root.addHandler(handler)
+        try:
+            scans = {'15m': {'status': 'partial', 'successful': 2,
+                            'counts': {'no_signal': 2, 'history_gap': 1, 'insufficient_history': 1}}}
+            with patch.object(root, 'level', logging.WARNING), patch.object(runner, 'init_indexes'), patch.object(
+                    runner, 'check_signal_outcomes', return_value={'status': 'ok'}), patch.object(
+                    runner, 'run_job_for_all_timeframes', return_value=scans), patch.object(runner, 'persist_run'):
+                report = runner.execute_run('15m')
+            lines = [line for line in stream.getvalue().splitlines() if line.startswith('Run summary: ')]
+            self.assertEqual(len(lines), 1)
+            self.assertEqual(json.loads(lines[0].split('Run summary: ', 1)[1]), report)
+            self.assertTrue(report['telemetry_persisted'])
+            self.assertEqual(report['status'], 'partial')
+        finally:
+            root.removeHandler(handler)
+            handler.close()
+
     def test_ten_failed_fetches_cannot_be_successful_scan(self):
         with patch.object(jobs, 'get_spot_symbols', return_value=[f'S{i}' for i in range(10)]), patch.object(
                 jobs, 'fetch_klines', return_value=None):

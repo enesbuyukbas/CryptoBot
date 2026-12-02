@@ -193,3 +193,36 @@ class V1PipelineTests(unittest.TestCase):
             self.assertEqual(self.pipeline.check_outcomes()['status'], 'partial')
         self.assertEqual(self.db.signal_v1.find_one()['revision'], 2)
         self.assertEqual(self.pipeline.check_outcomes()['checked'], 0)
+
+    def test_submillisecond_clock_does_not_report_complete_coverage_as_pending(self):
+        self.now = self.now.replace(microsecond=123456)
+        self.pipeline.save_analysis(self.analysis, self.calculated)
+        self.now += timedelta(minutes=2)
+        report = self.pipeline.check_outcomes()
+        self.assertEqual(report['status'], 'ok', report)
+        self.assertEqual(report['pending'], 0)
+        coverage = self.db.signal_v1.find_one()['contract']['coverage']
+        self.assertEqual(coverage['checkedThrough'], stamp(self.now))
+        self.assertEqual(coverage['gaps'], [])
+        self.assertEqual(self.pipeline.check_outcomes()['checked'], 0)
+        self.now += timedelta(milliseconds=1)
+        self.assertEqual(self.pipeline.check_outcomes()['checked'], 1)
+
+    def test_real_one_millisecond_unchecked_tail_remains_pending(self):
+        self.now = self.now.replace(microsecond=123456)
+        self.pipeline.save_analysis(self.analysis, self.calculated)
+        self.now += timedelta(minutes=2)
+        resolve = self.pipeline.resolve
+        def short_prefix(document):
+            target = self.now
+            try:
+                self.now -= timedelta(milliseconds=1)
+                return resolve(document)
+            finally:
+                self.now = target
+        with patch.object(self.pipeline, 'resolve', side_effect=short_prefix):
+            report = self.pipeline.check_outcomes()
+        self.assertEqual(report['status'], 'partial')
+        self.assertEqual(report['pending'], 1)
+        self.assertEqual(self.db.signal_v1.find_one()['contract']['coverage']['status'], 'complete')
+        self.assertEqual(self.pipeline.check_outcomes()['status'], 'ok')
