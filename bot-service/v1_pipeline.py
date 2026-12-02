@@ -58,8 +58,17 @@ class V1Pipeline:
 
     def check_outcomes(self):
         checked, pending = 0, 0
+        as_of = stamp(self.clock())
+        # Exclude fully covered, still-valid intervals before the queue limit.
+        # Gaps, pending coverage and expiry remain eligible. This is not a
+        # backoff: as soon as time advances past checkedThrough, work is due.
+        due = {'contract.status': 'open', '$nor': [{
+            'contract.coverage.status': 'complete',
+            'contract.coverage.gaps': {'$size': 0},
+            'contract.coverage.checkedThrough': {'$gte': as_of},
+            'contract.validUntil': {'$gt': as_of}}]}
         # Oldest unchecked signals first; a bounded invocation never claims full coverage.
-        cursor = self.repo.signals.find({'contract.status': 'open'}).sort([
+        cursor = self.repo.signals.find(due).sort([
             ('lastEvaluationAttemptAt', 1), ('_id', 1)]).limit(501)
         for index, document in enumerate(cursor):
             if index == 500:

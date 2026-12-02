@@ -113,3 +113,81 @@ class V1PipelineTests(unittest.TestCase):
         self.pipeline.check_outcomes()
         self.assertEqual(self.db.signal_v1.find_one({'_id':old['_id']})['contract']['status'],'expired')
         self.assertEqual(self.pipeline.repo.get_active(old['contract'])['_id'],active['_id'])
+
+    def test_complete_same_interval_skips_writes_but_new_time_is_checked(self):
+        self.pipeline.save_analysis(self.analysis, self.calculated)
+        self.assertEqual(self.pipeline.check_outcomes()['checked'], 1)
+        before = self.db.signal_v1.find_one()
+        scope_before = self.db.signal_scopes_v1.find_one()
+        with patch.object(self.pipeline, 'resolve', side_effect=AssertionError('redundant history read')):
+            self.assertEqual(self.pipeline.check_outcomes()['checked'], 0)
+        self.assertEqual(self.db.signal_v1.find_one(), before)
+        self.assertEqual(self.db.signal_scopes_v1.find_one(), scope_before)
+        self.now += timedelta(seconds=1)
+        self.assertEqual(self.pipeline.check_outcomes()['checked'], 1)
+        self.assertGreater(self.db.signal_v1.find_one()['revision'], before['revision'])
+
+    def test_gap_is_retried_at_same_time_and_recovers(self):
+        self.pipeline.save_analysis(self.analysis, self.calculated)
+        self.now += timedelta(minutes=2)
+        self.market.mode = 'missing'
+        self.assertEqual(self.pipeline.check_outcomes()['status'], 'partial')
+        before = self.db.signal_v1.find_one()['revision']
+        self.assertEqual(self.pipeline.check_outcomes()['checked'], 1)
+        self.assertGreater(self.db.signal_v1.find_one()['revision'], before)
+        self.market.mode = 'quiet'
+        self.assertEqual(self.pipeline.check_outcomes()['status'], 'ok')
+        self.assertEqual(self.pipeline.check_outcomes()['checked'], 0)
+
+    def test_expiry_is_not_skipped_even_when_coverage_reaches_deadline(self):
+        from signal_contract import utc
+        self.pipeline.save_analysis(self.analysis, self.calculated)
+        doc = self.db.signal_v1.find_one()
+        self.now = utc(doc['contract']['validUntil'])
+        self.db.signal_v1.update_one({'_id': doc['_id']}, {'$set': {
+            'contract.coverage.status': 'complete', 'contract.coverage.gaps': [],
+            'contract.coverage.checkedThrough': stamp(self.now)}})
+        self.assertEqual(self.pipeline.check_outcomes()['checked'], 1)
+        self.assertEqual(self.db.signal_v1.find_one()['contract']['status'], 'expired')
+
+    def test_completed_prefix_cannot_starve_due_record_after_queue_limit(self):
+        from copy import deepcopy
+        from bson import ObjectId
+        from signal_contract import observation_id, scope_key, validate_contract
+        self.pipeline.save_analysis(self.analysis, self.calculated)
+        original = self.db.signal_v1.find_one()
+        self.db.signal_v1.update_one({'_id': original['_id']}, {'$set': {'lastEvaluationAttemptAt': self.now}})
+        copies, scopes = [], []
+        for i in range(501):
+            doc = deepcopy(original)
+            doc['_id'] = ObjectId()
+            c = doc['contract']
+            c['signalId'], c['symbol'] = str(doc['_id']), f'QUEUETEST{i}USDT'
+            for obs in (c['entry']['analysis'], c['latestObservation']):
+                obs['observationId'] = observation_id(c, obs)
+            c['coverage'].update(status='complete', checkedThrough=stamp(self.now), gaps=[])
+            validate_contract(c)
+            doc['scopeKey'] = scope_key(c)
+            doc['lastEvaluationAttemptAt'] = self.now - timedelta(days=1)
+            copies.append(doc)
+            scopes.append(dict(_id=doc['scopeKey'], activeSignalId=c['signalId'],
+                lastCandleClosedAt=c['latestObservation']['candleClosedAt'], lastEndedAt=None,
+                strategyVersion=c['strategy']['version'], retiredStrategyVersions=[], lockRevision=1))
+        self.db.signal_v1.insert_many(copies)
+        self.db.signal_scopes_v1.insert_many(scopes)
+        result = self.pipeline.check_outcomes()
+        self.assertEqual(result['checked'], 1)
+        self.assertEqual(result['status'], 'ok')
+        self.assertEqual(self.db.signal_v1.count_documents({'revision': 1}), 501)
+
+    def test_concurrent_checkpoint_keeps_revision_guard(self):
+        self.pipeline.save_analysis(self.analysis, self.calculated)
+        resolve = self.pipeline.resolve
+        def competing(document):
+            result = resolve(document)
+            self.pipeline.repo.commit_evaluation(str(document['_id']), document['revision'], result)
+            return result
+        with patch.object(self.pipeline, 'resolve', side_effect=competing):
+            self.assertEqual(self.pipeline.check_outcomes()['status'], 'partial')
+        self.assertEqual(self.db.signal_v1.find_one()['revision'], 2)
+        self.assertEqual(self.pipeline.check_outcomes()['checked'], 0)
