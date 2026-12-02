@@ -129,13 +129,15 @@ def validate_contract(c):
     coverage = c["coverage"]
     fields(coverage, "status from checkedThrough gaps")
     require(coverage["from"] == entry["observedAt"], "Invalid coverage start")
-    require(coverage["status"] in ("pending", "complete", "gap") and isinstance(coverage["gaps"], list), "Invalid coverage")
+    require(coverage["status"] in ("pending", "complete", "gap", "awaiting_close") and isinstance(coverage["gaps"], list), "Invalid coverage")
     through = utc(coverage["checkedThrough"]) if coverage["checkedThrough"] else None
     require(through is None or start <= through <= deadline, "Invalid checkpoint")
     if coverage["status"] == "pending":
         require(through is None and not coverage["gaps"], "Invalid pending coverage")
-    elif coverage["status"] == "complete":
+    elif coverage["status"] in ("complete", "awaiting_close"):
         require(through is not None and not coverage["gaps"], "Incomplete history")
+        if coverage["status"] == "awaiting_close":
+            require(c['market'] == 'usdt_perpetual' and c['status'] == 'open', 'Invalid close wait')
     else:
         require(bool(coverage["gaps"]), "Missing gap intervals")
     cursor = through or start

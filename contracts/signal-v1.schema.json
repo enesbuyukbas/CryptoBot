@@ -67,7 +67,7 @@
       "type": "object", "additionalProperties": false,
       "required": ["status", "from", "checkedThrough", "gaps"],
       "properties": {
-        "status": { "enum": ["pending", "complete", "gap"] },
+        "status": { "enum": ["pending", "complete", "gap", "awaiting_close"] },
         "from": { "$ref": "#/definitions/utc" },
         "checkedThrough": { "$ref": "#/definitions/nullableUtc" },
         "gaps": { "type": "array", "items": { "$ref": "#/definitions/interval" } }

@@ -122,6 +122,21 @@ describe('SignalTableComponent A08 data lifecycle', () => {
     expect(component.top3Signals).toEqual([strongest]);
   });
 
+  it('distinguishes candle closure waiting, real gaps and expired validity', () => {
+    const signal: Signal = { ...sample(), contract: {
+      status: 'open', validUntil: new Date(Date.now() + 3600000).toISOString(), endedAt: null,
+      entry: { price: 100, observedAt: new Date().toISOString() }, coverage: { status: 'awaiting_close' }
+    }};
+    expect(component.getOutcomeLabel(signal)).toBe('Open · awaiting candle close');
+    signal.contract!.coverage.status = 'gap';
+    expect(component.getOutcomeLabel(signal)).toBe('Open · data gap');
+    signal.contract!.coverage.status = 'complete';
+    expect(component.getOutcomeLabel(signal)).toBe('Open');
+    signal.contract!.coverage.status = 'awaiting_close';
+    signal.contract!.validUntil = new Date(Date.now() - 1000).toISOString();
+    expect(component.getOutcomeLabel(signal)).toBe('Awaiting result · validity ended');
+  });
+
   it('cancels obsolete requests across all lanes on timeframe change', () => {
     fixture.detectChanges();
     const old = queries();
@@ -167,7 +182,7 @@ describe('SignalTableComponent A08 data lifecycle', () => {
     flushLists();
     fixture.detectChanges();
     const active = fixture.nativeElement.querySelector('.market-selector button[aria-pressed="true"]');
-    expect(active.textContent.trim()).toBe('Spot');
+    expect(active.textContent.trim()).toBe('Binance Spot');
   });
 
   it('cancels obsolete symbol/direction/strength requests and clears old visible data', () => {

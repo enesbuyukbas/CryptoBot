@@ -1,5 +1,6 @@
 // Source-message catalog: each pair is [Turkish, English]. API codes stay unchanged.
 export const MESSAGE_PAIRS: readonly (readonly [string, string])[] = [
+  ['Açık · mum kapanışı bekleniyor', 'Open · awaiting candle close'],
   ["Piyasa", "Market"],
   ["USDT Sürekli", "USDT Perpetual"],
   ["Ekrandaki listeler ve fiyatlar yaklaşık 30 saniyede bir yenilenir. Yeni sinyal üretimi ise seçilen zaman diliminin kapanmış mumlarına ve analiz koşullarına bağlıdır. Her ekran yenilemesi yeni bir sinyal anlamına gelmez.", "Lists and prices refresh approximately every 30 seconds. New signals depend on closed candles for the selected timeframe and the analysis conditions. Refreshing the screen does not necessarily produce a new signal."],

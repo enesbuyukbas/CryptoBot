@@ -126,6 +126,7 @@ class BinanceHistoryProvider:
         end = min(millis(through), millis(contract['validUntil']))
         require(start <= end and end - start <= 1000 * 60000, 'Invalid history window')
         intervals = []
+        awaiting_close_from = None
         if start == end:
             return History('binance', self.market, contract['symbol'], ())
         try:
@@ -155,6 +156,9 @@ class BinanceHistoryProvider:
                 checkpoint()
                 minute = cursor // 60000 * 60000
                 finish = min(minute + 60000, end)
+                if self.market != SPOT and minute + 60000 > fetched_before:
+                    awaiting_close_from = timestamp(cursor)
+                    break
                 row = by_time.get(minute)
                 require(row is not None, 'Missing minute history')
                 low, high = float(row[3]), float(row[2])
@@ -183,4 +187,4 @@ class BinanceHistoryProvider:
         except (ValueError, KeyError, TypeError, IndexError, RuntimeError):
             # Keep only fully verified prefix intervals; the evaluator records the gap.
             pass
-        return History('binance', self.market, contract['symbol'], tuple(intervals))
+        return History('binance', self.market, contract['symbol'], tuple(intervals), awaiting_close_from)

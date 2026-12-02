@@ -49,7 +49,7 @@ class V1Pipeline:
         return evaluate(contract, history, through=stamp(through), evaluated_at=stamp(now), replacement=replacement)
 
     def check_outcomes(self):
-        checked, pending = 0, 0
+        checked, pending, awaiting_close = 0, 0, 0
         as_of = stamp(self.clock())
         # Exclude fully covered, still-valid intervals before the queue limit.
         # Gaps, pending coverage and expiry remain eligible. This is not a
@@ -73,13 +73,16 @@ class V1Pipeline:
                 result = self.resolve(document)
                 self.repo.commit_evaluation(str(document['_id']), document['revision'], result)
                 checked += 1
-                if result['coverage']['status'] == 'gap' or (result['status'] == 'open' and
+                if result['coverage']['status'] == 'awaiting_close':
+                    awaiting_close += 1
+                elif result['coverage']['status'] == 'gap' or (result['status'] == 'open' and
                         utc(result['coverage']['checkedThrough']) < target):
                     pending += 1
             except StaleRevision:
                 pending += 1
         delayed = self.count_delayed_outcomes()
         return {'status': 'partial' if pending or delayed else 'ok', 'checked': checked, 'pending': pending,
+                'awaiting_close': awaiting_close,
                 'delayed_over_24h': delayed,
                 'method': 'chronological-intervals-v1'}
 

@@ -76,6 +76,21 @@ test('market and quote source must agree; spot fixture identities remain unchang
   }
 });
 
+test('candle closure waiting is an open Futures checkpoint without missing history', () => {
+  const c = copy(examples.open);
+  c.market = 'usdt_perpetual';
+  c.entry.source = 'binance_usdt_perpetual_ticker';
+  for (const obs of [c.entry.analysis, c.latestObservation]) obs.observationId = observationId(c, obs);
+  c.coverage = { status: 'awaiting_close', from: c.entry.observedAt,
+    checkedThrough: c.entry.observedAt, gaps: [] };
+  assertContract(c);
+  c.coverage.checkedThrough = null;
+  assert.throws(() => assertContract(c));
+  const spot = copy(examples.open);
+  spot.coverage = { ...c.coverage, checkedThrough: spot.entry.observedAt };
+  assert.throws(() => assertContract(spot));
+});
+
 function observationId(signal, observation) {
   const key = [signal.venue, signal.market, signal.symbol, signal.timeframe,
     observation.candleClosedAt, signal.strategy.id, signal.strategy.version];
@@ -114,9 +129,13 @@ function assertContract(signal) {
   if (coverage.status === 'pending') {
     assert.equal(coverage.checkedThrough, null);
     assert.equal(coverage.gaps.length, 0);
-  } else if (coverage.status === 'complete') {
+  } else if (coverage.status === 'complete' || coverage.status === 'awaiting_close') {
     assert.notEqual(coverage.checkedThrough, null);
     assert.equal(coverage.gaps.length, 0);
+    if (coverage.status === 'awaiting_close') {
+      assert.equal(signal.market, 'usdt_perpetual');
+      assert.equal(signal.status, 'open');
+    }
   } else {
     assert.ok(coverage.gaps.length > 0);
     let previousEnd = time(coverage.checkedThrough ?? coverage.from);
