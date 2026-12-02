@@ -552,5 +552,5 @@ button:disabled { cursor: not-allowed; opacity: .55; }
 
 /* Keep symbol baselines aligned regardless of supporting timeframe badges. */
 .signal-data-table .table-symbol-anchor { position: relative; }
-.signal-data-table .table-symbol-timeframes { position: absolute; top: calc(100% + 3px); left: 0; display: flex; gap: 4px; }
+.signal-data-table .table-symbol-timeframes { position: absolute; top: calc(100% + 3px); left: 30px; display: flex; gap: 4px; }
 .signal-data-table .table-symbol-timeframes .badge { min-width: 32px; margin: 0; padding: 2px 8px; border-radius: 6px; background: var(--bg-tertiary); color: var(--text-secondary); font-size: 10px; line-height: 1; }

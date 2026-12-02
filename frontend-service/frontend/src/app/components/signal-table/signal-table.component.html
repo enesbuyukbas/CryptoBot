@@ -30,7 +30,7 @@
       @for (s of top3Signals; track trackBySignalId($index, s)) {
         <article class="top-signal-card">
           <header class="top-signal-head">
-            <div class="top-signal-identity"><h3>{{ s.symbol }}</h3><span class="top-timeframe">{{ s.timeframe }}</span></div>
+            <div class="top-signal-identity"><h3><app-coin-symbol [value]="s.symbol" /></h3><span class="top-timeframe">{{ s.timeframe }}</span></div>
             <span class="badge" [ngClass]="getDirectionClass(s.direction)">
               <span class="direction-arrow" aria-hidden="true">{{ s.direction === 'BUY' ? '↗' : s.direction === 'SELL' ? '↘' : '' }}</span>{{ getDirectionLabel(s.direction) }}
             </span>
@@ -187,7 +187,7 @@
                             <tr>
                               <td class="fw-semibold">
                                 <div class="table-symbol-anchor">
-                                  {{ signal.symbol }}
+                                  <app-coin-symbol [value]="signal.symbol" />
                                   @if (getActiveTimeframes(signal.symbol).length > 0) {
                                     <div class="table-symbol-timeframes">
                                       @for (tf of getActiveTimeframes(signal.symbol); track tf) {
@@ -268,7 +268,7 @@
                         <!-- Card header: symbol + direction badge -->
                         <div class="signal-card-head">
                           <div class="signal-card-symbol">
-                            {{ signal.symbol }}
+                            <app-coin-symbol [value]="signal.symbol" />
                             @if (getActiveTimeframes(signal.symbol).length > 0) {
                               <div class="mt-1">
                                 @for (tf of getActiveTimeframes(signal.symbol); track tf) {
@@ -449,7 +449,7 @@
                           <tbody>
                             @for (signal of historySignals; track trackBySignalId($index, signal)) {
                               <tr>
-                                <td class="fw-semibold">{{ signal.symbol }}</td>
+                                <td class="fw-semibold"><app-coin-symbol [value]="signal.symbol" /></td>
                                 <td class="center-cell">
                                   <span class="badge" [ngClass]="getDirectionClass(signal.direction)">
                                     <span class="direction-arrow" aria-hidden="true">{{ signal.direction === 'BUY' ? '↗' : signal.direction === 'SELL' ? '↘' : '' }}</span> {{ getDirectionLabel(signal.direction) }}
@@ -514,7 +514,7 @@
                       @for (signal of historySignals; track trackBySignalId($index, signal)) {
                         <div class="signal-mobile-card">
                           <div class="signal-card-head">
-                            <div class="signal-card-symbol">{{ signal.symbol }}</div>
+                            <div class="signal-card-symbol"><app-coin-symbol [value]="signal.symbol" /></div>
                             <span class="badge" [ngClass]="getDirectionClass(signal.direction)"><span class="direction-arrow" aria-hidden="true">{{ signal.direction === 'BUY' ? '↗' : signal.direction === 'SELL' ? '↘' : '' }}</span> {{ getDirectionLabel(signal.direction) }}</span>
                           </div>
                           <div class="signal-card-body">

@@ -1,3 +1,4 @@
+import { CoinSymbolComponent } from '../coin-symbol/coin-symbol.component';
 import { TranslatePipe } from '../../i18n/translate.pipe';
 import { Component, HostListener, inject, OnDestroy, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { Observable, Subscription, timeout } from 'rxjs';
@@ -12,7 +13,7 @@ import { SignalFilter, SignalPagedResponse } from '../../models/signal-filter.mo
 @Component({
   selector: 'app-signal-table',
   standalone: true,
-  imports: [TranslatePipe, CommonModule, FormsModule],
+  imports: [TranslatePipe, CommonModule, FormsModule, CoinSymbolComponent],
   templateUrl: './signal-table.component.html',
   changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./signal-table.component.css']
