@@ -123,7 +123,7 @@
                     </select>
                   </div>
 
-                  <div class="col-12 col-sm-6 col-lg-3 mb-3">
+                  <div class="col-12 col-sm-6 col-lg-3 mb-3 strength-filter">
                     <span class="form-label">Minimum Strength:</span>
                     <div class="btn-group w-100" role="group" aria-label="Minimum strength">
                       @for (p of minStrengthPresets; track p; let i = $index) {
@@ -137,7 +137,7 @@
                       </div>
                     </div>
 
-                    <div class="col-12 col-sm-6 col-lg-3 mb-3">
+                    <div class="col-12 col-sm-6 col-lg-3 mb-3 page-size-filter">
                       <label class="form-label" for="page-size">Page Size:</label>
                       <select id="page-size" class="form-select" [ngModel]="activeTab === 'closed' ? historyPageSize : pageSize" (ngModelChange)="onPageSizeChange($event)" aria-label="Page size">
                         <option [ngValue]="10">10</option>

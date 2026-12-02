@@ -1246,6 +1246,10 @@
   .signal-filter-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
   .timeframe-filter, .signal-filter-grid > .row > div:first-child { grid-column: 1 / -1; }
   .timeframe-filter .btn-group { display: flex; }
+  .signal-filter-grid .page-size-filter { grid-column: 2; grid-row: 3; }
+  .signal-filter-grid .strength-filter { grid-column: 1 / -1; grid-row: 4; }
+  .signal-filter-grid .strength-filter .btn-group { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  .signal-filter-grid .strength-filter .btn { width: auto; margin: 0; padding-inline: 4px; }
   .signal-filter-grid .btn-group .btn { min-height: 38px; }
   .signal-workspace .signal-tabs { gap: 20px; }
   .dashboard-heading h2 { font-size: 24px; }
