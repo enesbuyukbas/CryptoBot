@@ -23,6 +23,14 @@
   "extendValidityOnObservation": false,
   "retentionDays": { "15m": 3, "1h": 7, "4h": 15, "1d": 30 },
   "retentionStartsAt": "endedAt",
+  "receiptRetention": {
+    "accepted": "same_as_parent_signal_retentionUntil",
+    "ignoredStale": "first_receipt_time_plus_timeframe_retentionDays",
+    "unresolved": "no_ttl_until_terminal_result",
+    "replayAfterDeletion": "durable_scope_candle_and_strategy_boundary_rejects_old_or_equal_accepted_candles",
+    "expiredEvidence": "original_duplicate_identity_and_hash_conflict_details_no_longer_guaranteed",
+    "scopeAndStrategyTtl": null
+  },
   "openSignalTtl": null,
   "statuses": ["open", "tp_hit", "sl_hit", "superseded", "expired", "ambiguous"],
   "terminalStatuses": ["tp_hit", "sl_hit", "superseded", "expired", "ambiguous"],

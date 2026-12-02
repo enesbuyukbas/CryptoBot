@@ -5,7 +5,7 @@ No .env/config imports, implicit connection, legacy collection, or TTL changes.
 """
 from copy import deepcopy
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 import time
 
 from bson import ObjectId
@@ -14,7 +14,7 @@ from pymongo.errors import CollectionInvalid, DuplicateKeyError
 from pymongo.read_concern import ReadConcern
 from pymongo.write_concern import WriteConcern
 
-from signal_contract import (ContractError, TERMINAL, canonical, digest, evidence_fingerprint,
+from signal_contract import (ContractError, RETENTION_DAYS, TERMINAL, canonical, digest, evidence_fingerprint,
                              require, scope_key, utc, validate_contract, validate_evaluation, validate_deferred_outcome)
 
 
@@ -68,6 +68,7 @@ class ContractRepository:
             unique=True, name="unique_opening_observation")
         self.signals.create_index([("scopeKey", 1), ("contract.status", 1)], name="scope_status")
         self.observations.create_index([("scopeKey", 1), ("candleClosedAt", 1)], name="scope_candle_compact")
+        self.observations.create_index('signalId', name='receipt_signal')
         self._initialized = True
 
     def _transaction(self, callback):
@@ -89,6 +90,15 @@ class ContractRepository:
     def _lock_scope(self, key, session):
         # A real write serializes all writers/evaluators for this scope, even
         # when they otherwise touch different signals (prevents write skew).
+        existing = self.scopes.find_one({'_id': key}, session=session)
+        if existing is None:
+            require(not self.signals.find_one({'scopeKey': key}, session=session) and
+                    not self.observations.find_one({'scopeKey': key}, session=session),
+                    'Missing replay boundary; explicit repair required')
+        else:
+            require(isinstance(existing.get('strategyVersion'), str), 'Missing replay strategy')
+            utc(existing.get('lastCandleClosedAt'))
+            require(isinstance(existing.get('retiredStrategyVersions'), list), 'Invalid replay boundary')
         return self.scopes.find_one_and_update({"_id": key}, {
             "$setOnInsert": {"activeSignalId": None, "lastCandleClosedAt": None,
                              "lastEndedAt": None,
@@ -117,11 +127,15 @@ class ContractRepository:
         # Replay compares identity and canonical evidence hash, not the full
         # observation. Entry/latest analyses remain in the signal contract.
         observation = candidate["latestObservation"]
-        self.observations.insert_one({
+        receipt = {
             "_id": observation["observationId"], "scopeKey": key,
             "evidenceHash": evidence_fingerprint(observation),
             "candleClosedAt": observation["candleClosedAt"],
-            "signalId": result.signal_id, "action": result.action}, session=session)
+            "signalId": result.signal_id, "action": result.action,
+            "timeframe": candidate['timeframe']}
+        if result.action == 'ignored_stale':
+            receipt['expireAt'] = self.clock() + timedelta(days=RETENTION_DAYS[candidate['timeframe']])
+        self.observations.insert_one(receipt, session=session)
 
     def _apply_evaluation(self, current, expected_revision, updated, session, now):
         require(type(expected_revision) is int and expected_revision > 0, "Expected a positive integer revision")
@@ -145,6 +159,10 @@ class ContractRepository:
             "contract.status": "open"}, change, session=session)
         if result.matched_count != 1:
             raise StaleRevision("Conditional signal update lost its revision")
+        if updated['status'] in TERMINAL:
+            self.observations.update_many({'signalId': str(current['_id']),
+                'action': {'$ne': 'ignored_stale'}},
+                {'$set': {'expireAt': utc(updated['retentionUntil'])}}, session=session)
         return WriteResult("evaluated", str(current["_id"]), expected_revision + 1)
 
     def record_observation(self, candidate, *, resolved_active=None, expected_active_revision=None, defer_expired=False):
@@ -181,6 +199,10 @@ class ContractRepository:
             version = candidate["strategy"]["version"]
             stale = (reservation["lastCandleClosedAt"] is not None and
                      observation["candleClosedAt"] < reservation["lastCandleClosedAt"])
+            # Receipts may have expired. The durable scope boundary still rejects
+            # the same accepted candle, while a new strategy may use that candle.
+            stale = stale or (version == reservation['strategyVersion'] and
+                             observation['candleClosedAt'] == reservation['lastCandleClosedAt'])
             stale = stale or (reservation.get("lastEndedAt") is not None and
                              candidate["entry"]["observedAt"] <= reservation["lastEndedAt"])
             if stale or version in reservation["retiredStrategyVersions"]:

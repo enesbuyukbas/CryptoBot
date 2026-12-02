@@ -360,3 +360,67 @@ class RepositoryIntegrationTests(unittest.TestCase):
         self.assertEqual(sum(getattr(r,'action',None)=='created' for r in results),1)
         self.assertEqual(self.repo.signals.count_documents({}),2)
         self.assertEqual(self.repo.observations.count_documents({}),2)
+
+    def test_receipts_follow_terminal_timeframe_retention_and_failed_commit_rolls_back(self):
+        from signal_contract import VALIDITY
+        from unittest.mock import patch
+        for timeframe, days in RETENTION_DAYS.items():
+            c = candidate(symbol='TEST' + timeframe.upper() + 'USDT')
+            c['timeframe'] = timeframe
+            c['validUntil'] = stamp(utc(c['entry']['observedAt']) + timedelta(seconds=VALIDITY[timeframe]))
+            for obs in (c['entry']['analysis'], c['latestObservation']):
+                obs['observationId'] = observation_id(c, obs)
+            self.now = utc(c['publishedAt']) + timedelta(minutes=1)
+            self.repo.record_observation(c)
+            self.assertNotIn('expireAt', self.repo.observations.find_one({'signalId': c['signalId']}))
+            ended = resolution(c)
+            self.now = utc(ended['resolvedAt']) + timedelta(seconds=1)
+            with patch.object(self.repo.observations, 'update_many', side_effect=RuntimeError('receipt failure')):
+                with self.assertRaises(RuntimeError): self.repo.commit_evaluation(c['signalId'], 1, ended)
+            self.assertEqual(self.repo.get_signal(c['signalId'])['contract']['status'], 'open')
+            self.repo.commit_evaluation(c['signalId'], 1, ended)
+            receipt = self.repo.observations.find_one({'signalId': c['signalId']})
+            self.assertEqual(receipt['expireAt'], utc(ended['endedAt']) + timedelta(days=days))
+            self.repo.record_observation(c)
+            self.assertEqual(self.repo.observations.find_one({'_id': receipt['_id']})['expireAt'], receipt['expireAt'])
+
+    def test_deleted_receipts_and_signal_cannot_reopen_same_candle_with_fresh_quote(self):
+        c = candidate()
+        self.repo.record_observation(c)
+        self.repo.commit_evaluation(c['signalId'], 1, resolution(c))
+        self.repo.observations.delete_many({})
+        self.repo.signals.delete_many({})
+        retry = deepcopy(c)
+        retry['signalId'] = str(ObjectId())
+        retry['entry']['observedAt'] = stamp(utc(c['entry']['observedAt']) + timedelta(hours=2))
+        retry['publishedAt'] = stamp(utc(retry['entry']['observedAt']) + timedelta(minutes=1))
+        retry['validUntil'] = stamp(utc(retry['entry']['observedAt']) + timedelta(days=1))
+        retry['coverage']['from'] = retry['entry']['observedAt']
+        results = self.race([lambda: self.repo.record_observation(retry) for _ in range(5)])
+        self.assertTrue(all(r.action in ('ignored_stale', 'duplicate') for r in results))
+        self.assertEqual(self.repo.signals.count_documents({}), 0)
+        self.assertEqual(self.repo.record_observation(candidate(3)).action, 'created')
+
+    def test_missing_scope_blocks_writer_and_new_strategy_same_candle_is_allowed(self):
+        c = candidate()
+        self.repo.record_observation(c)
+        boundary = self.repo.scopes.find_one()
+        self.repo.scopes.delete_many({})
+        with self.assertRaises(ContractError): self.repo.record_observation(candidate(1))
+        self.repo.scopes.insert_one(boundary)
+        self.repo.observations.delete_many({})
+        new = candidate(version='2-example')
+        self.repo.record_observation(new, resolved_active=resolution(c, 'superseded', new), expected_active_revision=1)
+        self.repo.observations.delete_many({})
+        self.assertEqual(self.repo.record_observation(candidate(2)).action, 'ignored_stale')
+        self.assertEqual(self.repo.get_active(new)['contract']['strategy']['version'], '2-example')
+
+    def test_rejected_receipt_has_finite_non_sliding_retention(self):
+        self.repo.record_observation(candidate(2))
+        old = candidate()
+        self.assertEqual(self.repo.record_observation(old).action, 'ignored_stale')
+        receipt = self.repo.observations.find_one({'_id': old['latestObservation']['observationId']})
+        self.assertEqual(receipt['expireAt'], self.now + timedelta(days=7))
+        self.now += timedelta(hours=1)
+        self.assertEqual(self.repo.record_observation(old).action, 'duplicate')
+        self.assertEqual(self.repo.observations.find_one({'_id': receipt['_id']})['expireAt'], receipt['expireAt'])

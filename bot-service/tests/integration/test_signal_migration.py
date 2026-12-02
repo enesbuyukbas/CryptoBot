@@ -125,7 +125,7 @@ class MigrationIntegrationTests(unittest.TestCase):
         self.apply()
         self.assertEqual(self.db.signals.find_one()['recordClass'], 'legacy_unverified')
 
-    def test_actual_ttl_deletes_only_terminal_and_receipts_survive(self):
+    def test_actual_ttl_deletes_terminal_receipts_and_preserves_open_evidence(self):
         c = candidate()
         self.repo.record_observation(c)
         self.repo.commit_evaluation(c['signalId'], 1, resolution(c))
@@ -166,7 +166,12 @@ class MigrationIntegrationTests(unittest.TestCase):
         self.assertIsNone(self.repo.get_signal(c['signalId']))
         self.assertIsNotNone(self.repo.get_active(new))
         self.assertEqual(self.db.signals.count_documents({}), 1)
-        self.assertEqual(self.repo.record_observation(c).action, 'duplicate')
+        deadline = time.monotonic() + 10
+        while self.repo.observations.find_one({'signalId': c['signalId']}) and time.monotonic() < deadline:
+            time.sleep(0.1)
+        self.assertIsNone(self.repo.observations.find_one({'signalId': c['signalId']}))
+        self.assertIsNotNone(self.repo.observations.find_one({'signalId': new['signalId']}))
+        self.assertEqual(self.repo.record_observation(c).action, 'ignored_stale')
         self.assertEqual(self.repo.observations.count_documents({}), 2)
         self.assertEqual(self.db.signal_migration_a05_backups.count_documents({'collection': 'signal_v1'}), 2)
 
@@ -194,3 +199,22 @@ class MigrationIntegrationTests(unittest.TestCase):
         self.repo.commit_evaluation(c['signalId'], 1, resolution(c))
         stored = self.repo.get_signal(c['signalId'])
         self.assertEqual(stored['retentionUntilDate'], utc(stored['contract']['retentionUntil']))
+
+    def test_receipt_backfill_requires_boundary_and_preserves_open_receipts(self):
+        from signal_migration import RECEIPT_TTL_NAME
+        c = candidate()
+        self.repo.record_observation(c)
+        self.repo.commit_evaluation(c['signalId'], 1, resolution(c))
+        self.repo.observations.update_many({}, {'$unset': {'expireAt': '', 'timeframe': ''}})
+        scope = self.repo.scopes.find_one()
+        self.repo.scopes.update_one({'_id': scope['_id']}, {'$unset': {'lastCandleClosedAt': ''}})
+        with self.assertRaises(ContractError): self.apply()
+        self.assertNotIn(RECEIPT_TTL_NAME, self.repo.observations.index_information())
+        self.repo.scopes.replace_one({'_id': scope['_id']}, scope)
+        new = candidate(1)
+        self.repo.record_observation(new)
+        self.apply()
+        self.assertEqual(self.repo.observations.find_one({'signalId': c['signalId']})['expireAt'],
+                         utc(self.repo.get_signal(c['signalId'])['contract']['retentionUntil']))
+        self.assertNotIn('expireAt', self.repo.observations.find_one({'signalId': new['signalId']}))
+        self.assertIn(RECEIPT_TTL_NAME, self.repo.observations.index_information())

@@ -60,7 +60,10 @@ def main():
             receipt = dict(_id=sha256(f'receipt:{i}'.encode()).hexdigest(), scopeKey=doc['scopeKey'],
                            evidenceHash=sha256(f'evidence:{i}'.encode()).hexdigest(),
                            candleClosedAt=(now + timedelta(minutes=i)).isoformat(timespec='milliseconds').replace('+00:00', 'Z'),
-                           signalId=str(doc['_id']), action='created' if i < 2000 else 'updated')
+                           signalId=str(doc['_id']), action='created' if i < 2000 else 'refreshed',
+                           timeframe=doc['contract']['timeframe'])
+            if 'retentionUntilDate' in doc:
+                receipt['expireAt'] = doc['retentionUntilDate']
             sizes['receipt'].append(len(BSON.encode(receipt)))
             receipts.append(receipt)
         db.signal_observations_v1.insert_many(receipts)
@@ -85,7 +88,8 @@ def main():
                     open_count = births * ((1 - pending_share) + pending_share * days)
                     terminal_count = births * (1 - pending_share) * sum(
                         min(max(days - 1, 0), retention) for retention in RETENTION_DAYS.values()) / 4
-                    receipt_count = daily * days  # No receipt TTL in current implementation.
+                    # Approximation: all ten observations belong to these retained lifecycles.
+                    receipt_count = 10 * (open_count + terminal_count)
                     total = (open_count * (means['open'] + signal_index)
                              + terminal_count * (means['terminal'] + signal_index)
                              + receipt_count * (means['receipt'] + receipt_index))
@@ -96,9 +100,9 @@ def main():
         report = dict(mongoVersion=client.server_info()['version'], sample=stats,
                       meanBsonBytes=means, scenarios=scenarios,
                       assumptions='Synthetic shapes; equal timeframe mix; ten observations per lifecycle; '
-                      'one day to resolution; no receipt TTL; linear measured index extrapolation.',
+                      'one day to resolution; ten receipts per retained lifecycle; linear measured index extrapolation.',
                       exclusions='Legacy, migration backups, scopes, strategies, summaries, '
-                      'variable evidence size, TTL lag, actual Atlas quota/throughput and AWS billing. '
+                      'ignored-stale receipts, variable evidence size, TTL lag, actual Atlas quota/throughput and AWS billing. '
                       'Fixture contracts are storage shapes, not valid generated market lifecycles.')
         path = ROOT / 'docs/agent/CAPACITY_SAMPLE.json'
         path.parent.mkdir(parents=True, exist_ok=True)

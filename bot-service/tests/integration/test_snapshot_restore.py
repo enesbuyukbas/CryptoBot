@@ -44,3 +44,35 @@ class SnapshotRestoreTests(unittest.TestCase):
         finally:
             client.drop_database(target.name)
             client.close()
+
+    def test_restore_preserves_boundary_after_receipts_have_expired(self):
+        from contract_repository import ContractRepository
+        from test_contract_repository import candidate, resolution
+        from signal_migration import RECEIPT_TTL_NAME
+        client, db = connect_test_database(os.environ.get('CRYPTOBOT_TEST_MONGODB_URI'))
+        run = uuid4().hex[:12]
+        target = client['cryptobot_restore_test_' + run]
+        try:
+            for name in db.list_collection_names():
+                if name != '__test_guard': db.drop_collection(name)
+            clock = lambda: datetime(2026, 12, 1, 12, tzinfo=timezone.utc)
+            repo = ContractRepository(db, clock=clock)
+            repo.initialize()
+            c = candidate()
+            repo.record_observation(c)
+            repo.commit_evaluation(c['signalId'], 1, resolution(c))
+            repo.signals.delete_many({})
+            repo.observations.delete_many({})
+            repo.observations.create_index('expireAt', name=RECEIPT_TTL_NAME, expireAfterSeconds=0)
+            snapshot = capture(db, writers_paused=True)
+            target['__test_guard'].insert_one({'_id': 'a14-restore', 'runId': run})
+            restored = restore_test(target, snapshot, max_logical_bytes=1000000)
+            self.assertEqual(len(restored['quarantinedTtlIndexes']), 1)
+            recovered = ContractRepository(target, clock=clock)
+            recovered.initialize()
+            self.assertEqual(recovered.record_observation(c).action, 'ignored_stale')
+            self.assertEqual(recovered.signals.count_documents({}), 0)
+            self.assertEqual(recovered.record_observation(candidate(2)).action, 'created')
+        finally:
+            client.drop_database(target.name)
+            client.close()
