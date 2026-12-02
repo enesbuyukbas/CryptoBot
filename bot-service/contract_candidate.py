@@ -10,10 +10,10 @@ def strategy_definition(revision):
     import numpy
     import pandas
     import talib
-    from indicator_policy import INDICATOR_CALCULATION_VERSION, INDICATOR_HISTORY_BARS
+    from indicator_policy import INDICATOR_CALCULATION_VERSION, INDICATOR_HISTORY_BARS, MIN_HISTORY_BARS
     from signals import TIMEFRAME_RISK_SETTINGS, TIMEFRAME_ROC_THRESHOLDS
     parameters = {
-        'historyBars': INDICATOR_HISTORY_BARS, 'rsiPeriod': config.RSI_PERIOD,
+        'maximumHistoryBars': INDICATOR_HISTORY_BARS, 'rsiPeriod': config.RSI_PERIOD,
         'atrPeriod': config.ATR_PERIOD, 'adxPeriod': config.ADX_PERIOD,
         'rocPeriod': config.ROC_PERIOD, 'macdFast': config.MACD_FAST,
         'macdSlow': config.MACD_SLOW, 'macdSignal': config.MACD_SIGNAL,
@@ -33,9 +33,10 @@ def strategy_definition(revision):
         **config.EMA_PERIODS,
     }
     for timeframe, values in TIMEFRAME_RISK_SETTINGS.items():
+        parameters[f'{timeframe}.minimumHistoryBars'] = MIN_HISTORY_BARS[timeframe]
         parameters.update({f'{timeframe}.{key}': value for key, value in values.items()})
         parameters[f'{timeframe}.rocThreshold'] = TIMEFRAME_ROC_THRESHOLDS[timeframe]
-    return dict(id='trendiepilot-spot', version='atr-quote-2000-v1', implementationRevision=revision,
+    return dict(id='trendiepilot-spot', version='atr-quote-adaptive-2000-v2', implementationRevision=revision,
                 indicatorRuntime=f'{INDICATOR_CALCULATION_VERSION};TA-Lib={talib.__version__};'
                 f'C={talib.__ta_version__.decode().split()[0]};numpy={numpy.__version__};pandas={pandas.__version__}',
                 parameters=parameters)

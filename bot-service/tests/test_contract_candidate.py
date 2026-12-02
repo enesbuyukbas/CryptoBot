@@ -8,6 +8,15 @@ from contract_candidate import build_candidate, strategy_definition
 
 
 class CandidateTests(unittest.TestCase):
+    def test_adaptive_history_has_distinct_version_and_complete_policy(self):
+        strategy = strategy_definition('a' * 40)
+        self.assertEqual(strategy['version'], 'atr-quote-adaptive-2000-v2')
+        self.assertIn('talib-sma-seed-closed-adaptive-2000-v2;', strategy['indicatorRuntime'])
+        self.assertEqual(strategy['parameters']['maximumHistoryBars'], 2000)
+        self.assertNotIn('historyBars', strategy['parameters'])
+        for tf, minimum in [('15m', 1000), ('1h', 1000), ('4h', 750), ('1d', 750)]:
+            self.assertEqual(strategy['parameters'][f'{tf}.minimumHistoryBars'], minimum)
+
     def setUp(self):
         c = deepcopy(EXAMPLES['open'])
         obs = c['entry']['analysis']

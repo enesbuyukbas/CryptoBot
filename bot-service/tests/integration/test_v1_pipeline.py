@@ -40,6 +40,32 @@ class V1PipelineTests(unittest.TestCase):
 
     def tearDown(self): self.client.close()
 
+    def test_short_history_pipeline_persists_versioned_signals_and_retries_safely(self):
+        from jobs import process_single_symbol
+        import pandas as pd
+        import numpy as np
+        for tf, count, minutes in [('15m', 1000, 15), ('1h', 1000, 60), ('4h', 750, 240), ('1d', 750, 1440)]:
+            with self.subTest(timeframe=tf):
+                frame = self.frame.tail(count).copy()
+                if tf in ('4h', '1d'):
+                    # This fixture meets the higher ROC thresholds without changing the strategy.
+                    prices = 100 + np.cumsum(np.random.default_rng(155).normal(.1, 1, count))
+                    frame['open'] = frame['close'] = prices
+                    frame['high'], frame['low'] = prices * 1.01, prices * .99
+                frame.index = pd.date_range(end=self.now - timedelta(minutes=minutes),
+                    periods=count, freq=f'{minutes}min', tz='UTC')
+                frame['close_time'] = frame.index + pd.Timedelta(minutes=minutes) - pd.Timedelta(milliseconds=1)
+                with patch('jobs.fetch_klines', return_value=frame):
+                    result = process_single_symbol('TESTUSDT', tf, writer=self.pipeline.save_analysis)
+                    self.assertEqual(result.status, 'signal')
+                    self.assertEqual(process_single_symbol('TESTUSDT', tf, writer=self.pipeline.save_analysis).status, 'signal')
+                records = list(self.db.signal_v1.find({'contract.timeframe': tf}))
+                self.assertEqual(len(records), 1)
+                strategy = records[0]['contract']['strategy']
+                self.assertEqual(strategy['version'], 'atr-quote-adaptive-2000-v2')
+                self.assertEqual(strategy['parameters'][f'{tf}.minimumHistoryBars'], count)
+                self.assertEqual(strategy['parameters']['maximumHistoryBars'], 2000)
+
     def test_real_calculation_writer_retry_quote_and_chronological_outcome(self):
         with patch('jobs.fetch_klines',return_value=self.frame), patch('jobs.get_spot_symbols',return_value=['TESTUSDT']), patch('runner.get_db',return_value=self.db):
             first=execute_run('15m',mode='v1',pipeline=self.pipeline)

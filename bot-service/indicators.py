@@ -2,7 +2,7 @@ import logging
 import pandas as pd
 import numpy as np
 import talib
-from indicator_policy import INDICATOR_HISTORY_BARS, INDICATOR_CALCULATION_VERSION
+from indicator_policy import INDICATOR_HISTORY_BARS, INDICATOR_CALCULATION_VERSION, minimum_history_bars
 
 from config import (
     EMA_PERIODS,
@@ -18,7 +18,7 @@ from config import (
 logger = logging.getLogger(__name__)
 
 
-def add_indicators(df: pd.DataFrame) -> pd.DataFrame:
+def add_indicators(df: pd.DataFrame, timeframe=None) -> pd.DataFrame:
     """
     DataFrame'e teknik indikatörleri ekler.
     
@@ -32,6 +32,7 @@ def add_indicators(df: pd.DataFrame) -> pd.DataFrame:
     
     Args:
         df: OHLCV verilerini içeren DataFrame
+        timeframe: Minimum closed history policy; omitted requires the full 2000 bars.
         
     Returns:
         İndikatörlerin eklendiği DataFrame
@@ -40,14 +41,14 @@ def add_indicators(df: pd.DataFrame) -> pd.DataFrame:
         return None
 
     try:
-        # Never let an unfinished candle or a caller's extra history change
-        # this version's fixed, closed-candle calculation window.
+        minimum = minimum_history_bars(timeframe)
+        # Use all available closed history up to the cap, not just the minimum.
         closed_at = pd.to_datetime(df['close_time'], utc=True, errors='raise')
         if closed_at.isna().any():
             raise ValueError('Missing candle timestamp')
         df = df.loc[closed_at < pd.Timestamp.now(tz='UTC')].tail(INDICATOR_HISTORY_BARS).copy()
-        if len(df) < INDICATOR_HISTORY_BARS:
-            logger.warning('Insufficient closed history: %s/%s', len(df), INDICATOR_HISTORY_BARS)
+        if len(df) < minimum:
+            logger.warning('Insufficient closed history: %s/%s', len(df), minimum)
             return None
         if not df.index.is_monotonic_increasing or not df.index.is_unique:
             raise ValueError('History must be ordered and unique')
@@ -92,7 +93,7 @@ def add_indicators(df: pd.DataFrame) -> pd.DataFrame:
         # ================== ROC (Rate of Change - Momentum) ==================
         df['roc'] = talib.ROC(df['close'], timeperiod=ROC_PERIOD)
         df.attrs['indicator_calculation_version'] = INDICATOR_CALCULATION_VERSION
-        df.attrs['indicator_history_bars'] = INDICATOR_HISTORY_BARS
+        df.attrs['indicator_history_bars'] = len(df)
         
         logger.debug(f"✅ İndikatörler hesaplandı (toplam: {len(df)} satır)")
         

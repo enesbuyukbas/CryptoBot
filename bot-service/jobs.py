@@ -8,6 +8,7 @@ from datetime import datetime, timezone, timedelta
 from config import MAX_WORKERS, CANDLE_LIMIT, SPOT_URL, REQUEST_TIMEOUT, CLOSED_SIGNAL_RETENTION_SECONDS, MAX_RETRIES, RETRY_DELAY
 from binance_client import get_spot_symbols, fetch_klines, HistoryGapError
 from indicators import add_indicators
+from indicator_policy import minimum_history_bars
 from signals import generate_signal
 from repository import save_signal_if_new, get_db
 from http_client import get as http_get
@@ -25,13 +26,14 @@ class SymbolResult:
 def process_single_symbol(symbol, timeframe, *, writer=None):
     try:
         checkpoint()
+        minimum = minimum_history_bars(timeframe)
         df = fetch_klines(symbol, timeframe, limit=CANDLE_LIMIT, raise_on_history_gap=True)
         if df is None:
             return SymbolResult('upstream_error')
-        if len(df) < CANDLE_LIMIT:
+        if len(df) < minimum:
             return SymbolResult('insufficient_history')
         checkpoint()
-        df = add_indicators(df)
+        df = add_indicators(df, timeframe=timeframe)
         if df is None:
             return SymbolResult('calculation_error')
         checkpoint()

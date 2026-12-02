@@ -46,6 +46,37 @@ def reference_ema(prices, period):
 
 
 class IndicatorWarmupTests(unittest.TestCase):
+    def test_timeframe_boundaries_use_all_available_history_up_to_cap(self):
+        for tf, minimum in [('15m', 1000), ('1h', 1000), ('4h', 750), ('1d', 750)]:
+            for n in (50, minimum - 1, minimum, minimum + 1, 1600, 1999, 2000, 2256):
+                with self.subTest(timeframe=tf, bars=n):
+                    prices = series()['wave'][-n:]
+                    actual = add_indicators(frame(prices), timeframe=tf)
+                    if n < minimum:
+                        self.assertIsNone(actual)
+                        continue
+                    used = min(n, 2000)
+                    self.assertEqual(len(actual), used)
+                    self.assertEqual(actual.attrs['indicator_history_bars'], used)
+                    for period in (20, 50, 200):
+                        np.testing.assert_allclose(actual[f'ema{period}'].iloc[-2:],
+                            reference_ema(prices[-used:], period)[-2:], rtol=1e-12, atol=1e-14)
+
+    def test_open_candle_cannot_satisfy_minimum_and_unknown_timeframe_fails(self):
+        for tf, minimum in [('15m', 1000), ('1h', 1000), ('4h', 750), ('1d', 750)]:
+            df = frame(np.full(minimum, 100.))
+            df.iloc[-1, df.columns.get_loc('close_time')] = pd.Timestamp.now(tz='UTC') + pd.Timedelta(days=1)
+            self.assertIsNone(add_indicators(df, timeframe=tf))
+        self.assertIsNone(add_indicators(frame(np.full(2000, 100.)), timeframe='5m'))
+
+    def test_full_window_matches_reference_for_every_timeframe(self):
+        df = frame(series()['jump'])
+        baseline = add_indicators(df)
+        for tf in ('15m', '1h', '4h', '1d'):
+            actual = add_indicators(df, timeframe=tf)
+            pd.testing.assert_frame_equal(actual, baseline)
+            self.assertEqual(actual.attrs, baseline.attrs)
+
     def test_measured_long_reference_matches_last_two_values_for_all_emas(self):
         self.assertEqual(CANDLE_LIMIT, 2000)
         self.assertEqual(EMA_PERIODS, {'EMA20': 20, 'EMA50': 50, 'EMA200': 200})
@@ -190,9 +221,35 @@ class JobHistoryGateTests(unittest.TestCase):
     def test_short_history_stops_before_analysis_or_persistence(self):
         with patch.dict(os.environ, {'MONGODB_URI': 'mongodb://127.0.0.1:1/a06_no_database'}):
             import jobs
-        with patch.object(jobs, 'fetch_klines', return_value=frame(np.full(1999, 100.))) as fetch, patch.object(
+        with patch.object(jobs, 'fetch_klines', return_value=frame(np.full(749, 100.))) as fetch, patch.object(
                 jobs, 'add_indicators') as calculate, patch.object(jobs, 'save_signal_if_new') as save:
             self.assertEqual(jobs.process_single_symbol('TESTUSDT', '1d').status, 'insufficient_history')
             fetch.assert_called_once_with('TESTUSDT', '1d', limit=2000, raise_on_history_gap=True)
             calculate.assert_not_called()
             save.assert_not_called()
+
+    def test_job_applies_timeframe_minimum_and_passes_entire_frame(self):
+        import jobs
+        for tf, minimum in [('15m', 1000), ('1h', 1000), ('4h', 750), ('1d', 750)]:
+            for n in (minimum - 1, minimum, 1600, 2000):
+                with self.subTest(timeframe=tf, bars=n):
+                    df = frame(series()['wave'][-n:])
+                    with patch.object(jobs, 'fetch_klines', return_value=df) as fetch, patch.object(
+                            jobs, 'add_indicators', wraps=add_indicators) as calculate, patch.object(
+                            jobs, 'generate_signal', return_value={'symbol': 'TESTUSDT'}) as signal, patch.object(
+                            jobs, 'save_signal_if_new') as save:
+                        writer = Mock(return_value='signal')
+                        result = jobs.process_single_symbol('TESTUSDT', tf, writer=writer)
+                        fetch.assert_called_once_with('TESTUSDT', tf, limit=2000, raise_on_history_gap=True)
+                        if n < minimum:
+                            self.assertEqual(result.status, 'insufficient_history')
+                            calculate.assert_not_called()
+                            signal.assert_not_called()
+                            writer.assert_not_called()
+                        else:
+                            self.assertEqual(result.status, 'signal')
+                            calculate.assert_called_once_with(df, timeframe=tf)
+                            calculated = writer.call_args.args[1]
+                            self.assertEqual(len(calculated), n)
+                            self.assertEqual(calculated.attrs['indicator_history_bars'], n)
+                        save.assert_not_called()
