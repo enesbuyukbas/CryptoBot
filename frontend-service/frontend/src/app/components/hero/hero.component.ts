@@ -241,6 +241,10 @@ export class HeroComponent implements OnDestroy {
     this.current.set(this.current() === 0 ? 1 : 0);
   }
 
+  marketChangeWidth(value: number | null | undefined): number {
+    return value == null || !Number.isFinite(value) ? 0 : Math.min(Math.abs(value), 10) * 5;
+  }
+
   toggleFlip(card: string): void {
     this.flippedCards.update(s => ({ ...s, [card]: !s[card] }));
   }

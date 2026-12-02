@@ -1276,3 +1276,47 @@
 .metric-meta { display: flex; flex-direction: column; gap: 2px; font-size: 0.65rem; line-height: 1.3; width: 100%; }
 .metric-meta a { color: inherit; text-decoration: underline; }
 .metric-stale { color: #b45309; font-weight: 700; }
+
+/* Shared metric anatomy: heading, provenance, chart and value align independently. */
+.metrics-grid { align-items: stretch; }
+.metric-card .card-face--front { display: grid; grid-template-rows: 68px 1fr; }
+.metric-card .card-header {
+  display: grid; grid-template-rows: 40px 1fr; align-content: start;
+  gap: 4px; margin: 0; min-width: 0;
+}
+.metric-card .card-label { line-height: 20px; font-size: 13px; align-self: start; }
+.metric-card .metric-meta { align-self: start; font-size: 10px; line-height: 13px; gap: 2px; }
+.metric-card .metric-stale { color: #f5bd65; }
+.metric-card .card-content { display: flex; min-height: 158px; }
+.metric-card .fng-gauge-wrapper,
+.metric-card .mcap-chart-wrapper,
+.metric-card .alt-progress-wrapper,
+.metric-card .rsi-scale-wrapper {
+  display: grid; grid-template-rows: 84px auto; width: 100%; gap: 12px; align-items: start;
+}
+.metric-card .fng-gauge { width: 100%; height: 84px; }
+.metric-card .metric-chart-area { height: 84px; width: 100%; justify-content: center; }
+.metric-card .metric-chart-labels-top { display: none; }
+.metric-card .metric-chart-labels-bottom { margin-top: 6px; }
+.metric-card .alt-progress-bar, .metric-card .rsi-scale-bar { height: 16px; }
+.metric-card .fng-value-box,
+.metric-card .mcap-value-box,
+.metric-card .alt-value-box,
+.metric-card .rsi-value-box { margin: 0; padding: 0; gap: 6px; align-self: start; animation: none; }
+.metric-card .fng-value,
+.metric-card .mcap-value,
+.metric-card .alt-value,
+.metric-card .rsi-value { font-size: 26px; line-height: 30px; font-variant-numeric: tabular-nums; }
+@media (max-width: 480px) {
+  .metric-card .card-face--front { grid-template-rows: 68px 1fr; }
+  .metric-card .card-label { font-size: 13px; }
+}
+
+.card-face--back .metric-meta { margin: 0 0 12px; color: #aebdce; }
+.mcap-change-chart { display: flex; flex-direction: column; justify-content: center; height: 84px; width: 100%; }
+.mcap-change-track { position: relative; height: 16px; width: 100%; border-radius: 3px; background: #ffffff12; }
+.mcap-change-fill { position: absolute; top: 0; height: 100%; background: #4ade80; border-radius: 2px; }
+.mcap-change-fill.is-negative { background: #f87171; }
+.mcap-zero { position: absolute; left: 50%; top: -3px; bottom: -3px; width: 1px; background: #dce7f2; }
+.mcap-scale { display: flex; justify-content: space-between; margin-top: 6px; font-size: 10px; color: #afbdcc; }
+.mcap-unavailable { text-align: center; color: #afbdcc; font-size: 12px; }

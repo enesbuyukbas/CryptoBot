@@ -45,7 +45,7 @@
                 [attr.aria-hidden]="flippedCards()['fng'] ? 'true' : 'false'" [attr.inert]="flippedCards()['fng'] ? '' : null">
                 <div class="card-header">
                   <span class="card-label">Bitcoin Fear & Greed</span>
-                  <ng-container *ngTemplateOutlet="metricMeta; context: { $implicit: fng() }"></ng-container>
+                  @if (fng()?.stale) { <span class="metric-stale" role="status">Eski veri</span> }
 
                 </div>
 
@@ -98,6 +98,7 @@
                           <div class="card-face card-face--back"
                             id="metric-detail-fng" [attr.aria-hidden]="flippedCards()['fng'] ? 'false' : 'true'" [attr.inert]="flippedCards()['fng'] ? null : ''">
                             <div class="card-back-title">Bitcoin Fear & Greed</div>
+                            <ng-container *ngTemplateOutlet="metricMeta; context: { $implicit: fng() }"></ng-container>
                             <div class="card-back-body">
                               <p>Alternative.me tarafından yayımlanan Bitcoin odaklı duygu göstergesidir. Sınıflandırma sağlayıcıdan alınır.</p>
 
@@ -123,7 +124,7 @@
                             [attr.aria-hidden]="flippedCards()['mcap'] ? 'true' : 'false'" [attr.inert]="flippedCards()['mcap'] ? '' : null">
                             <div class="card-header">
                               <span class="card-label">Global Market Cap</span>
-                              <ng-container *ngTemplateOutlet="metricMeta; context: { $implicit: market() }"></ng-container>
+                              @if (market()?.stale) { <span class="metric-stale" role="status">Eski veri</span> }
 
                             </div>
 
@@ -134,6 +135,19 @@
                               @if (!loadingMcap()) {
                                 @if (!errorMcap()) {
                                   <div class="mcap-chart-wrapper">
+                                    <div class="mcap-change-chart">
+                                      @if (market()?.change24h != null) {
+                                        <div class="mcap-change-track" role="img" [attr.aria-label]="'24 saatlik değişim: ' + market()!.change24h + '%. Gösterge ölçeği eksi 10 ile artı 10 yüzde.'">
+                                          <span class="mcap-change-fill" [class.is-negative]="market()!.change24h! < 0"
+                                            [style.width.%]="marketChangeWidth(market()!.change24h)"
+                                            [style.left.%]="market()!.change24h! < 0 ? 50 - marketChangeWidth(market()!.change24h) : 50"></span>
+                                          <span class="mcap-zero"></span>
+                                        </div>
+                                        <div class="mcap-scale" aria-hidden="true"><span>−10%</span><span>0</span><span>+10%</span></div>
+                                      } @else {
+                                        <span class="mcap-unavailable">Değişim verisi yok</span>
+                                      }
+                                    </div>
                                     <div class="mcap-value-box">
                                       <div class="mcap-value">{{ market()?.value ? '$' + short($safeNavigationMigration(market()?.value)) : '-' }}</div>
                                       <div class="mcap-change"
@@ -153,10 +167,11 @@
                           <div class="card-face card-face--back"
                             id="metric-detail-mcap" [attr.aria-hidden]="flippedCards()['mcap'] ? 'false' : 'true'" [attr.inert]="flippedCards()['mcap'] ? null : ''">
                             <div class="card-back-title">Global Market Cap</div>
+                            <ng-container *ngTemplateOutlet="metricMeta; context: { $implicit: market() }"></ng-container>
                             <div class="card-back-body">
                               <p>Tüm kripto varlıkların toplam piyasa değerini gösterir.</p>
                               <p>Toplam piyasa değerindeki değişim, doğrudan net fon girişini veya çıkışını ölçmez.</p>
-                              <p class="card-back-note">24 saatlik değişim, kısa vadeli piyasa momentumunu yansıtır.</p>
+                              <p class="card-back-note">Gösterge 24 saatlik yüzde değişimini gösterir; geçmiş fiyat grafiği değildir. Ölçek −%10 ile +%10 arasındadır. Bu sınırları aşan değerlerde çubuk uçta kalır; gerçek yüzde altta gösterilir.</p>
                             </div>
                           </div>
                         </div>
@@ -176,8 +191,8 @@
                           <div class="card-face card-face--front"
                             [attr.aria-hidden]="flippedCards()['alt'] ? 'true' : 'false'" [attr.inert]="flippedCards()['alt'] ? '' : null">
                             <div class="card-header">
-                              <span class="card-label">Altcoin BTC Üstünlük Oranı — 30 gün</span>
-                              <ng-container *ngTemplateOutlet="metricMeta; context: { $implicit: alt() }"></ng-container>
+                              <span class="card-label">Altcoin / BTC · 30 gün</span>
+                              @if (alt()?.stale) { <span class="metric-stale" role="status">Eski veri</span> }
 
                             </div>
 
@@ -237,6 +252,7 @@
                                 <div class="card-face card-face--back"
                                   id="metric-detail-alt" [attr.aria-hidden]="flippedCards()['alt'] ? 'false' : 'true'" [attr.inert]="flippedCards()['alt'] ? null : ''">
                                   <div class="card-back-title">Altcoin BTC Üstünlük Oranı — 30 gün</div>
+                            <ng-container *ngTemplateOutlet="metricMeta; context: { $implicit: alt() }"></ng-container>
                                   <div class="card-back-body">
                                     <p>Güncel piyasa değeri sıralamasından seçilen 50 uygun altcoinin son 30 günde BTC’yi geçme oranıdır. Eşit performans üstünlük sayılmaz. Stablecoin ve wrapped/staking türevleri sürümlü listeyle hariç tutulur; sepet zamanla değişebilir.</p>
                                     <p><strong>0–25 BTC üstünlüğü:</strong> Sepetin en fazla dörtte biri BTC’yi geçmiş.</p>
@@ -261,8 +277,8 @@
                                 <div class="card-face card-face--front"
                                   [attr.aria-hidden]="flippedCards()['rsi'] ? 'true' : 'false'" [attr.inert]="flippedCards()['rsi'] ? '' : null">
                                   <div class="card-header">
-                                    <span class="card-label">BTC+ETH Günlük RSI(14)</span>
-                                    <ng-container *ngTemplateOutlet="metricMeta; context: { $implicit: avgRsi() }"></ng-container>
+                                    <span class="card-label">BTC + ETH RSI(14)</span>
+                                    @if (avgRsi()?.stale) { <span class="metric-stale" role="status">Eski veri</span> }
 
                                   </div>
 
@@ -322,6 +338,7 @@
                                       <div class="card-face card-face--back"
                                         id="metric-detail-rsi" [attr.aria-hidden]="flippedCards()['rsi'] ? 'false' : 'true'" [attr.inert]="flippedCards()['rsi'] ? null : ''">
                                         <div class="card-back-title">BTC+ETH Günlük RSI(14)</div>
+                            <ng-container *ngTemplateOutlet="metricMeta; context: { $implicit: avgRsi() }"></ng-container>
                                         <div class="card-back-body">
                                           <p>Binance BTCUSDT ve ETHUSDT için 250 kapanmış UTC günlük mumdan Wilder RSI(14) hesaplanır; iki sonuç eşit ağırlıkla ortalanır.</p>
                                           <p><strong>RSI ≤ 30 Aşırı Satım:</strong> Potansiyel toparlanma sinyali olabilir.</p>
@@ -371,9 +388,6 @@
                         <ng-template #metricMeta let-m>
                           @if (m) {
                             <div class="metric-meta">
-                              @if (m.stale) {
-                                <span class="metric-stale" role="status">Eski veri</span>
-                              }
                               <span>Veri: {{ m.asOf ? (m.asOf | date: 'dd.MM.yyyy HH:mm': 'UTC') + ' UTC' : 'tarihi bilinmiyor' }}</span>
                               <span>Çekilme: {{ m.fetchedAt | date: 'dd.MM.yyyy HH:mm': 'UTC' }} UTC</span>
                               @if (m.key !== 'fng') {

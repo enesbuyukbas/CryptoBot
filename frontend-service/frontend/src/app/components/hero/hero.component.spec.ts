@@ -52,6 +52,23 @@ describe('Hero A09 metrics', () => {
     expect(element.textContent).toContain('30 gün');
   });
 
+  it('keeps provenance on the back and plots only the supplied 24h change', () => {
+    flushAll(); fixture.detectChanges();
+    const root = fixture.nativeElement as HTMLElement;
+    root.querySelectorAll('.card-face--front').forEach(face => expect(face.querySelector('.metric-meta')).toBeNull());
+    expect(root.querySelectorAll('.card-face--back .metric-meta').length).toBe(4);
+    expect(root.querySelector('.mcap-change-track')).toBeNull();
+    for (const value of [-4, 4, 0, -15, 15]) {
+      component.market.update(m => m ? { ...m, change24h: value } : m);
+      fixture.detectChanges();
+      const fill = root.querySelector('.mcap-change-fill') as HTMLElement;
+      expect(fill.style.width).toBe(`${Math.min(Math.abs(value), 10) * 5}%`);
+      expect(fill.style.left).toBe(`${value < 0 ? 50 - Math.min(Math.abs(value), 10) * 5 : 50}%`);
+      expect(fill.classList.contains('is-negative')).toBe(value < 0);
+      expect(root.querySelector('.mcap-change-track')!.getAttribute('aria-label')).toContain(`${value}%`);
+    }
+  });
+
   it('A12 keeps hidden slides inert and detail controls keyboard reachable', () => {
     flushAll(); fixture.detectChanges();
     const root: HTMLElement = fixture.nativeElement;
@@ -72,6 +89,24 @@ describe('Hero A09 metrics', () => {
     button.dispatchEvent(space); fixture.detectChanges();
     expect(space.defaultPrevented).toBeTrue();
     expect(button.getAttribute('aria-expanded')).toBe('true');
+  });
+
+  it('aligns chart areas and values despite wrapped titles and a stale provider', () => {
+    flushAll(); component.market.update(m => m ? { ...m, stale: true } : m);
+    component.go(1); fixture.detectChanges();
+    const root = fixture.nativeElement as HTMLElement;
+    const grid = root.querySelector('.metrics-grid') as HTMLElement;
+    grid.style.cssText = 'display:grid;width:1120px;grid-template-columns:repeat(4,minmax(0,1fr));';
+    root.querySelectorAll<HTMLElement>('.metric-card').forEach(card => {
+      card.style.display = 'flex'; card.style.animation = 'none';
+    });
+    const tops = ['.fng-value-box', '.mcap-value-box', '.alt-value-box', '.rsi-value-box']
+      .map(selector => root.querySelector(selector)!.getBoundingClientRect().top);
+    expect(Math.max(...tops) - Math.min(...tops)).toBeLessThan(1);
+    const alt = root.querySelector('.alt-progress-bar')!.getBoundingClientRect();
+    const rsi = root.querySelector('.rsi-scale-bar')!.getBoundingClientRect();
+    expect(Math.abs(alt.top - rsi.top)).toBeLessThan(1);
+    expect(alt.height).toBeGreaterThan(0);
   });
 
   it('preserves unknown observation date instead of replacing it with fetch time', () => {
