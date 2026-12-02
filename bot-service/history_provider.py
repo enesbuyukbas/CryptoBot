@@ -1,6 +1,8 @@
 """Bounded Binance history adapter. HTTP errors/gaps never become terminal evidence."""
 from datetime import datetime, timezone
 from math import isfinite
+from collections import OrderedDict
+from threading import RLock
 from outcome_evaluator import History, Interval, Trade, stamp
 from signal_contract import require, utc
 from work_budget import checkpoint, DeadlineExceeded
@@ -15,11 +17,74 @@ def timestamp(ms):
 
 
 class BinanceHistoryProvider:
-    def __init__(self, get_json, *, max_trade_pages=20):
+    def __init__(self, get_json, *, max_trade_pages=20, max_cached_minutes=512, max_cached_trades=10000):
         self.get_json = get_json
         self.max_trade_pages = max_trade_pages
+        require(type(max_cached_minutes) is int and max_cached_minutes >= 0, 'Invalid candle cache budget')
+        require(type(max_cached_trades) is int and max_cached_trades >= 0, 'Invalid trade cache budget')
+        self.max_cached_minutes = max_cached_minutes
+        self.max_cached_trades = max_cached_trades
+        self._lock = RLock()
+        self.clear_cache()
+
+    def clear_cache(self):
+        """Invocation-local evidence only; never persisted or shared across Lambdas."""
+        with self._lock:
+            self._minutes = OrderedDict()
+            self._trades = OrderedDict()
+            self._trade_count = 0
+
+    @staticmethod
+    def _closed(end):
+        return end <= int(datetime.now(timezone.utc).timestamp() * 1000)
+
+    def _remember_minute(self, symbol, row, fetched_before):
+        if not self.max_cached_minutes or row[0] + 60000 > fetched_before:
+            return
+        low, high = float(row[3]), float(row[2])
+        if not (isfinite(low) and isfinite(high) and 0 < low <= high and type(row[8]) is int and row[8] >= 0):
+            return
+        with self._lock:
+            key = (symbol, row[0])
+            # Only fields used by the evaluator; no mutable upstream list retained.
+            self._minutes[key] = (row[0], None, high, low, None, None, row[6], None, row[8])
+            self._minutes.move_to_end(key)
+            while len(self._minutes) > self.max_cached_minutes:
+                self._minutes.popitem(last=False)
+
+    def _cached_minutes(self, symbol, start, end):
+        with self._lock:
+            keys = [(symbol, minute) for minute in range(start // 60000 * 60000, end, 60000)]
+            if not all(key in self._minutes for key in keys):
+                return None
+            for key in keys: self._minutes.move_to_end(key)
+            return [self._minutes[key] for key in keys]
+
+    def _remember_trades(self, key, count, trades):
+        if not self.max_cached_minutes or not self.max_cached_trades or len(trades) > self.max_cached_trades:
+            return
+        with self._lock:
+            previous = self._trades.pop(key, None)
+            if previous is not None: self._trade_count -= len(previous[1])
+            self._trades[key] = (count, trades)
+            self._trade_count += len(trades)
+            while self._trade_count > self.max_cached_trades or len(self._trades) > self.max_cached_minutes:
+                _, removed = self._trades.popitem(last=False)
+                self._trade_count -= len(removed[1])
 
     def trades(self, symbol, start, end, expected_count=None):
+        checkpoint()
+        key = (symbol, start, end)
+        cacheable = (expected_count is not None and start % 60000 == 0 and
+                     end == start + 60000 and self._closed(end))
+        if cacheable:
+            with self._lock:
+                cached = self._trades.get(key)
+                if cached is not None and cached[0] == expected_count:
+                    self._trades.move_to_end(key)
+                    return cached[1]
+                if cached is not None:
+                    self._trade_count -= len(self._trades.pop(key)[1])
         trades, previous, previous_last = [], None, None
         params = dict(symbol=symbol, startTime=start, endTime=end - 1, limit=1000)
         count = 0
@@ -45,7 +110,9 @@ class BinanceHistoryProvider:
                 previous, previous_last = a, last
             if reached_end or len(page) < 1000:
                 require(expected_count is None or count == expected_count, 'Kline/trade count mismatch')
-                return tuple(trades)
+                result = tuple(trades)
+                if cacheable: self._remember_trades(key, count, result)
+                return result
             require(previous is not None, 'No trade pagination progress')
             params = dict(symbol=symbol, fromId=previous + 1, limit=1000)
         raise ValueError('Trade page budget exhausted; history remains pending')
@@ -58,19 +125,25 @@ class BinanceHistoryProvider:
         if start == end:
             return History('binance', 'spot', contract['symbol'], ())
         try:
-            rows = self.get_json('/api/v3/klines', dict(symbol=contract['symbol'], interval='1m',
-                startTime=start // 60000 * 60000, endTime=end - 1, limit=1000))
+            checkpoint()
+            fetched_before = int(datetime.now(timezone.utc).timestamp() * 1000)
+            rows = self._cached_minutes(contract['symbol'], start, end)
+            if rows is None:
+                rows = self.get_json('/api/v3/klines', dict(symbol=contract['symbol'], interval='1m',
+                    startTime=start // 60000 * 60000, endTime=end - 1, limit=1000))
             require(isinstance(rows, list), 'Invalid kline response')
             by_time = {}
             previous = None
             for row in rows:
-                require(isinstance(row, list) and len(row) >= 9, 'Invalid kline')
+                require(isinstance(row, (list, tuple)) and len(row) >= 9, 'Invalid kline')
                 t = row[0]
                 require(type(t) is int and t % 60000 == 0 and row[6] == t + 59999,
                         'Invalid minute bounds')
                 require(previous is None or t > previous, 'Repeated/regressed kline page')
                 previous = t
                 by_time[t] = row
+            for row in rows:
+                self._remember_minute(contract['symbol'], row, fetched_before)
             cursor = start
             levels = contract['entry']['levels']
             low_level, high_level = sorted((levels['stopLoss'], levels['targetPrice']))

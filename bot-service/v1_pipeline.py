@@ -21,6 +21,7 @@ class V1Pipeline:
         self.strategy = strategy_definition(revision)
 
     def initialize(self):
+        self.history.clear_cache()
         require(self.repo.db.signal_migration_a05.find_one({'state': 'completed'}) is not None,
                 'Reviewed migration must complete before v1 activation')
         require(self.repo.db.signal_migration_a05.find_one({'state': 'started'}) is None,

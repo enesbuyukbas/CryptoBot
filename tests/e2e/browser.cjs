@@ -94,6 +94,8 @@ const delay = ms => new Promise(r=>setTimeout(r,ms));
     fs.writeFileSync(path.join(output,'desktop.png'),Buffer.from((await send('Page.captureScreenshot')).data,'base64'));
     await send('Emulation.setDeviceMetricsOverride',{width:375,height:900,deviceScaleFactor:1,mobile:false});
     await until("[...document.querySelectorAll('.signal-mobile-card')].some(e=>e.getBoundingClientRect().width>0)");
+    // Responsive layout/animations may finish after the first card becomes visible.
+    await until("document.documentElement.scrollWidth <= innerWidth + 1");
     assert.ok(await evaluate("document.documentElement.scrollWidth <= innerWidth + 1"),'mobile horizontal overflow');
     await evaluate("window.scrollTo({top:[...document.querySelectorAll('.signal-mobile-card')].find(e=>e.getBoundingClientRect().width>0).getBoundingClientRect().top+scrollY-80,behavior:'instant'})");
     fs.writeFileSync(path.join(output,'mobile.png'),Buffer.from((await send('Page.captureScreenshot')).data,'base64'));
