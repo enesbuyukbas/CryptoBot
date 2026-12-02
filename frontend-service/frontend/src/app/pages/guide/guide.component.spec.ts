@@ -54,4 +54,27 @@ describe('Guide table fields', () => {
     } finally { fixture.destroy(); }
   });
 
+  it('keeps one FAQ open and preserves it when the language changes', async () => {
+    await TestBed.configureTestingModule({ imports: [GuideComponent] }).compileComponents();
+    const fixture = TestBed.createComponent(GuideComponent);
+    const language = TestBed.inject(LanguageService);
+    language.setLanguage('tr'); fixture.detectChanges();
+    try {
+      const root: HTMLElement = fixture.nativeElement;
+      const buttons = root.querySelectorAll<HTMLButtonElement>('.faq-question');
+      buttons[0].click(); fixture.detectChanges();
+      expect(buttons[0].getAttribute('aria-expanded')).toBe('true');
+      buttons[1].click(); fixture.detectChanges();
+      expect(buttons[0].getAttribute('aria-expanded')).toBe('false');
+      expect(root.querySelector('#faq-0')!.hasAttribute('inert')).toBeTrue();
+      expect(root.querySelector('#faq-1')!.getAttribute('aria-hidden')).toBe('false');
+      language.setLanguage('en'); fixture.detectChanges();
+      expect(buttons[1].textContent).toContain('Why do some symbols have no signal?');
+      expect(buttons[1].getAttribute('aria-expanded')).toBe('true');
+      expect(root.querySelector('#faq-1')!.textContent).toContain('Sufficient historical data');
+      buttons[1].click(); fixture.detectChanges();
+      expect(fixture.componentInstance.faqs.every(faq => !faq.open)).toBeTrue();
+    } finally { fixture.destroy(); }
+  });
+
 });

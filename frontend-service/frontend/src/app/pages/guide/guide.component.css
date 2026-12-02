@@ -726,3 +726,21 @@ button.ind-header, button.faq-question { width: 100%; border: 0; background: tra
   .reason-guide-button { padding: 10px 12px; }
 }
 @media (prefers-reduced-motion: reduce) { .reason-detail, .reason-guide-button { transition: none; } }
+
+/* FAQ disclosures share the guide's restrained surfaces and motion. */
+.faq-list { max-width: 1000px; margin-top: 28px; gap: 10px; }
+.faq-item { background: #101e35; border-color: #2b405c; border-radius: 8px; cursor: default; }
+.faq-item.open { border-color: #34849a; }
+button.faq-question { min-height: 64px; height: auto; padding: 20px 24px; gap: 18px; font-size: 14px; font-weight: 500; line-height: 1.6; }
+.faq-question:hover { background: #ffffff03; }
+.faq-question:focus-visible { outline: 2px solid #06b6d4; outline-offset: -3px; }
+.faq-arrow { font-size: 22px; line-height: 1; margin: 0; }
+.faq-item .faq-answer { display: grid; grid-template-rows: 0fr; max-height: none; padding: 0; opacity: 0; transition: grid-template-rows .3s ease, opacity .25s ease; }
+.faq-item.open .faq-answer { grid-template-rows: 1fr; padding: 0; opacity: 1; }
+.faq-answer-inner { min-height: 0; overflow: hidden; }
+.faq-answer p { margin: 0 24px; padding: 0 0 22px; max-width: 850px; color: #adbed1; font-size: 13px; line-height: 1.85; }
+@media (max-width: 768px) {
+  button.faq-question { padding: 18px 16px; }
+  .faq-answer p { margin: 0 16px; padding-bottom: 18px; }
+}
+@media (prefers-reduced-motion: reduce) { .faq-item .faq-answer { transition: none; } }

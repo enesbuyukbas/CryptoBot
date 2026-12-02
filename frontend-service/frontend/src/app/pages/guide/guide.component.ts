@@ -317,48 +317,52 @@ export class GuideComponent {
   }
 ];
 
-  // FAQ data
+  toggleFaq(index: number): void {
+    const shouldOpen = !this.faqs[index].open;
+    this.faqs.forEach((faq, i) => faq.open = i === index && shouldOpen);
+  }
+
   faqs: Array<{ open: boolean; q: string; a: string }> = [
-    {
-      open: false,
-      q: 'Sinyaller ne sıklıkla güncelleniyor?',
-      a: 'Açık sinyaller ve geçmiş listesi ekranda yaklaşık 30 saniyede bir yenilenir. Bu, her yenilemede yeni sinyal üretileceği anlamına gelmez.'
-    },
-    {
-      open: false,
-      q: 'İşlem açmak için strength değeri kaç olmalı?',
-      a: 'Strength teknik koşulların puanıdır; risk veya başarı yüzdesi değildir. Filtre, seçilen eşikten düşük puanları gizler.'
-    },
-    {
-      open: false,
-      q: 'LONG ve SHORT sinyallerinin farkı nedir?',
-      a: 'LONG yükseliş, SHORT düşüş yönlü teknik beklentiyi belirtir; fiyat hareketini garanti etmez. Spot işlemlerde genellikle sadece LONG sinyaller kullanılır.'
-    },
-    {
-      open: false,
-      q: 'Hangi zaman dilimi daha güvenilir?',
-      a: '15m, 1h, 4h ve 1d farklı mum süreleridir. Güvenilirlik karşılaştırması için doğrulanmış performans ölçümü gerekir.'
-    },
-    {
-      open: false,
-      q: 'Reasons (Nedenler) etiketleri ne işe yarar?',
-      a: 'Her etiket bir teknik analiz göstergesini temsil eder. Ne kadar çok ve farklı kategoriden etiket varsa, sinyal o kadar güçlüdür.'
-    },
-    {
-      open: false,
-      q: 'Bu sinyaller yatırım tavsiyesi midir?',
-      a: 'Hayır. Platformumuz teknik analiz verileri sunar, yatırım tavsiyesi vermez. Tüm kararlar kullanıcıya aittir. Kripto para piyasaları yüksek risk içerir.'
-    },
-    {
-      open: false,
-      q: 'Entry ve Current fiyat arasındaki fark ne anlama geliyor?',
-      a: 'Entry, sinyalin ilk oluştuğu andaki fiyattır ve değişmez. Current ise Binance\'dan anlık çekilen güncel fiyattır. İkisi arasındaki fark, Change sütununda yüzde olarak gösterilir.'
-    },
-    {
-      open: false,
-      q: 'Outcome sütunu nasıl çalışıyor?',
-      a: 'Outcome, kayıtlı TP/SL sonucunu gösterir. Ekranın yenilenme sıklığı sonuç hesaplama sıklığı değildir; eski kayıtlardaki sonuçlar kesin işlem getirisi olarak yorumlanmamalıdır.'
-    },
-  ];
+  {
+    "open": false,
+    "q": "Sinyaller ne sıklıkla güncelleniyor?",
+    "a": "Ekrandaki listeler ve fiyatlar yaklaşık 30 saniyede bir yenilenir. Yeni sinyal üretimi ise seçilen zaman diliminin kapanmış mumlarına ve analiz koşullarına bağlıdır. Her ekran yenilemesi yeni bir sinyal anlamına gelmez."
+  },
+  {
+    "open": false,
+    "q": "Neden bazı sembollerde sinyal yok?",
+    "a": "Bot her sembol için sinyal üretmez. Yeterli geçmiş veri bulunmalı ve trend, momentum ile diğer analiz koşulları sağlanmalıdır. Filtreleriniz de listede hangi sinyallerin göründüğünü belirler."
+  },
+  {
+    "open": false,
+    "q": "Güç puanı ve gösterge sayısı ne anlatır?",
+    "a": "Güç, teknik koşulların 100 üzerinden birleşik puanıdır; başarı yüzdesi değildir. Göstergeler puana farklı katkılar yapar. Bu yüzden daha çok etiket, tek başına daha güçlü bir sinyal anlamına gelmez."
+  },
+  {
+    "open": false,
+    "q": "Hangi zaman dilimini seçmeliyim?",
+    "a": "15m, 1h, 4h ve 1d analizde kullanılan mumun süresini belirtir. Kısa zaman dilimleri daha kısa vadeli hareketleri gösterir. Zaman dilimi tek başına güvenilirlik veya başarı ölçüsü değildir; aynı sembolde farklı yönler görülebilir."
+  },
+  {
+    "open": false,
+    "q": "Giriş, güncel fiyat ve değişim nasıl okunur?",
+    "a": "Giriş, sinyalin kayıtlı başlangıç fiyatıdır; güncel fiyat yenilendikçe değişmez. Değişim, güncel fiyatın girişe göre yüzde farkıdır. SHORT sinyalinde fiyatın düşmesi senaryonun yönüne uygundur; bu sütun gerçekleşmiş işlem getirisi göstermez."
+  },
+  {
+    "open": false,
+    "q": "Aktif sinyal ile geçmiş kayıt arasındaki fark nedir?",
+    "a": "Aktif listede geçerliliği devam eden açık sinyaller yer alır. Hedefe veya Stop Loss seviyesine ulaşan ya da geçerlilik süresi biten sinyaller geçmişte gösterilir. Sürenin dolması, hedefe veya Stop Loss seviyesine ulaşıldığı anlamına gelmez."
+  },
+  {
+    "open": false,
+    "q": "Sonuç neden henüz belli değil?",
+    "a": "Hedef ve Stop Loss temasları zaman sırasına göre değerlendirilir. Gerekli piyasa verisi eksikse sonuç kesinleştirilmez; veri tamamlandığında değerlendirme sürer. Güncel fiyatın bir seviyeyi geçmiş görünmesi, o seviyeye ilk ulaşıldığını tek başına kanıtlamaz."
+  },
+  {
+    "open": false,
+    "q": "Platform benim adıma işlem açıyor mu?",
+    "a": "Hayır. TrendiePilot teknik analiz senaryolarını gösterir; sizin adınıza alım veya satım yapmaz. LONG yükseliş, SHORT düşüş yönlü senaryoyu belirtir. Sinyaller yatırım tavsiyesi veya sonuç garantisi değildir."
+  }
+];
 
 }

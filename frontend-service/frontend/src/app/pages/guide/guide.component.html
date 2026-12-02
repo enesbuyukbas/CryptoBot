@@ -198,12 +198,12 @@
     @for (faq of faqs; track faq; let i = $index) {
       <div class="faq-item"
         [class.open]="faq.open">
-        <button type="button" class="faq-question" (click)="faq.open = !faq.open" [attr.aria-expanded]="faq.open" [attr.aria-controls]="'faq-' + i">
+        <button type="button" class="faq-question" (click)="toggleFaq(i)" [attr.aria-expanded]="faq.open" [attr.aria-controls]="'faq-' + i">
           <span>{{ (faq.q) | translate }}</span>
-          <span class="faq-arrow" aria-hidden="true">{{ faq.open ? '▲' : '▼' }}</span>
+          <span class="faq-arrow" aria-hidden="true">{{ faq.open ? '−' : '+' }}</span>
         </button>
-        <div class="faq-answer" [id]="'faq-' + i" [hidden]="!faq.open">
-          <p>{{ (faq.a) | translate }}</p>
+        <div class="faq-answer" [id]="'faq-' + i" [attr.aria-hidden]="!faq.open" [attr.inert]="!faq.open ? '' : null">
+          <div class="faq-answer-inner"><p>{{ faq.a | translate }}</p></div>
         </div>
       </div>
     }
