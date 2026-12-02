@@ -147,7 +147,7 @@ export class GuideComponent {
     "name": "Ended At",
     "value": "02 Ara · 19:12",
     "short": "Sonucun kaydedildiği zaman",
-    "detail": "Geçmiş tablosunda sinyalin bitiş zamanını gösterir. Doğrulanmamış eski kayıtlar görünümünde ise bu alan eski analiz mumunun zamanını gösterir.",
+    "detail": "Geçmiş tablosunda sinyalin bitiş zamanını gösterir.",
     "active": false
   },
   {

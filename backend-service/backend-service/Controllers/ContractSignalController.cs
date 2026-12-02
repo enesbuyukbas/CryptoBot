@@ -13,8 +13,8 @@ public sealed class ContractSignalController(ContractSignalService service) : Co
     public Task<ActionResult<SignalPagedResponseDto>> Filtered([FromQuery] SignalQuery query, CancellationToken ct)
         => Read(query, false, ct);
     [HttpGet("legacy")]
-    public Task<ActionResult<SignalPagedResponseDto>> Legacy([FromQuery] SignalQuery query, CancellationToken ct)
-        => Read(query, true, ct);
+    public IActionResult Legacy() => StatusCode(StatusCodes.Status410Gone,
+        new { error = "Legacy signal history has been retired." });
     private async Task<ActionResult<SignalPagedResponseDto>> Read(SignalQuery query, bool legacy, CancellationToken ct)
     {
         if (!service.Enabled) return StatusCode(503, new { error = "Contract reader is not activated." });

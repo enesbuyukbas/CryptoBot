@@ -36,7 +36,6 @@ export class SignalTableComponent implements OnInit, OnDestroy {
 
   // Active tab
   activeTab: 'open' | 'closed' = 'open';
-  showLegacyHistory = false;
 
   // All signals for multi-timeframe availability check
   allTimeframeSignals: Map<string, Signal[]> = new Map();
@@ -191,7 +190,7 @@ export class SignalTableComponent implements OnInit, OnDestroy {
       symbol: this.symbolSearch || undefined,
       direction: this.selectedDirection || undefined,
       minStrength: this.minStrength > 0 ? this.minStrength : undefined,
-      legacy: this.showLegacyHistory, status: 'closed', page: this.historyCurrentPage, pageSize: this.historyPageSize
+      status: 'closed', page: this.historyCurrentPage, pageSize: this.historyPageSize
     };
     this.request('history', this.signalService.getFilteredSignals(filter), data => {
       this.historyPagedResponse = data;
@@ -202,12 +201,6 @@ export class SignalTableComponent implements OnInit, OnDestroy {
       this.historyError = 'History could not be updated. Any displayed data is from the last successful request.';
       this.isHistoryLoading = false;
     }, background);
-  }
-
-  toggleLegacyHistory(): void {
-    this.showLegacyHistory = !this.showLegacyHistory;
-    this.historyCurrentPage = 1;
-    this.loadHistorySignals();
   }
 
   onTabChange(tab: 'open' | 'closed'): void {

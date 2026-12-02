@@ -247,17 +247,12 @@ describe('SignalTable A11 history and identity', () => {
     expect(component.historyTime(signal)).toBe(signal.endedAt);
   });
 
-  it('A14 isolates legacy history and never treats legacy flags as verified results', () => {
-    component.activeTab = 'closed';
-    component.historyCurrentPage = 3;
-    component.toggleLegacyHistory();
-    const req = http.expectOne(r => r.url.includes('/api/v1/signals/legacy?'));
-    expect(req.request.url).toContain('page=1');
-    const legacy = sample('legacy'); legacy.recordClass = 'legacy_unverified';
-    req.flush({items: [legacy], page: 1, pageSize: 10, totalCount: 1, totalPages: 1, timeframe: '15m'});
-    expect(component.getOutcomeLabel(legacy)).toBe('Legacy · unverified');
-    expect(component.isActionable(legacy)).toBeFalse();
-    component.toggleLegacyHistory();
-    http.expectOne(r => r.url.includes('/api/v1/signals/filtered?')).flush({items: [], page: 1, pageSize: 10, totalCount: 0, totalPages: 0, timeframe: '15m'});
+  it('history uses only the current signal endpoint and has no legacy switch', () => {
+    component.onTabChange('closed');
+    const req = http.expectOne(r => r.url.includes('/api/v1/signals/filtered?') && r.url.includes('status=closed'));
+    req.flush({items: [], page: 1, pageSize: 10, totalCount: 0, totalPages: 0, timeframe: '15m'});
+    fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).not.toContain('Doğrulanmamış eski kayıtlar');
+    http.expectNone(r => r.url.includes('/legacy'));
   });
 });

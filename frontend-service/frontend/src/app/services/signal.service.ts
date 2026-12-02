@@ -26,7 +26,7 @@ export class SignalService {
   }
 
   getFilteredSignals(filter: SignalFilter): Observable<SignalPagedResponse> {
-    let url = `${this.apiUrl}/${filter.legacy ? 'legacy' : 'filtered'}?timeframe=${filter.timeframe}&page=${filter.page}&pageSize=${filter.pageSize}`;
+    let url = `${this.apiUrl}/filtered?timeframe=${filter.timeframe}&page=${filter.page}&pageSize=${filter.pageSize}`;
 
     if (filter.symbol) {
       url += `&symbol=${encodeURIComponent(filter.symbol)}`;

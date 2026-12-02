@@ -82,7 +82,7 @@ export const MESSAGE_PAIRS: readonly (readonly [string, string])[] = [
   ["Sonuçla birlikte kaydedilen fiyat", "The price recorded with the outcome"],
   ["Geçmiş tablosunda yer alır. Sonuç için kaydedilen fiyatı gösterir; güncel piyasa fiyatı değildir. Kayıtta fiyat bulunmuyorsa — görünür.", "Shown in history. This is the price recorded for the outcome, not the current market price. If no price is available, — is shown."],
   ["Sonucun kaydedildiği zaman", "When the outcome was recorded"],
-  ["Geçmiş tablosunda sinyalin bitiş zamanını gösterir. Doğrulanmamış eski kayıtlar görünümünde ise bu alan eski analiz mumunun zamanını gösterir.", "Shows the signal end time in history. In the unverified legacy view, this field instead shows the old analysis candle time."],
+  ["Geçmiş tablosunda sinyalin bitiş zamanını gösterir.", "Shows the signal end time in history."],
   ["Analizi destekleyen koşullar", "Conditions supporting the analysis"],
   ["Göstergeler düğmesine basınca teknik etiketler açılır. +4, ilk etiket dışında dört etiket daha olduğunu belirtir. Renkler kategorileri ayırır; etiket sayısı tek başına güvenilirlik ölçüsü değildir.", "Click the reasons button to reveal the technical labels. +4 means four more labels besides the first. Colours distinguish categories; label count alone does not measure reliability."],
   ["Alanı seçin; açıklamasını ve örneğini inceleyin.", "Select a field to explore its explanation and example."],

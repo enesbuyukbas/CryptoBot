@@ -56,10 +56,6 @@
   <!-- FILTER SECTION -->
   <div class="dashboard-heading"><h2 class="page-section-title">{{ 'Technical Analysis' | translate }}</h2></div>
 
-  @if (activeTab === 'closed') {
-    <button type="button" class="btn btn-outline-secondary mb-2" [attr.aria-pressed]="showLegacyHistory" (click)="toggleLegacyHistory()">{{ 'Doğrulanmamış eski kayıtlar' | translate }}</button>
-    @if (showLegacyHistory) { <p role="status">{{ 'Eski kayıtlar salt okunurdur; doğrulanmış sonuçlarla karıştırılmaz. Tarih, eski analiz mumunun zamanıdır.' | translate }}</p> }
-  }
   <!-- TABS -->
   <div class="signal-tabs mb-4" role="group" [attr.aria-label]="'Signal list' | translate">
     <button class="signal-tab-btn" [class.active]="activeTab === 'open'" [attr.aria-pressed]="activeTab === 'open'" (click)="onTabChange('open')">
@@ -442,7 +438,7 @@
                               <th scope="col" class="numeric-cell">{{ 'Stop Loss' | translate }}</th>
                               <th scope="col" class="center-cell">{{ 'Outcome' | translate }}</th>
                               <th scope="col" class="numeric-cell">{{ 'Outcome Price' | translate }}</th>
-                              <th scope="col">{{ (showLegacyHistory ? 'Legacy candle time' : 'Ended At') | translate }}</th>
+                              <th scope="col">{{ 'Ended At' | translate }}</th>
                               <th scope="col">{{ 'Reasons' | translate }}</th>
                             </tr>
                           </thead>
@@ -547,7 +543,7 @@
                               <span class="signal-card-value">{{ signal.outcomePrice ? formatPrice(signal.outcomePrice) : '—' }}</span>
                             </div>
                             <div class="signal-card-row">
-                              <span class="signal-card-label">{{ (showLegacyHistory ? 'Legacy candle time' : 'Ended At') | translate }}</span>
+                              <span class="signal-card-label">{{ 'Ended At' | translate }}</span>
                               <span class="signal-card-value" style="font-size:0.8rem;"><time [attr.datetime]="historyTime(signal)" [attr.title]="formatDateTime(historyTime(signal))" [attr.aria-label]="formatDateTime(historyTime(signal))">{{ formatCompactDateTime(historyTime(signal)) }}</time></span>
                             </div>
                           </div>
