@@ -279,3 +279,41 @@ class RepositoryIntegrationTests(unittest.TestCase):
         for name in self.db.list_collection_names():
             for index in self.db[name].list_indexes():
                 self.assertNotIn('expireAfterSeconds', index)
+
+    def test_compact_receipt_preserves_replay_after_signal_deletion(self):
+        from bson import BSON
+        c = candidate()
+        self.repo.record_observation(c)
+        receipt = self.repo.observations.find_one()
+        self.assertNotIn('observation', receipt)
+        self.assertEqual(receipt['candleClosedAt'], c['latestObservation']['candleClosedAt'])
+        old = {k:v for k,v in receipt.items() if k != 'candleClosedAt'}
+        old['observation'] = c['latestObservation']
+        self.assertLess(len(BSON.encode(receipt)), len(BSON.encode(old)) * .6)
+        self.assertEqual(self.repo.get_signal(c['signalId'])['contract']['entry'], c['entry'])
+        self.repo.commit_evaluation(c['signalId'], 1, resolution(c))
+        self.repo.signals.delete_one({'_id': ObjectId(c['signalId'])})
+        self.assertEqual(self.repo.record_observation(c).action, 'duplicate')
+        self.assertEqual(self.repo.signals.count_documents({}), 0)
+        changed = deepcopy(c)
+        for obs in (changed['entry']['analysis'], changed['latestObservation']):
+            obs['strength'] -= 1
+        with self.assertRaises(ObservationConflict): self.repo.record_observation(changed)
+        self.assertEqual(self.repo.observations.count_documents({}), 1)
+
+    def test_full_legacy_receipt_remains_compatible_with_compact_writer(self):
+        c = candidate()
+        self.repo.record_observation(c)
+        self.repo.observations.update_one({}, {'$unset': {'candleClosedAt': ''},
+            '$set': {'observation': c['latestObservation']}})
+        # Existing test/staging databases may contain the original index.
+        self.repo.observations.create_index([('scopeKey',1),('observation.candleClosedAt',1)],name='scope_candle')
+        self.repo.initialize()
+        self.assertEqual(self.repo.record_observation(c).action, 'duplicate')
+        self.repo.record_observation(candidate(1))
+        self.assertEqual(self.repo.observations.count_documents({'observation': {'$exists':True}}),1)
+        self.assertEqual(self.repo.observations.count_documents({'candleClosedAt': {'$exists':True}}),1)
+        changed = deepcopy(c)
+        for obs in (changed['entry']['analysis'], changed['latestObservation']):
+            obs['strength'] -= 1
+        with self.assertRaises(ObservationConflict): self.repo.record_observation(changed)

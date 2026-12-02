@@ -1,4 +1,4 @@
-"""Transactional v1 writer, deliberately not wired into the legacy bot entrypoints.
+"""Transactional v1 writer with compact replay receipts.
 
 Requires an explicitly injected replica-set database and explicit initialize().
 No .env/config imports, implicit connection, legacy collection, or TTL changes.
@@ -67,7 +67,7 @@ class ContractRepository:
             [("scopeKey", 1), ("contract.entry.analysis.observationId", 1)],
             unique=True, name="unique_opening_observation")
         self.signals.create_index([("scopeKey", 1), ("contract.status", 1)], name="scope_status")
-        self.observations.create_index([("scopeKey", 1), ("observation.candleClosedAt", 1)], name="scope_candle")
+        self.observations.create_index([("scopeKey", 1), ("candleClosedAt", 1)], name="scope_candle_compact")
         self._initialized = True
 
     def _transaction(self, callback):
@@ -114,10 +114,13 @@ class ContractRepository:
         return self.signals.find_one({"_id": ObjectId(reservation["activeSignalId"]), "contract.status": "open"})
 
     def _receipt(self, candidate, key, result, session):
+        # Replay compares identity and canonical evidence hash, not the full
+        # observation. Entry/latest analyses remain in the signal contract.
         observation = candidate["latestObservation"]
         self.observations.insert_one({
             "_id": observation["observationId"], "scopeKey": key,
-            "evidenceHash": evidence_fingerprint(observation), "observation": observation,
+            "evidenceHash": evidence_fingerprint(observation),
+            "candleClosedAt": observation["candleClosedAt"],
             "signalId": result.signal_id, "action": result.action}, session=session)
 
     def _apply_evaluation(self, current, expected_revision, updated, session, now):
