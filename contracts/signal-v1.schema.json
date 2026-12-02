@@ -1,0 +1,138 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "urn:trendiepilot:signal:1",
+  "title": "TrendiePilot signal contract version 1",
+  "description": "Design contract. Existing writers do not emit this structure yet. No field implies a real trade or exchange fill.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "signalId", "venue", "market", "symbol", "timeframe", "direction", "scenario", "strategy", "entry", "latestObservation", "publishedAt", "validUntil", "status", "endedAt", "resolvedAt", "retentionUntil", "evaluationVersion", "coverage", "outcome"],
+  "properties": {
+    "schemaVersion": { "const": 1 },
+    "signalId": { "$ref": "#/definitions/signalId" },
+    "venue": { "const": "binance" },
+    "market": { "const": "spot" },
+    "symbol": { "type": "string", "pattern": "^[A-Z0-9]+USDT$" },
+    "timeframe": { "enum": ["15m", "1h", "4h", "1d"] },
+    "direction": { "enum": ["BUY", "SELL"] },
+    "scenario": { "enum": ["theoretical_long", "theoretical_short"] },
+    "strategy": {
+      "type": "object", "additionalProperties": false,
+      "required": ["id", "version", "implementationRevision", "indicatorRuntime", "parameters"],
+      "properties": {
+        "id": { "type": "string", "minLength": 1 },
+        "version": { "type": "string", "minLength": 1 },
+        "implementationRevision": { "type": "string", "pattern": "^[a-f0-9]{40}$" },
+        "indicatorRuntime": { "type": "string", "minLength": 1 },
+        "parameters": {
+          "type": "object", "minProperties": 1,
+          "description": "Frozen resolved numeric parameters; rule implementation is retrievable by implementationRevision. Changes require a new strategy version.",
+          "additionalProperties": { "type": "number" }
+        }
+      }
+    },
+    "entry": {
+      "type": "object", "additionalProperties": false,
+      "required": ["price", "observedAt", "source", "analysis", "levels"],
+      "properties": {
+        "price": { "$ref": "#/definitions/positive" },
+        "observedAt": { "$ref": "#/definitions/utc" },
+        "source": { "const": "binance_spot_ticker" },
+        "analysis": { "$ref": "#/definitions/observation" },
+        "levels": {
+          "type": "object", "additionalProperties": false,
+          "required": ["stopLoss", "targetPrice", "riskReward", "riskAmount", "rewardAmount"],
+          "properties": {
+            "stopLoss": { "$ref": "#/definitions/positive" },
+            "targetPrice": { "$ref": "#/definitions/positive" },
+            "riskReward": { "$ref": "#/definitions/positive" },
+            "riskAmount": { "$ref": "#/definitions/positive" },
+            "rewardAmount": { "$ref": "#/definitions/positive" }
+          }
+        }
+      }
+    },
+    "latestObservation": { "$ref": "#/definitions/observation" },
+    "publishedAt": { "$ref": "#/definitions/utc" },
+    "validUntil": { "$ref": "#/definitions/utc" },
+    "status": { "enum": ["open", "tp_hit", "sl_hit", "superseded", "expired", "ambiguous"] },
+    "endedAt": { "$ref": "#/definitions/nullableUtc" },
+    "resolvedAt": { "$ref": "#/definitions/nullableUtc" },
+    "retentionUntil": { "$ref": "#/definitions/nullableUtc" },
+    "evaluationVersion": { "type": "string", "minLength": 1 },
+    "coverage": {
+      "type": "object", "additionalProperties": false,
+      "required": ["status", "from", "checkedThrough", "gaps"],
+      "properties": {
+        "status": { "enum": ["pending", "complete", "gap"] },
+        "from": { "$ref": "#/definitions/utc" },
+        "checkedThrough": { "$ref": "#/definitions/nullableUtc" },
+        "gaps": { "type": "array", "items": { "$ref": "#/definitions/interval" } }
+      }
+    },
+    "outcome": {
+      "anyOf": [
+        { "type": "null" },
+        {
+          "type": "object", "additionalProperties": false,
+          "required": ["touchAt", "touchPrice", "observedAt", "observedPrice", "uncertainInterval", "reason", "supersededBySignalId"],
+          "properties": {
+            "touchAt": { "$ref": "#/definitions/nullableUtc" },
+            "touchPrice": { "anyOf": [{ "$ref": "#/definitions/positive" }, { "type": "null" }] },
+            "observedAt": { "$ref": "#/definitions/nullableUtc" },
+            "observedPrice": { "anyOf": [{ "$ref": "#/definitions/positive" }, { "type": "null" }] },
+            "uncertainInterval": { "anyOf": [{ "$ref": "#/definitions/interval" }, { "type": "null" }] },
+            "reason": { "enum": ["target_touched", "stop_touched", "direction_changed", "strategy_changed", "validity_elapsed", "double_touch", "unrecoverable_gap"] },
+            "supersededBySignalId": { "anyOf": [{ "$ref": "#/definitions/signalId" }, { "type": "null" }] }
+          }
+        }
+      ]
+    }
+  },
+  "allOf": [
+    {
+      "if": { "properties": { "direction": { "const": "BUY" } } },
+      "then": { "properties": { "scenario": { "const": "theoretical_long" } } },
+      "else": { "properties": { "scenario": { "const": "theoretical_short" } } }
+    },
+    {
+      "if": { "properties": { "status": { "const": "open" } } },
+      "then": { "properties": { "endedAt": { "type": "null" }, "resolvedAt": { "type": "null" }, "retentionUntil": { "type": "null" }, "outcome": { "type": "null" } } },
+      "else": { "properties": { "endedAt": { "$ref": "#/definitions/utc" }, "resolvedAt": { "$ref": "#/definitions/utc" }, "retentionUntil": { "$ref": "#/definitions/utc" }, "outcome": { "type": "object" } } }
+    }
+  ],
+  "definitions": {
+    "signalId": { "type": "string", "pattern": "^[a-f0-9]{24}$" },
+    "positive": { "type": "number", "exclusiveMinimum": 0 },
+    "utc": { "type": "string", "format": "date-time", "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}\\.\\d{3}Z$" },
+    "nullableUtc": { "anyOf": [{ "$ref": "#/definitions/utc" }, { "type": "null" }] },
+    "interval": {
+      "type": "object", "additionalProperties": false, "required": ["from", "to"],
+      "properties": { "from": { "$ref": "#/definitions/utc" }, "to": { "$ref": "#/definitions/utc" } }
+    },
+    "observation": {
+      "type": "object", "additionalProperties": false,
+      "required": ["observationId", "candleClosedAt", "analyzedAt", "candleClosePrice", "direction", "strength", "reasons", "indicators"],
+      "properties": {
+        "observationId": { "type": "string", "pattern": "^obs_[a-f0-9]{64}$" },
+        "candleClosedAt": { "$ref": "#/definitions/utc" },
+        "analyzedAt": { "$ref": "#/definitions/utc" },
+        "candleClosePrice": { "$ref": "#/definitions/positive" },
+        "direction": { "enum": ["BUY", "SELL"] },
+        "strength": { "type": "integer", "minimum": 0, "maximum": 100 },
+        "reasons": { "type": "array", "items": { "type": "string", "minLength": 1 } },
+        "indicators": {
+          "type": "object", "additionalProperties": false,
+          "required": ["ema20", "ema50", "ema200", "rsi", "atr", "adx", "plusDi", "minusDi", "roc", "macd", "macdSignal", "volume", "volumeRatio"],
+          "properties": {
+            "ema20": { "$ref": "#/definitions/positive" }, "ema50": { "$ref": "#/definitions/positive" }, "ema200": { "$ref": "#/definitions/positive" },
+            "rsi": { "type": "number", "minimum": 0, "maximum": 100 }, "atr": { "$ref": "#/definitions/positive" },
+            "adx": { "type": "number", "minimum": 0, "maximum": 100 },
+            "plusDi": { "type": "number", "minimum": 0 }, "minusDi": { "type": "number", "minimum": 0 },
+            "roc": { "type": "number" }, "macd": { "type": "number" }, "macdSignal": { "type": "number" },
+            "volume": { "type": "number", "minimum": 0 }, "volumeRatio": { "type": "number", "minimum": 0 }
+          }
+        }
+      }
+    }
+  }
+}

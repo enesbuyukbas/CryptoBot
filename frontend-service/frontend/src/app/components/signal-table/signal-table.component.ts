@@ -1,4 +1,5 @@
-import { Component, inject, OnDestroy, OnInit } from '@angular/core';
+import { Component, HostListener, inject, OnDestroy, OnInit, ChangeDetectionStrategy } from '@angular/core';
+import { Observable, Subscription, timeout } from 'rxjs';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { SignalService } from '../../services/signal.service';
@@ -11,6 +12,7 @@ import { SignalFilter, SignalPagedResponse } from '../../models/signal-filter.mo
   standalone: true,
   imports: [CommonModule, FormsModule],
   templateUrl: './signal-table.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./signal-table.component.css']
 })
 export class SignalTableComponent implements OnInit, OnDestroy {
@@ -30,6 +32,7 @@ export class SignalTableComponent implements OnInit, OnDestroy {
 
   // Active tab
   activeTab: 'open' | 'closed' = 'open';
+  showLegacyHistory = false;
 
   // All signals for multi-timeframe availability check
   allTimeframeSignals: Map<string, Signal[]> = new Map();
@@ -42,6 +45,24 @@ export class SignalTableComponent implements OnInit, OnDestroy {
   minStrengthPresets = [0, 60, 70, 80, 90]; // Quick filter presets
   currentPage: number = 1;
   pageSize: number = 10;
+
+  signalsError: string | null = null;
+  historyError: string | null = null;
+  topError: string | null = null;
+  pricesError: string | null = null;
+  availabilityError: string | null = null;
+  private destroyed = false;
+  private requests = new Map<string, Subscription>();
+  private priceSymbolsKey = '';
+
+  private request<T>(key: string, source: Observable<T>, next: (value: T) => void,
+                     error: () => void, background = false): void {
+    if (this.destroyed) return;
+    const previous = this.requests.get(key);
+    if (background && previous && !previous.closed) return;
+    previous?.unsubscribe();
+    this.requests.set(key, source.pipe(timeout(15_000)).subscribe({ next, error }));
+  }
 
   // Loading state
   isLoading: boolean = false;
@@ -63,38 +84,64 @@ export class SignalTableComponent implements OnInit, OnDestroy {
     this.loadFilteredSignals();
     this.loadHistorySignals();
     this.loadMultiTimeframeData();
+    this.priceRefreshInterval = setInterval(() => {
+      this.loadFilteredSignals(true);
+      this.loadHistorySignals(true);
+      this.loadMultiTimeframeData(true);
+      this.refreshPrices(true);
+    }, this.PRICE_REFRESH_MS);
   }
 
   ngOnDestroy(): void {
+    this.destroyed = true;
+    this.requests.forEach(request => request.unsubscribe());
+    this.requests.clear();
+    this.closeReasonPopover();
     if (this.priceRefreshInterval) {
       clearInterval(this.priceRefreshInterval);
     }
   }
 
-  loadMultiTimeframeData(): void {
+  loadMultiTimeframeData(background = false): void {
+    if (this.destroyed) return;
+    if (!background) this.allTimeframeSignals.clear();
+    this.availabilityError = null;
     // Load all timeframes to show availability badges on symbols
     const timeframes: Array<'15m' | '1h' | '4h' | '1d'> = ['15m', '1h', '4h', '1d'];
     timeframes.forEach(tf => {
       const filter: SignalFilter = {
         timeframe: tf,
         page: 1,
-        pageSize: 1000, // Get all available signals for this timeframe
+        pageSize: 1000, // Bounded availability snapshot; warn if truncated.
+        status: 'open',
+        minStrength: this.minStrength > 0 ? this.minStrength : undefined,
         symbol: this.symbolSearch || undefined,
         direction: this.selectedDirection ? (this.selectedDirection as 'BUY' | 'SELL') : undefined
       };
-      this.signalService.getFilteredSignals(filter).subscribe({
-        next: (data) => {
-          this.allTimeframeSignals.set(tf, data.items ?? []);
-        },
-        error: (err) => {
-          console.error(`Error loading ${tf} signals:`, err);
-          this.allTimeframeSignals.set(tf, []);
+      this.request(`availability-${tf}`, this.signalService.getFilteredSignals(filter), data => {
+        this.allTimeframeSignals.set(tf, data.items ?? []);
+        if (data.totalCount > (data.items?.length ?? 0)) {
+          this.availabilityError = 'Some timeframe badges may be incomplete because the result limit was reached.';
         }
-      });
+      }, () => {
+        this.allTimeframeSignals.delete(tf);
+        this.availabilityError = 'Timeframe availability could not be updated.';
+      }, background);
     });
   }
 
-  loadFilteredSignals(): void {
+  loadFilteredSignals(background = false): void {
+    if (this.destroyed) return;
+    if (!background) {
+      this.signals = [];
+      this.top3Signals = [];
+      this.pagedResponse = null;
+      this.requests.get('prices')?.unsubscribe();
+      this.currentPrices.clear();
+      this.closeReasonPopover();
+    }
+    this.signalsError = null;
+    this.topError = null;
     this.isLoading = true;
 
     const filter: SignalFilter = {
@@ -107,82 +154,76 @@ export class SignalTableComponent implements OnInit, OnDestroy {
       pageSize: this.pageSize
     };
 
-    this.signalService.getFilteredSignals(filter).subscribe({
-      next: (data) => {
-        this.pagedResponse = data;
-        this.signals = data.items ?? [];
-        this.isLoading = false;
-        // Sayfa/filtre değişse bile yeni sembollerin fiyatını çek
-        this.refreshPrices();
-        // İlk yüklemede interval'i başlat
-        if (!this.priceRefreshInterval) {
-          this.priceRefreshInterval = setInterval(() => this.refreshPrices(), this.PRICE_REFRESH_MS);
-        }
-      },
-      error: (err) => {
-        console.error('Error loading filtered signals:', err);
-        this.signals = [];
-        this.pagedResponse = null;
-        this.isLoading = false;
-      }
-    });
+    this.request('signals', this.signalService.getFilteredSignals(filter), data => {
+      this.pagedResponse = data;
+      this.signals = data.items ?? [];
+      if (this.activeTab === 'open') this.reconcilePopover(this.signals);
+      this.isLoading = false;
+      this.refreshPrices();
+    }, () => {
+      this.signalsError = 'Signals could not be updated. Any displayed data is from the last successful request.';
+      this.isLoading = false;
+    }, background);
 
-    // Load top 3 from full filtered result (independent of pagination)
-    // Query page 1 with large pageSize to get all matching signals
-    const topFilter: SignalFilter = {
-      timeframe: this.selectedTimeframe,
-      symbol: this.symbolSearch || undefined,
-      direction: this.selectedDirection ? (this.selectedDirection as 'BUY' | 'SELL') : undefined,
-      minStrength: this.minStrength > 0 ? this.minStrength : undefined,
-      status: 'open',
-      page: 1,
-      pageSize: 1000 // Get many items to find true top 3
-    };
-
-    this.signalService.getFilteredSignals(topFilter).subscribe({
-      next: (data) => {
-        this.updateTop3Signals(data.items ?? []);
-      },
-      error: (err) => {
-        console.error('Error loading top signals:', err);
-        this.top3Signals = [];
-      }
-    });
+    // Server ranks the complete filtered set before applying the top-three limit.
+    this.request('top', this.signalService.getTopSignals(filter), items => {
+      this.top3Signals = items.filter(s => this.isActionable(s));
+    }, () => {
+      this.topError = 'Top signals could not be updated.';
+    }, background);
   }
 
-  loadHistorySignals(): void {
+  loadHistorySignals(background = false): void {
+    if (this.destroyed) return;
+    if (!background) {
+      this.historySignals = [];
+      this.historyPagedResponse = null;
+      this.closeReasonPopover();
+    }
+    this.historyError = null;
     this.isHistoryLoading = true;
-
     const filter: SignalFilter = {
       timeframe: this.selectedTimeframe,
       symbol: this.symbolSearch || undefined,
-      direction: this.selectedDirection ? (this.selectedDirection as 'BUY' | 'SELL') : undefined,
+      direction: this.selectedDirection || undefined,
       minStrength: this.minStrength > 0 ? this.minStrength : undefined,
-      status: 'closed',
-      page: this.historyCurrentPage,
-      pageSize: this.historyPageSize
+      legacy: this.showLegacyHistory, status: 'closed', page: this.historyCurrentPage, pageSize: this.historyPageSize
     };
+    this.request('history', this.signalService.getFilteredSignals(filter), data => {
+      this.historyPagedResponse = data;
+      this.historySignals = data.items ?? [];
+      if (this.activeTab === 'closed') this.reconcilePopover(this.historySignals);
+      this.isHistoryLoading = false;
+    }, () => {
+      this.historyError = 'History could not be updated. Any displayed data is from the last successful request.';
+      this.isHistoryLoading = false;
+    }, background);
+  }
 
-    this.signalService.getFilteredSignals(filter).subscribe({
-      next: (data) => {
-        this.historyPagedResponse = data;
-        this.historySignals = data.items ?? [];
-        this.isHistoryLoading = false;
-      },
-      error: (err) => {
-        console.error('Error loading history signals:', err);
-        this.historySignals = [];
-        this.historyPagedResponse = null;
-        this.isHistoryLoading = false;
-      }
-    });
+  toggleLegacyHistory(): void {
+    this.showLegacyHistory = !this.showLegacyHistory;
+    this.historyCurrentPage = 1;
+    this.loadHistorySignals();
   }
 
   onTabChange(tab: 'open' | 'closed'): void {
+    this.closeReasonPopover();
     this.activeTab = tab;
     if (tab === 'closed') {
+      this.loadHistorySignals();
+    }
+  }
+
+  onPageSizeChange(size: number): void {
+    if (![10, 25, 50, 100].includes(size)) return;
+    if (this.activeTab === 'closed') {
+      this.historyPageSize = size;
       this.historyCurrentPage = 1;
       this.loadHistorySignals();
+    } else {
+      this.pageSize = size;
+      this.currentPage = 1;
+      this.loadFilteredSignals();
     }
   }
 
@@ -217,6 +258,7 @@ export class SignalTableComponent implements OnInit, OnDestroy {
     this.historyCurrentPage = 1;
     this.loadFilteredSignals();
     this.loadHistorySignals();
+    this.loadMultiTimeframeData();
   }
 
   onSymbolSearchChange(): void {
@@ -224,6 +266,7 @@ export class SignalTableComponent implements OnInit, OnDestroy {
     this.historyCurrentPage = 1;
     this.loadFilteredSignals();
     this.loadHistorySignals();
+    this.loadMultiTimeframeData();
   }
 
   onDirectionChange(): void {
@@ -231,6 +274,7 @@ export class SignalTableComponent implements OnInit, OnDestroy {
     this.historyCurrentPage = 1;
     this.loadFilteredSignals();
     this.loadHistorySignals();
+    this.loadMultiTimeframeData();
   }
 
   onStrengthChange(): void {
@@ -238,6 +282,7 @@ export class SignalTableComponent implements OnInit, OnDestroy {
     this.historyCurrentPage = 1;
     this.loadFilteredSignals();
     this.loadHistorySignals();
+    this.loadMultiTimeframeData();
   }
 
   onStrengthPresetChange(preset: number): void {
@@ -246,6 +291,7 @@ export class SignalTableComponent implements OnInit, OnDestroy {
     this.historyCurrentPage = 1;
     this.loadFilteredSignals();
     this.loadHistorySignals();
+    this.loadMultiTimeframeData();
   }
 
   onPageChange(newPage: number): void {
@@ -255,10 +301,15 @@ export class SignalTableComponent implements OnInit, OnDestroy {
     }
   }
 
-  formatPrice(value: number): string {
-    if (value === 0) return '0.00000';
-    if (value < 0.00001) return value.toFixed(8);
-    return value.toFixed(5);
+  formatPrice(value: number | null | undefined): string {
+    if (value == null || !Number.isFinite(value) || value < 0) return '—';
+    // Preserve very small legacy prices instead of displaying a false zero.
+    if (value > 0 && value < 1e-20) return value.toString();
+    return value.toLocaleString('en-US', {
+      useGrouping: false,
+      minimumFractionDigits: 5,
+      maximumFractionDigits: 20
+    });
   }
 
   formatDateTime(dateString: string): string {
@@ -435,7 +486,8 @@ export class SignalTableComponent implements OnInit, OnDestroy {
     timeframes.forEach(tf => {
       if (tf !== this.selectedTimeframe) {
         const signals = this.allTimeframeSignals.get(tf) ?? [];
-        if (signals.some(s => s.symbol === symbol)) {
+        if (signals.some(s => s.symbol === symbol && this.isActionable(s) && s.tpHit == null && s.slHit == null &&
+          s.strength >= this.minStrength && (!this.selectedDirection || s.direction === this.selectedDirection))) {
           active.push(tf);
         }
       }
@@ -470,9 +522,14 @@ export class SignalTableComponent implements OnInit, OnDestroy {
    *  middle         → [1, -1, cur, -1, total]
    */
   getMobilePageNumbers(): number[] {
-    if (!this.pagedResponse) return [1];
-    const total = this.pagedResponse.totalPages;
-    const cur   = this.currentPage;
+    return this.mobilePageNumbers(this.pagedResponse?.totalPages ?? 0, this.currentPage);
+  }
+
+  getHistoryMobilePageNumbers(): number[] {
+    return this.mobilePageNumbers(this.historyPagedResponse?.totalPages ?? 0, this.historyCurrentPage);
+  }
+
+  private mobilePageNumbers(total: number, cur: number): number[] {
     if (total <= 5) return Array.from({ length: total }, (_, i) => i + 1);
     if (cur <= 2)          return [1, 2, 3, -1, total];
     if (cur >= total - 1)  return [1, -1, total - 2, total - 1, total];
@@ -491,7 +548,7 @@ export class SignalTableComponent implements OnInit, OnDestroy {
 
   getMin = Math.min;
 
-  trackBySymbol = (_: number, item: Signal) => item?.symbol ?? _;
+  trackBySignalId = (_: number, item: Signal) => item.id;
 
   // Popover position for fixed positioning
 
@@ -541,6 +598,20 @@ export class SignalTableComponent implements OnInit, OnDestroy {
     window.addEventListener('scroll', this.scrollListener, true);
   }
 
+  @HostListener('document:click', ['$event'])
+  closePopoverOutside(event: Event): void {
+    if (this.openPopoverId && event.target instanceof Element && !event.target.closest('.reasons-cell')) {
+      this.closeReasonPopover();
+    }
+  }
+
+  private reconcilePopover(signals: Signal[]): void {
+    if (this.openPopoverId && !signals.some(s => this.getReasonPopoverId(s) === this.openPopoverId)) {
+      this.closeReasonPopover();
+    }
+  }
+
+  @HostListener('document:keydown.escape')
   closeReasonPopover(): void {
     this.openPopoverId = null;
     this.popoverPosition = null;
@@ -552,8 +623,8 @@ export class SignalTableComponent implements OnInit, OnDestroy {
     }
   }
 
-  getReasonPopoverId(symbol: string, timeframe: string): string {
-    return `reasons-${symbol}-${timeframe}`;
+  getReasonPopoverId(signal: Signal): string {
+    return `reasons-${encodeURIComponent(signal.id)}`;
   }
 
   // Get color for strength value
@@ -566,21 +637,27 @@ export class SignalTableComponent implements OnInit, OnDestroy {
 
   // ==================== BİNANCE FİYAT ====================
 
-  loadBinancePrices(signals: Signal[]): void {
-    const symbols = [...new Set(signals.map(s => s.symbol))];
+  loadBinancePrices(signals: Signal[], forceRefresh = false): void {
+    if (this.destroyed) return;
+    const symbols = [...new Set(signals.map(s => s.symbol))].sort();
+    const key = symbols.join(',');
+    if (key !== this.priceSymbolsKey || !symbols.length) {
+      this.requests.get('prices')?.unsubscribe();
+      this.currentPrices.clear();
+      this.priceSymbolsKey = key;
+    }
+    this.pricesError = null;
     if (!symbols.length) return;
-    this.binancePriceService.getPrices(symbols).subscribe(priceMap => {
-      this.currentPrices = priceMap;
-    });
+    this.request('prices', this.binancePriceService.getPrices(symbols, forceRefresh), prices => {
+      this.currentPrices = prices;
+    }, () => {
+      this.currentPrices.clear();
+      this.pricesError = 'Current prices are unavailable.';
+    }, true);
   }
 
-  /** 30s interval ile çağrılır — sadece mevcut tablodaki sembolleri ister */
-  private refreshPrices(): void {
-    const symbols = [...new Set(this.signals.map(s => s.symbol))];
-    if (!symbols.length) return;
-    this.binancePriceService.getPrices(symbols).subscribe(priceMap => {
-      this.currentPrices = priceMap;
-    });
+  private refreshPrices(forceRefresh = false): void {
+    this.loadBinancePrices(this.signals, forceRefresh);
   }
 
   getEntryPrice(signal: Signal): number {
@@ -606,13 +683,31 @@ export class SignalTableComponent implements OnInit, OnDestroy {
 
   // ==================== OUTCOME ====================
 
+  isActionable(signal: Signal): boolean {
+    return signal.contract ? signal.contract.status === 'open' &&
+      Date.parse(signal.contract.validUntil) > Date.now() && signal.isActionable !== false
+      : signal.recordClass !== 'legacy_unverified';
+  }
+
+  entryTime(signal: Signal): string { return signal.contract?.entry.observedAt ?? signal.openedAt; }
+  historyTime(signal: Signal): string { return signal.endedAt ?? signal.contract?.endedAt ?? signal.openedAt; }
+
   getOutcomeLabel(signal: Signal): string {
+    if (signal.recordClass === 'legacy_unverified') return 'Legacy · unverified';
+    if (signal.contract) {
+      const status = signal.contract.status;
+      if (status === 'open' && !this.isActionable(signal)) return 'Awaiting result · validity ended';
+      if (status === 'open' && signal.contract.coverage.status === 'gap') return 'Open · data gap';
+      return {open: 'Open', tp_hit: 'TP Hit', sl_hit: 'SL Hit', expired: 'Expired',
+        superseded: 'Superseded', ambiguous: 'Ambiguous'}[status];
+    }
     if (signal.tpHit === true) return 'TP Hit';
     if (signal.slHit === true) return 'SL Hit';
     return 'Open';
   }
 
   getOutcomeClass(signal: Signal): string {
+    if (signal.recordClass === 'legacy_unverified') return 'outcome-badge outcome-open';
     if (signal.tpHit === true) return 'outcome-badge outcome-tp';
     if (signal.slHit === true) return 'outcome-badge outcome-sl';
     return 'outcome-badge outcome-open';

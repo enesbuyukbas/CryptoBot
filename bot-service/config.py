@@ -19,7 +19,8 @@ SPOT_URL = os.getenv("SPOT_URL", "https://api.binance.com")
 # ================== TIMEFRAME VE SEMBOL AYARLARI ==================
 TIMEFRAMES = ["15m", "1h", "4h", "1d"]
 MIN_QUOTE_VOLUME = 500_000  # Minimum 24h USDT hacmi — bu altındaki coinler likit değil
-CANDLE_LIMIT = 200      # Çekilecek mum sayısı
+from indicator_policy import INDICATOR_HISTORY_BARS
+CANDLE_LIMIT = INDICATOR_HISTORY_BARS  # Closed candles, paginated for EMA warmup
 
 # ================== TEKNİK ANALİZ PARAMETRELERİ ==================
 # EMA Periyotları

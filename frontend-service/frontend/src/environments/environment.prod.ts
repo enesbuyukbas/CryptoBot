@@ -1,4 +1,4 @@
 export const environment = {
   production: true,
-  apiBaseUrl: 'https://api.your-domain.com'
+  apiBaseUrl: '' // Same-origin /api; local development uses proxy.conf.json.
 };

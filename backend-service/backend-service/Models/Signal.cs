@@ -60,6 +60,9 @@ public class Signal
     [JsonPropertyName("first_price")]
     public double? FirstPrice { get; set; }
 
+    [BsonElement("first_opened_at")]
+    public DateTime? FirstOpenedAt { get; set; }
+
     [BsonElement("opened_at")]
     [JsonPropertyName("opened_at")]
     public DateTime OpenedAt { get; set; }

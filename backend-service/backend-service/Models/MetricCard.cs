@@ -1,25 +1,23 @@
-using System.Text.Json.Serialization;
+namespace backend_service.Models;
 
-namespace backend_service.Models
+public sealed record MetricCard
 {
-    public sealed class MetricCard
-    {
-        [JsonPropertyName("key")]
-        public required string Key { get; init; }
-
-        [JsonPropertyName("label")]
-        public required string Label { get; init; }
-
-        [JsonPropertyName("value")]
-        public required decimal Value { get; init; }
-
-        [JsonPropertyName("unit")]
-        public string? Unit { get; init; }
-
-        [JsonPropertyName("change24h")]
-        public decimal? Change24h { get; init; }
-
-        [JsonPropertyName("updatedAt")]
-        public DateTimeOffset UpdatedAt { get; init; }
-    }
+    public required string Key { get; init; }
+    public required string Label { get; init; }
+    public required decimal Value { get; init; }
+    public string? Unit { get; init; }
+    public decimal? Change24h { get; init; }
+    public required string Source { get; init; }
+    public required string MethodologyVersion { get; init; }
+    public required string Period { get; init; }
+    public DateTimeOffset? AsOf { get; init; }
+    // Compatibility alias: unknown observation time must remain unknown.
+    public DateTimeOffset? UpdatedAt => AsOf;
+    public DateTimeOffset FetchedAt { get; init; }
+    public DateTimeOffset FreshUntil { get; init; }
+    public DateTimeOffset ExpiresAt { get; init; }
+    public bool Stale { get; init; }
+    public int SampleCount { get; init; }
+    public int ExpectedCount { get; init; }
+    public string? Classification { get; init; }
 }

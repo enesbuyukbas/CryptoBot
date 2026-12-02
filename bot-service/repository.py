@@ -9,52 +9,34 @@ from config import MONGODB_URI, SIGNAL_TTL_SECONDS, SIGNAL_MAX_AGE_SECONDS, OPEN
 
 logger = logging.getLogger(__name__)
 
-# Thread-local storage for MongoDB connections
-thread_local = threading.local()
+# One lazy, thread-safe driver pool per process; the driver handles reconnects.
+_client = None
+_client_lock = threading.Lock()
 
 
 def get_db():
-    """
-    Thread-safe MongoDB bağlantısı sağlar.
-    Her thread için ayrı bir connection döndürür.
-    
-    Returns:
-        MongoDB database instance
-    """
-    if not hasattr(thread_local, "db"):
-        try:
-            client = MongoClient(
-                MONGODB_URI,
-                maxPoolSize=50,
-                minPoolSize=5,
-                serverSelectionTimeoutMS=5000,
-                connectTimeoutMS=10000,
-                retryWrites=True,
-                retryReads=True
-            )
-            thread_local.db = client["cryptoDB"]
-            logger.info("✅ MongoDB bağlantısı kuruldu")
-        except Exception as e:
-            logger.error(f"❌ MongoDB bağlantı hatası: {e}")
-            raise
-    
-    # Bağlantı kontrolü (ping)
-    try:
-        thread_local.db.client.admin.command('ping')
-    except ConnectionFailure:
-        logger.warning("⚠️ MongoDB bağlantısı koptu, yeniden bağlanılıyor...")
-        client = MongoClient(
-            MONGODB_URI,
-            maxPoolSize=50,
-            minPoolSize=5,
-            serverSelectionTimeoutMS=5000,
-            connectTimeoutMS=10000,
-            retryWrites=True,
-            retryReads=True
-        )
-        thread_local.db = client["cryptoDB"]
-    
-    return thread_local.db
+    global _client
+    from work_budget import checkpoint
+    checkpoint()
+    with _client_lock:
+        if _client is None:
+            _client = MongoClient(MONGODB_URI, maxPoolSize=50, minPoolSize=0,
+                serverSelectionTimeoutMS=5000, connectTimeoutMS=3000,
+                socketTimeoutMS=5000, waitQueueTimeoutMS=5000,
+                retryWrites=True, retryReads=True)
+        return _client['cryptoDB']
+
+
+def close_client():
+    global _client
+    with _client_lock:
+        if _client is not None:
+            _client.close()
+            _client = None
+
+
+import atexit
+atexit.register(close_client)
 
 
 def init_indexes():
@@ -65,6 +47,8 @@ def init_indexes():
     - signals: Sinyal verilerini saklar (TTL: 30 gün)
     """
     db = get_db()
+    if db.signal_migration_a05.find_one({'state': {'$in': ['started', 'completed']}}, {'_id': 1}):
+        raise RuntimeError('Legacy writer disabled after v1 migration; use the approved activation path')
     
     try:
         # ================== SIGNALS KOLEKSİYONU ==================
@@ -112,6 +96,50 @@ def init_indexes():
 
 
 def save_signal_if_new(signal: Dict) -> bool:
+    """Keep the legacy shape while serializing/replaying each closed-candle event.
+
+    This is not a conversion to contract_v1. Receipts survive signal retention.
+    A failed/unknown transaction is safe to retry using the same observation.
+    """
+    from signal_contract import digest
+    from work_budget import checkpoint, DeadlineExceeded
+    from pymongo.read_concern import ReadConcern
+    from pymongo.write_concern import WriteConcern
+    try:
+        checkpoint()
+        observed = signal.get('opened_at') if signal else None
+        if not isinstance(observed, datetime):
+            return False
+        observed = observed.replace(tzinfo=timezone.utc) if observed.tzinfo is None else observed.astimezone(timezone.utc)
+        key = digest([signal['symbol'], signal['timeframe']])
+        event = digest([key, observed.isoformat(), signal.get('indicator_calculation_version')])
+        db = get_db()
+        if db.signal_migration_a05.find_one({'state': {'$in': ['started', 'completed']}}):
+            raise RuntimeError('Legacy writer disabled after migration')
+        def write(session):
+            checkpoint()
+            db.legacy_scan_scopes.update_one({'_id': key}, {'$inc': {'revision': 1}}, upsert=True, session=session)
+            if db.legacy_scan_receipts.find_one({'_id': event}, session=session):
+                return True
+            if not _save_legacy_signal(signal, db, session):
+                raise RuntimeError('Legacy signal persistence failed')
+            db.legacy_scan_receipts.insert_one({'_id': event, 'scope': key, 'candleClosedAt': observed}, session=session)
+            return True
+        for attempt in range(3):
+            try:
+                with db.client.start_session() as session:
+                    return session.with_transaction(write, read_concern=ReadConcern('snapshot'), write_concern=WriteConcern('majority'))
+            except DuplicateKeyError:
+                if attempt == 2:
+                    raise
+    except DeadlineExceeded:
+        raise
+    except Exception as exc:
+        logger.error('Signal transaction failed: %s', type(exc).__name__)
+        return False
+
+
+def _save_legacy_signal(signal: Dict, db, session) -> bool:
     """
     Sinyali MongoDB'ye kaydeder.
     Eğer aynı symbol + timeframe için son sinyal aynı direction'a sahipse:
@@ -146,7 +174,6 @@ def save_signal_if_new(signal: Dict) -> bool:
         logger.warning("⚠️ Boş sinyal gönderildi")
         return False
     
-    db = get_db()
     
     try:
         symbol = signal.get("symbol")
@@ -163,7 +190,7 @@ def save_signal_if_new(signal: Dict) -> bool:
                 "symbol": symbol,
                 "timeframe": timeframe
             },
-            sort=[("created_at", DESCENDING)]
+            sort=[("created_at", DESCENDING)], session=session
         )
         
         current_time = datetime.now(timezone.utc)
@@ -204,12 +231,13 @@ def save_signal_if_new(signal: Dict) -> bool:
                         "price": signal.get("price"),
                         "reason": signal.get("reason"),
                         "opened_at": signal.get("opened_at"),
+                        "latest_indicator_calculation_version": signal.get("indicator_calculation_version"),
                         # stop_loss, target_price, risk_reward, risk_amount, reward_amount, atr
                         # ilk açılıştaki değerler korunur — fiyat değişse bile üzerine yazılmaz
                         "expires_at": current_time + timedelta(seconds=open_retention),
                         "updated_at": current_time
                     }
-                }
+                }, session=session
             )
             
             if update_result.modified_count > 0:
@@ -223,6 +251,8 @@ def save_signal_if_new(signal: Dict) -> bool:
         else:
             open_retention = OPEN_SIGNAL_RETENTION_SECONDS.get(timeframe, 30 * 86400)
             signal_to_save = {
+                "indicator_calculation_version": signal.get("indicator_calculation_version"),
+                "latest_indicator_calculation_version": signal.get("indicator_calculation_version"),
                 "symbol": symbol,
                 "timeframe": timeframe,
                 "direction": direction,
@@ -249,7 +279,7 @@ def save_signal_if_new(signal: Dict) -> bool:
                 "updated_at": current_time
             }
             
-            result = db.signals.insert_one(signal_to_save)
+            result = db.signals.insert_one(signal_to_save, session=session)
             
             if result.inserted_id:
                 logger.info(f"✅ {symbol} - {timeframe} | {direction} sinyali eklendi (Güç: {signal.get('strength')}%)")
@@ -258,15 +288,8 @@ def save_signal_if_new(signal: Dict) -> bool:
                 logger.error(f"❌ {symbol} - {timeframe} sinyal eklenemedi")
                 return False
                 
-    except DuplicateKeyError:
-        logger.warning(f"⚠️ {signal.get('symbol')} - {signal.get('timeframe')} zaten var (duplicate key)")
-        return False
-        
-    except Exception as e:
-        logger.error(f"❌ Sinyal kaydetme hatası ({signal.get('symbol')} - {signal.get('timeframe')}): {e}")
-        import traceback
-        traceback.print_exc()
-        return False
+    except Exception:
+        raise
 
 
 def get_latest_signals(limit: int = 10, min_strength: int = 0) -> list:

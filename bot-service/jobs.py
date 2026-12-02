@@ -1,178 +1,148 @@
 import logging
-import requests
-from concurrent.futures import ThreadPoolExecutor, as_completed
+from collections import Counter
+from concurrent.futures import ThreadPoolExecutor, wait, FIRST_COMPLETED
+from dataclasses import dataclass
+from math import isfinite
 from datetime import datetime, timezone, timedelta
-from typing import List
 
-from config import MAX_WORKERS, CANDLE_LIMIT, SPOT_URL, REQUEST_TIMEOUT, CLOSED_SIGNAL_RETENTION_SECONDS
-from binance_client import get_spot_symbols, fetch_klines
+from config import MAX_WORKERS, CANDLE_LIMIT, SPOT_URL, REQUEST_TIMEOUT, CLOSED_SIGNAL_RETENTION_SECONDS, MAX_RETRIES, RETRY_DELAY
+from binance_client import get_spot_symbols, fetch_klines, HistoryGapError
 from indicators import add_indicators
+from indicator_policy import minimum_history_bars
 from signals import generate_signal
 from repository import save_signal_if_new, get_db
+from http_client import get as http_get
+from work_budget import WorkBudget, DeadlineExceeded, checkpoint
 
 logger = logging.getLogger(__name__)
 
 
-def process_single_symbol(symbol: str, timeframe: str) -> str:
-    """
-    Tek bir sembol için işlem yapar.
-    
-    Returns:
-        "signal"   : Sinyal üretildi ve kaydedildi
-        "no_signal": Sinyal üretilemedi (kriter sağlanamadı veya veri yok)
-        "error"    : İşlem sırasında hata oluştu
-    """
+@dataclass(frozen=True)
+class SymbolResult:
+    status: str
+    candle_closed_at: str | None = None
+
+
+def process_single_symbol(symbol, timeframe, *, writer=None):
     try:
-        # 1. Veri çek
-        df = fetch_klines(symbol, timeframe, limit=CANDLE_LIMIT)
-        
-        if df is None or len(df) < 200:
-            logger.debug(f"⚠️ {symbol} - {timeframe}: Yetersiz veri ({len(df) if df is not None else 0}/200)")
-            return "no_signal"
-        
-        # 2. İndikatörleri hesapla
-        df = add_indicators(df)
-        
+        checkpoint()
+        minimum = minimum_history_bars(timeframe)
+        df = fetch_klines(symbol, timeframe, limit=CANDLE_LIMIT, raise_on_history_gap=True)
         if df is None:
-            logger.warning(f"⚠️ {symbol} - {timeframe}: İndikatör hesaplama başarısız")
-            return "error"
-        
-        # 3. Sinyal üret
-        signal = generate_signal(df, symbol, timeframe)
-        
-        # 4. Sinyal varsa kaydet
-        if signal:
-            success = save_signal_if_new(signal)
-            if success:
-                logger.info(
-                    f"✅ {symbol} - {timeframe} | "
-                    f"{signal['direction']} | "
-                    f"Güç: {signal['strength']}% | "
-                    f"Fiyat: ${signal['price']:.4f}"
-                )
-                return "signal"
-            else:
-                logger.warning(f"⚠️ {symbol} - {timeframe}: Sinyal kaydedilemedi")
-                return "error"
-        else:
-            logger.debug(f"ℹ️ {symbol} - {timeframe}: Sinyal yok")
-            return "no_signal"
-            
-    except Exception as e:
-        logger.error(f"❌ {symbol} - {timeframe} işlem hatası: {e}")
-        import traceback
-        traceback.print_exc()
-        return "error"
+            return SymbolResult('upstream_error')
+        if len(df) < minimum:
+            return SymbolResult('insufficient_history')
+        checkpoint()
+        df = add_indicators(df, timeframe=timeframe)
+        if df is None:
+            return SymbolResult('calculation_error')
+        checkpoint()
+        signal = generate_signal(df, symbol, timeframe, strict=True)
+        candle = df.iloc[-1]['close_time'].isoformat()
+        checkpoint()
+        if signal is None:
+            return SymbolResult('no_signal', candle)
+        if writer is not None:
+            return SymbolResult(writer(signal, df), candle)
+        if not save_signal_if_new(signal):
+            return SymbolResult('persistence_error', candle)
+        return SymbolResult('signal', candle)
+    except HistoryGapError:
+        return SymbolResult('history_gap')
+    except DeadlineExceeded:
+        return SymbolResult('deadline')
+    except Exception as exc:
+        logger.error('Symbol processing failed: symbol=%s timeframe=%s error=%s', symbol, timeframe, type(exc).__name__)
+        return SymbolResult('calculation_error')
 
 
-def run_job_for_timeframe(timeframe: str) -> dict:
-    """
-    Belirtilen timeframe için tüm sembolleri işler.
-    
-    İşlem Adımları:
-    1. Top 200 sembolü al
-    2. Her sembol için paralel işlem yap
-    3. Sonuçları topla ve raporla
-    
-    Args:
-        timeframe: Zaman dilimi (örn: "15m", "1h", "4h", "1d")
-        
-    Returns:
-        İstatistik dictionary:
-        {
-            "timeframe": "15m",
-            "total": 200,
-            "successful": 185,
-            "failed": 15,
-            "signals_found": 42
-        }
-    """
-    logger.info(f"▶ {timeframe.upper()} işlem başlıyor")
-
-    # 1. Sembolleri al
-    symbols = get_spot_symbols()
-    
+def run_job_for_timeframe(timeframe, *, budget=None, writer=None):
+    budget = budget or WorkBudget(240)
+    with budget.activate():
+        symbols = get_spot_symbols()
+    symbols = list(dict.fromkeys(symbols))
     if not symbols:
-        logger.error(f"❌ {timeframe}: Sembol listesi alınamadı")
-        return {
-            "timeframe": timeframe,
-            "total": 0,
-            "successful": 0,
-            "failed": 0,
-            "signals_found": 0
-        }
-    
-    logger.info(f"📊 {len(symbols)} sembol işlenecek")
-    
-    # 2. Paralel işleme
-    successful = 0
-    failed = 0
-    signals_found = 0
-    
-    with ThreadPoolExecutor(max_workers=MAX_WORKERS) as executor:
-        # Future'ları oluştur
-        futures = {
-            executor.submit(process_single_symbol, symbol, timeframe): symbol
-            for symbol in symbols
-        }
-        
-        # Sonuçları topla
-        for future in as_completed(futures):
-            symbol = futures[future]
+        return dict(timeframe=timeframe, status='error', total=0, successful=0,
+                    failed=1, signals_found=0, skipped=0, counts={'discovery_error': 1},
+                    latest_candle_closed_at=None, oldest_candle_closed_at=None)
+    pending, counts, candles = {}, Counter(), []
+    iterator = iter(symbols)
+    submitted = 0
+    pool = ThreadPoolExecutor(max_workers=MAX_WORKERS)
+
+    def work(symbol):
+        try:
+            with budget.activate():
+                return process_single_symbol(symbol, timeframe, writer=writer) if writer else process_single_symbol(symbol, timeframe)
+        except DeadlineExceeded:
+            return SymbolResult('deadline')
+
+    def admit():
+        nonlocal submitted
+        while len(pending) < MAX_WORKERS and budget.remaining() > 1:
+            symbol = next(iterator, None)
+            if symbol is None:
+                break
+            pending[pool.submit(work, symbol)] = symbol
+            submitted += 1
+
+    try:
+        admit()
+        while pending:
+            done, _ = wait(pending, timeout=budget.remaining(), return_when=FIRST_COMPLETED)
+            if not done:
+                budget.cancelled.set()
+                break
+            for future in done:
+                pending.pop(future)
+                try:
+                    result = future.result()
+                except Exception:
+                    result = SymbolResult('calculation_error')
+                counts[result.status] += 1
+                if result.candle_closed_at and result.status in ('signal', 'no_signal'):
+                    candles.append(result.candle_closed_at)
+            admit()
+    finally:
+        # Do not return with worker writes still running. Cancellation prevents
+        # subsequent operations; already-started I/O must finish/timeout.
+        pool.shutdown(wait=True, cancel_futures=True)
+    for future in pending:
+        if future.cancelled():
+            counts['deadline'] += 1
+        else:
             try:
-                result = future.result(timeout=30)
-                if result == "signal":
-                    successful += 1
-                    signals_found += 1
-                elif result == "no_signal":
-                    successful += 1
-                else:  # "error"
-                    failed += 1
-            except Exception as e:
-                failed += 1
-                logger.error(f"❌ {symbol} - {timeframe} future hatası: {e}")
-    
-    # 3. İstatistikleri raporla
-    logger.info(f"✔ {timeframe.upper()} tamamlandı | sembol={len(symbols)} başarılı={successful} başarısız={failed} sinyal={signals_found}")
-    
-    return {
-        "timeframe": timeframe,
-        "total": len(symbols),
-        "successful": successful,
-        "failed": failed,
-        "signals_found": signals_found
-    }
+                result = future.result()
+                counts[result.status] += 1
+                if result.candle_closed_at and result.status in ('signal', 'no_signal'):
+                    candles.append(result.candle_closed_at)
+            except Exception:
+                counts['calculation_error'] += 1
+    successful = counts['signal'] + counts['no_signal']
+    skipped = len(symbols) - submitted
+    failed = sum(counts.values()) - successful
+    status = 'ok' if successful == len(symbols) else ('partial' if successful else 'error')
+    return dict(timeframe=timeframe, status=status, total=len(symbols), successful=successful,
+                failed=failed, signals_found=counts['signal'], skipped=skipped, counts=dict(counts),
+                latest_candle_closed_at=max(candles) if candles else None,
+                oldest_candle_closed_at=min(candles) if candles else None)
 
 
-def run_job_for_all_timeframes(timeframes: List[str]) -> dict:
-    """
-    Tüm timeframe'ler için sırayla işlem yapar.
-    
-    Args:
-        timeframes: Timeframe listesi (örn: ["15m", "1h", "4h", "1d"])
-        
-    Returns:
-        Tüm timeframe'lerin istatistikleri
-    """
-    logger.info(f"▶ Run başlıyor | timeframes={', '.join(timeframes)}")
-
-    # Tüm timeframe'lerden önce açık sinyallerin TP/SL durumunu bir kez kontrol et
-    check_signal_outcomes()
-
-    all_stats = {}
-
-    for tf in timeframes:
-        stats = run_job_for_timeframe(tf)
-        all_stats[tf] = stats
-    
-    # Genel rapor
-    total_processed = sum(s['total'] for s in all_stats.values())
-    total_successful = sum(s['successful'] for s in all_stats.values())
-    total_failed = sum(s['failed'] for s in all_stats.values())
-    tf_summary = ' | '.join(f"{tf}:{s['signals_found']}sig" for tf, s in all_stats.items())
-    logger.info(f"✔ Run tamamlandı | işlenen={total_processed} başarılı={total_successful} başarısız={total_failed} | {tf_summary}")
-    
-    return all_stats
+def run_job_for_all_timeframes(timeframes, *, budget=None, writer=None):
+    # Outcome checking belongs to the shared entrypoint, exactly once per run.
+    budget = budget or WorkBudget(240)
+    results = {}
+    for timeframe in timeframes:
+        if budget.remaining() <= 1:
+            results[timeframe] = {'status': 'error', 'reason': 'deadline', 'successful': 0}
+            continue
+        try:
+            results[timeframe] = run_job_for_timeframe(timeframe, budget=budget, writer=writer) if writer else run_job_for_timeframe(timeframe, budget=budget)
+        except DeadlineExceeded:
+            results[timeframe] = {'status': 'error', 'reason': 'deadline', 'successful': 0}
+        except Exception as exc:
+            results[timeframe] = {'status': 'error', 'reason': type(exc).__name__, 'successful': 0}
+    return results
 
 
 # ================== TP/SL SONUÇ TAKİBİ ==================
@@ -189,7 +159,10 @@ def check_signal_outcomes() -> dict:
     Returns:
         {"checked": int, "tp_hits": int, "sl_hits": int, "still_open": int}
     """
+    checkpoint()
     db = get_db()
+    if db.signal_migration_a05.find_one({'state': {'$in': ['started', 'completed']}}):
+        raise RuntimeError('Legacy outcome writer disabled after migration')
     now = datetime.now(timezone.utc)
 
     open_signals = list(db.signals.find({
@@ -201,7 +174,7 @@ def check_signal_outcomes() -> dict:
 
     if not open_signals:
         logger.info("📊 Outcome check: Açık sinyal yok")
-        return {"checked": 0, "tp_hits": 0, "sl_hits": 0, "still_open": 0}
+        return {"status": "ok", "checked": 0, "tp_hits": 0, "sl_hits": 0, "still_open": 0}
 
     unique_symbols = list({s["symbol"] for s in open_signals})
     logger.info(f"📊 Outcome check: {len(open_signals)} açık sinyal | {len(unique_symbols)} benzersiz sembol")
@@ -210,9 +183,9 @@ def check_signal_outcomes() -> dict:
     response = None
     price_map: dict = {}
     try:
-        response = requests.get(
+        response = http_get(
             f"{SPOT_URL}/api/v3/ticker/price",
-            timeout=REQUEST_TIMEOUT
+            timeout=REQUEST_TIMEOUT, attempts=MAX_RETRIES, retry_delay=RETRY_DELAY
         )
         response.raise_for_status()
         price_map = {
@@ -221,20 +194,20 @@ def check_signal_outcomes() -> dict:
             if "symbol" in item and "price" in item
         }
         logger.info(f"📊 Outcome check: {len(price_map)} fiyat çekildi")
-    except Exception as e:
-        status = response.status_code if response is not None else "N/A"
-        body = response.text[:500] if response is not None else ""
-        logger.error(f"❌ Toplu fiyat çekme hatası: {e} | status={status} | body={body}")
-        return {"checked": 0, "tp_hits": 0, "sl_hits": 0, "still_open": 0}
+    except Exception:
+        raise
 
     checked = tp_hits = sl_hits = still_open = 0
 
+    missing = 0
     for signal in open_signals:
+        checkpoint()
         symbol = signal.get("symbol")
         current_price = price_map.get(symbol)
 
-        if current_price is None:
+        if current_price is None or not isfinite(current_price) or current_price <= 0:
             logger.warning(f"⚠️ {symbol} için fiyat bulunamadı, atlanıyor")
+            missing += 1
             continue
 
         checked += 1
@@ -263,7 +236,7 @@ def check_signal_outcomes() -> dict:
         if tp_hit or sl_hit:
             closed_retention = CLOSED_SIGNAL_RETENTION_SECONDS.get(signal["timeframe"], 30 * 86400)
             db.signals.update_one(
-                {"_id": signal["_id"]},
+                {"_id": signal["_id"], "tp_hit": None, "sl_hit": None},
                 {"$set": {
                     "tp_hit": tp_hit,
                     "sl_hit": sl_hit,
@@ -281,7 +254,7 @@ def check_signal_outcomes() -> dict:
         else:
             still_open += 1
             db.signals.update_one(
-                {"_id": signal["_id"]},
+                {"_id": signal["_id"], "tp_hit": None, "sl_hit": None},
                 {"$set": {"outcome_checked_at": now}}
             )
 
@@ -289,4 +262,4 @@ def check_signal_outcomes() -> dict:
         f"📊 Outcome check: {checked} kontrol | "
         f"✅ TP: {tp_hits} | ❌ SL: {sl_hits} | ⏳ Açık: {still_open}"
     )
-    return {"checked": checked, "tp_hits": tp_hits, "sl_hits": sl_hits, "still_open": still_open}
+    return {"status": "partial" if missing else "ok", "missing_prices": missing, "method": "legacy_ticker_unverified", "checked": checked, "tp_hits": tp_hits, "sl_hits": sl_hits, "still_open": still_open}

@@ -1,0 +1,29 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "urn:trendiepilot:signal-response:1",
+  "title": "Additive signal API response",
+  "description": "Additive v1 response with explicit activation. Flat compatibility fields coexist with the authoritative lifecycle contract.",
+  "type": "object",
+  "additionalProperties": true,
+  "required": ["symbol", "timeframe", "direction", "strength", "reason", "price", "firstPrice", "stopLoss", "targetPrice", "riskReward", "riskAmount", "rewardAmount", "atr", "openedAt", "createdAt", "updatedAt", "tpHit", "slHit", "outcomePrice", "signalId", "firstOpenedAt", "recordClass", "contract"],
+  "properties": {
+    "symbol": { "type": "string" }, "timeframe": { "type": "string" }, "direction": { "type": "string" },
+    "strength": { "type": "integer" }, "reason": { "type": "array", "items": { "type": "string" } },
+    "price": { "type": "number" }, "firstPrice": { "type": ["number", "null"] },
+    "stopLoss": { "type": "number" }, "targetPrice": { "type": "number" },
+    "riskReward": { "type": "number" }, "riskAmount": { "type": "number" }, "rewardAmount": { "type": "number" }, "atr": { "type": "number" },
+    "openedAt": { "type": "string", "format": "date-time" }, "createdAt": { "type": "string", "format": "date-time" }, "updatedAt": { "type": "string", "format": "date-time" },
+    "tpHit": { "type": ["boolean", "null"] }, "slHit": { "type": ["boolean", "null"] }, "outcomePrice": { "type": ["number", "null"] },
+    "signalId": { "$ref": "urn:trendiepilot:signal:1#/definitions/signalId" },
+    "firstOpenedAt": { "type": ["string", "null"], "format": "date-time" },
+    "recordClass": { "enum": ["legacy_unverified", "contract_v1"] },
+    "contract": { "anyOf": [{ "$ref": "urn:trendiepilot:signal:1" }, { "type": "null" }] }
+  },
+  "allOf": [
+    {
+      "if": { "properties": { "recordClass": { "const": "legacy_unverified" } } },
+      "then": { "properties": { "contract": { "type": "null" } } },
+      "else": { "properties": { "contract": { "type": "object" } } }
+    }
+  ]
+}

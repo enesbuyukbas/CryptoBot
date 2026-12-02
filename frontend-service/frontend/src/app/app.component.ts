@@ -1,23 +1,30 @@
-import { Component } from '@angular/core';
-import { Router, RouterOutlet, RouterLink, RouterLinkActive } from '@angular/router';
-import { HeroComponent } from "./components/hero/hero.component";
-import { FooterComponent } from "./components/footer/footer.component";
-import { CommonModule } from '@angular/common';
+import { Component, OnDestroy, ChangeDetectionStrategy } from '@angular/core';
+import { NavigationEnd, Router, RouterOutlet, RouterLink, RouterLinkActive } from '@angular/router';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { filter } from 'rxjs';
+import { FooterComponent } from './components/footer/footer.component';
+
 
 @Component({
-  selector: 'app-root',
-  standalone: true,
-  templateUrl: './app.component.html',
-  styleUrls: ['./app.component.css'],
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, HeroComponent, FooterComponent, CommonModule]
+  selector: 'app-root', standalone: true,
+  templateUrl: './app.component.html', styleUrls: ['./app.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, FooterComponent]
 })
-export class AppComponent {
+export class AppComponent implements OnDestroy {
   title = 'Crypto Signal Dashboard';
   isNavOpen = false;
+  private focusFrame?: number;
 
-  constructor(public router: Router) {}
+  constructor(public router: Router) {
+    router.events.pipe(filter(e => e instanceof NavigationEnd), takeUntilDestroyed()).subscribe(() => {
+      this.isNavOpen = false;
+      if (this.focusFrame !== undefined) cancelAnimationFrame(this.focusFrame);
+      this.focusFrame = requestAnimationFrame(() => document.getElementById('main-content')?.focus({ preventScroll: true }));
+    });
+  }
 
-  get showHero(): boolean {
-    return this.router.url === '/' || this.router.url === '/home';
+  ngOnDestroy() {
+    if (this.focusFrame !== undefined) cancelAnimationFrame(this.focusFrame);
   }
 }

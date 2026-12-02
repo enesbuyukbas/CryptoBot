@@ -1,4 +1,5 @@
-import { Component, signal, OnDestroy } from '@angular/core';
+import { Component, signal, OnDestroy, WritableSignal, ChangeDetectionStrategy } from '@angular/core';
+import { Observable, Subscription, timeout } from 'rxjs';
 import { CommonModule } from '@angular/common';
 import { MetricsService } from '../../services/metrics.service';
 import { MetricCard } from '../../models/metric-card.model';
@@ -8,6 +9,7 @@ import { MetricCard } from '../../models/metric-card.model';
   standalone: true,
   imports: [CommonModule],
   templateUrl: './hero.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./hero.component.css']
 })
 export class HeroComponent implements OnDestroy {
@@ -43,78 +45,100 @@ export class HeroComponent implements OnDestroy {
   // Direction of metric card transition on mobile
   metricDirection = signal<'left' | 'right' | null>(null);
 
-  // Market cap bar chart verileri (veri gelince change24h'ye göre güncellenir)
-  mcapBars = signal<number[]>([0.55, 0.58, 0.61, 0.59, 0.63, 0.66, 0.65]);
-
-  // Refresh interval ID'leri (cleanup için)
-  private timers: ReturnType<typeof setInterval>[] = [];
-
-  // Tüm metrikler günde 1 kez güncellenir — yük minimumda
-  private static readonly REFRESH = 24 * 60 * 60 * 1000; // 24 saat
+  private requests = new Map<string, Subscription>();
+  private destroyed = false;
+  private lastRefresh = 0;
+  private timer: ReturnType<typeof setInterval>;
+  private readonly visibilityChanged = () => {
+    this.expireValues();
+    if (!document.hidden) this.refresh();
+  };
 
   constructor(private metrics: MetricsService) {
-    // İlk yükleme: kademeli (CoinGecko rate-limit koruması)
-    this.loadFng();
-    this.loadMarket();
-    setTimeout(() => this.loadAltseason(), 3000);
-    setTimeout(() => this.loadAvgRsi(), 6000);
-
-    // 24 saatte bir tümünü yenile (kademeli)
-    this.timers.push(setInterval(() => {
-      this.loadFng();
-      this.loadMarket();
-      setTimeout(() => this.loadAltseason(), 3000);
-      setTimeout(() => this.loadAvgRsi(), 6000);
-    }, HeroComponent.REFRESH));
+    this.refresh();
+    document.addEventListener('visibilitychange', this.visibilityChanged);
+    this.timer = setInterval(() => {
+      this.expireValues();
+      if (!document.hidden && Date.now() - this.lastRefresh >= 300_000) this.refresh();
+    }, 1000);
   }
 
   ngOnDestroy() {
-    this.timers.forEach(t => clearInterval(t));
+    this.destroyed = true;
+    clearInterval(this.timer);
+    document.removeEventListener('visibilitychange', this.visibilityChanged);
+    this.requests.forEach(request => request.unsubscribe());
+    this.requests.clear();
   }
 
-  private loadFng() {
-    this.loading.set(true);
-    this.metrics.getFng().subscribe({
-      next: d => { this.fng.set(d); this.loading.set(false); this.error.set(null); },
-      error: _ => { this.error.set('Veri alınamadı'); this.loading.set(false); }
-    });
+  private refresh() {
+    if (this.destroyed) return;
+    this.lastRefresh = Date.now();
+    this.load('fng', this.metrics.getFng(), this.fng, this.loading, this.error);
+    this.load('marketCap', this.metrics.getMarketCap(), this.market, this.loadingMcap, this.errorMcap);
+    this.load('altseason', this.metrics.getAltseason(), this.alt, this.loadingAlt, this.errorAlt);
+    this.load('avgRsi', this.metrics.getAverageRsi(), this.avgRsi, this.loadingAvgRsi, this.errorAvgRsi);
   }
 
-  private loadMarket() {
-    this.loadingMcap.set(true);
-    this.metrics.getMarketCap().subscribe({
-      next: d => {
-        this.market.set(d);
-        this.mcapBars.set(this.generateBars(d.change24h ?? 0));
-        this.loadingMcap.set(false);
-        this.errorMcap.set(null);
-      },
-      error: _ => { this.errorMcap.set('Veri alınamadı'); this.loadingMcap.set(false); }
-    });
+  private load(key: MetricCard['key'], source: Observable<MetricCard>, value: WritableSignal<MetricCard | null>,
+               loading: WritableSignal<boolean>, error: WritableSignal<string | null>) {
+    if (this.requests.get(key) && !this.requests.get(key)!.closed) return;
+    loading.set(value() === null);
+    const failed = () => {
+      loading.set(false);
+      const previous = value();
+      if (previous && Date.parse(previous.expiresAt) > Date.now()) {
+        value.set({ ...previous, stale: true });
+        error.set(null);
+      } else { value.set(null); error.set('Veri alınamadı / geçerli veri yok'); }
+    };
+    this.requests.set(key, source.pipe(timeout(25_000)).subscribe({
+      next: data => {
+        if (!this.valid(data, key)) { failed(); return; }
+        value.set({ ...data, stale: data.stale || Date.parse(data.freshUntil) <= Date.now() });
+        error.set(null); loading.set(false);
+      }, error: failed
+    }));
   }
 
-  private loadAltseason() {
-    this.loadingAlt.set(true);
-    this.metrics.getAltseason().subscribe({
-      next: d => { this.alt.set(d); this.loadingAlt.set(false); this.errorAlt.set(null); },
-      error: (err) => { console.error(err); this.errorAlt.set('Veri alınamadı'); this.loadingAlt.set(false); }
-    });
+  private valid(data: MetricCard, key: MetricCard['key']): boolean {
+    if (!data) return false;
+    const expected = key === 'altseason' ? 50 : key === 'avgRsi' ? 2 : 1;
+    const fetched = Date.parse(data.fetchedAt), fresh = Date.parse(data.freshUntil), expires = Date.parse(data.expiresAt);
+    const maxAge = (key === 'marketCap' ? 1 : key === 'altseason' ? 6 : 48) * 3_600_000;
+    const observed = data.asOf == null ? null : Date.parse(data.asOf);
+    return data.key === key && Number.isFinite(data.value) &&
+      (key === 'marketCap' ? data.value > 0 : data.value >= 0 && data.value <= 100) &&
+      (data.change24h == null || Number.isFinite(data.change24h) && data.change24h >= -100) &&
+      data.sampleCount === expected && data.expectedCount === expected &&
+      !!data.source && !!data.period && !!data.methodologyVersion && typeof data.stale === 'boolean' &&
+      Number.isFinite(fetched) && Number.isFinite(fresh) && Number.isFinite(expires) &&
+      fresh <= expires && expires > Date.now() && expires <= fetched + maxAge &&
+      fetched <= Date.now() + 60_000 &&
+      (observed === null ? key === 'marketCap' || key === 'altseason' :
+        Number.isFinite(observed) && observed <= fetched && expires <= observed + maxAge) &&
+      (key !== 'fng' || ['Extreme Fear', 'Fear', 'Neutral', 'Greed', 'Extreme Greed'].includes(data.classification ?? ''));
   }
 
-  private loadAvgRsi(){
-  this.loadingAvgRsi.set(true);
-  this.metrics.getAverageRsi().subscribe({
-    next: d => { this.avgRsi.set(d); this.loadingAvgRsi.set(false); this.errorAvgRsi.set(null); },
-    error: e => { console.error(e); this.errorAvgRsi.set('Veri alınamadı'); this.loadingAvgRsi.set(false); }
-  });
-}
+  private expireValues() {
+    const pairs: [WritableSignal<MetricCard | null>, WritableSignal<string | null>][] = [
+      [this.fng, this.error], [this.market, this.errorMcap], [this.alt, this.errorAlt], [this.avgRsi, this.errorAvgRsi]
+    ];
+    for (const [value, error] of pairs) {
+      const data = value();
+      if (!data) continue;
+      if (Date.parse(data.expiresAt) <= Date.now()) {
+        value.set(null); error.set('Veri güncelliğini yitirdi');
+      } else if (!data.stale && Date.parse(data.freshUntil) <= Date.now()) value.set({ ...data, stale: true });
+    }
+  }
 
   // ==================== COLOR TOKENS ====================
   // Anlamsal renk haritası — chart zone renkleriyle birebir eşleşir
   private static readonly ALT_TOKENS = {
-    altseason:    { bg: '#7c3aed', text: '#fff', label: 'Altseason'     }, // mor — zone rengiyle uyumlu
-    neutral:      { bg: '#4b5563', text: '#fff', label: 'Neutral'       }, // nötr gri
-    bitcoin:      { bg: '#92400e', text: '#fff', label: 'Bitcoin Season'}, // kahve — zone rengiyle uyumlu
+    altseason:    { bg: '#7c3aed', text: '#fff', label: 'Altcoin üstünlüğü'     }, // mor — zone rengiyle uyumlu
+    neutral:      { bg: '#4b5563', text: '#fff', label: 'Karışık'       }, // nötr gri
+    bitcoin:      { bg: '#92400e', text: '#fff', label: 'BTC üstünlüğü'}, // kahve — zone rengiyle uyumlu
   } as const;
 
   private static readonly RSI_TOKENS = {
@@ -147,14 +171,9 @@ export class HeroComponent implements OnDestroy {
     return T.neutral;
   }
 
-  private getFngToken(v?: number | null) {
-    const T = HeroComponent.FNG_TOKENS;
-    if (v == null)  return T.neutral;
-    if (v <= 25)    return T.extremeFear;
-    if (v <= 45)    return T.fear;
-    if (v <= 55)    return T.neutral;
-    if (v <= 75)    return T.greed;
-    return T.extremeGreed;
+  private getFngToken() {
+    const tokens = Object.values(HeroComponent.FNG_TOKENS);
+    return tokens.find(t => t.label === this.fng()?.classification);
   }
 
   // Public helpers tüketen template'e açık
@@ -235,8 +254,8 @@ export class HeroComponent implements OnDestroy {
   getRsiBgColor(v?: number | null): string  { return this.getRsiToken(v).bg;    }
 
   // FNG badge helpers — gauge segment rengiyle uyumlu
-  getFngBadgeLabel(v?: number | null): string   { return this.getFngToken(v).label; }
-  getFngBadgeColor(v?: number | null): string   { return this.getFngToken(v).bg;    }
+  getFngBadgeLabel(v?: number | null): string   { return this.getFngToken()?.label ?? '—'; }
+  getFngBadgeColor(v?: number | null): string   { return this.getFngToken()?.bg ?? '#6b7280';    }
 
 
   //basit kısaltma helper'ı (1.2K / 3.4M / 1.1B / 2.0T)
@@ -267,7 +286,7 @@ export class HeroComponent implements OnDestroy {
    * Get Fear & Greed label based on value — token ile senkronize
    */
   getFngLabel(value?: number | null): string {
-    return this.getFngToken(value).label;
+    return this.getFngToken()?.label ?? '—';
   }
 
   /**
@@ -275,44 +294,6 @@ export class HeroComponent implements OnDestroy {
    */
   getAltProgressColor(value?: number | null): string {
     return this.getAltToken(value).bg;
-  }
-
-  /**
-   * Generate 7 bar heights for market cap chart (0-100 scale)
-   * Last bar represents current value, others are simulated previous values
-   */
-  getMcapBars(): number[] {
-    return this.mcapBars();
-  }
-
-  /**
-   * change24h'ye göre yönsel olarak doğru bar grafiği üret.
-   * Pozitif → barlar yükseliş trendi, Negatif → düşüş trendi.
-   * Son bar her zaman güncel durumu temsil eder.
-   */
-  private generateBars(change24h: number = 0): number[] {
-    const count = 7;
-    const bars: number[] = [];
-
-    // change24h'yi -10..+10 aralığında normalize et (aşırı değerleri sınırla)
-    const clamped = Math.max(-10, Math.min(10, change24h));
-    // Eğim faktörü: her bar arasındaki fark (0.02 ~ 0.06 arası)
-    const slope = (clamped / 100) * 0.5;
-
-    // Son barın yüksekliği (0.4 ~ 0.95 arası, change'e göre)
-    const lastBar = 0.65 + (clamped / 10) * 0.25;
-    const clampedLast = Math.max(0.3, Math.min(0.95, lastBar));
-
-    for (let i = 0; i < count; i++) {
-      // Son bardan geriye doğru hesapla
-      const stepsFromEnd = count - 1 - i;
-      const base = clampedLast - (slope * stepsFromEnd);
-      // Küçük deterministik varyasyon ekle (seed: index)
-      const jitter = ((i * 7 + 3) % 5 - 2) * 0.03;
-      bars.push(Math.max(0.15, Math.min(1, base + jitter)));
-    }
-
-    return bars;
   }
 
   /**

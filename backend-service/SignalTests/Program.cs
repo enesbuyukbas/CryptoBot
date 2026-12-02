@@ -1,0 +1,264 @@
+using System.ComponentModel.DataAnnotations;
+using System.Collections.Concurrent;
+using System.Diagnostics;
+using System.Net;
+using System.Net.Http.Json;
+using System.Text.Json;
+using backend_service.Controllers;
+using backend_service.Models;
+using backend_service.Services;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Hosting.Server;
+using Microsoft.AspNetCore.Hosting.Server.Features;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Logging;
+using MongoDB.Bson;
+using MongoDB.Driver;
+using MongoDB.Driver.Core.Events;
+
+// No settings files, environment URI, credentials or production fallback.
+if (args.Length != 2) throw new InvalidOperationException("Explicit isolated URI and run ID required.");
+var url = new MongoUrl(args[0]);
+if (!args[0].StartsWith("mongodb://127.0.0.1:", StringComparison.Ordinal) ||
+    url.Servers.Count() != 1 || url.Server.Host != "127.0.0.1" || url.Username is not null ||
+    url.DatabaseName != "cryptobot_test_a10_" + args[1] ||
+    !System.Text.RegularExpressions.Regex.IsMatch(args[1], "^[a-f0-9]{12}$") || url.DirectConnection != true)
+    throw new InvalidOperationException("Only the disposable A10 loopback database is allowed.");
+var commands = new ConcurrentQueue<(string CommandName, BsonDocument Command)>();
+var failures = new ConcurrentQueue<CommandFailedEvent>();
+var settings = MongoClientSettings.FromUrl(url);
+settings.ServerSelectionTimeout = TimeSpan.FromSeconds(3);
+settings.ClusterConfigurator = c => {
+    c.Subscribe<CommandStartedEvent>(e => commands.Enqueue((e.CommandName, e.Command.DeepClone().AsBsonDocument)));
+    c.Subscribe<CommandFailedEvent>(failures.Enqueue);
+};
+var client = new MongoClient(settings);
+var db = client.GetDatabase(url.DatabaseName);
+var guard = await db.GetCollection<BsonDocument>("__test_guard").Find(new BsonDocument("_id","a10")).SingleOrDefaultAsync();
+if (guard is null || guard["runId"] != args[1]) throw new InvalidOperationException("Missing test ownership guard.");
+var collection = db.GetCollection<Signal>("signals");
+var now = new DateTime(2026,12,2,12,0,0,DateTimeKind.Utc);
+var service = new SignalService(collection, new FixedClock(new DateTimeOffset(now)));
+var passed = 0;
+async Task Test(string name, Func<Task> test) {
+    try { await test(); passed++; Console.WriteLine("PASS " + name); }
+    catch (Exception ex) { Environment.ExitCode=1; Console.Error.WriteLine("FAIL " + name + ": " + ex); }
+}
+void Check(bool ok) { if(!ok) throw new Exception("Assertion failed"); }
+async Task Reject<T>(Func<Task> run) where T:Exception {
+    try { await run(); } catch(T) { return; }
+    throw new Exception("Expected " + typeof(T).Name);
+}
+Signal Record(int id, string? symbol=null, bool? closed=null, DateTime? opened=null) => new() {
+    Id=ObjectId.Parse(id.ToString("x24")), Symbol=symbol ?? "COIN"+id.ToString("D5"), Timeframe="15m",
+    Direction="BUY", Strength=80, OpenedAt=opened ?? now.AddHours(-1), CreatedAt=now, UpdatedAt=now,
+    Price=id, TargetPrice=id+1, StopLoss=Math.Max(0.01,id-1), TpHit=closed
+};
+async Task Seed(params Signal[] records) {
+    await collection.DeleteManyAsync(FilterDefinition<Signal>.Empty);
+    if(records.Length>0) await collection.InsertManyAsync(records);
+}
+foreach(var query in new[] {
+    new SignalQuery{Timeframe="1m"},new SignalQuery{Direction="buy"},new SignalQuery{Status="all"},
+    new SignalQuery{MinStrength=-1},new SignalQuery{MinStrength=101},new SignalQuery{Page=0},
+    new SignalQuery{PageSize=0},new SignalQuery{PageSize=1001},new SignalQuery{Page=int.MaxValue,PageSize=1000},
+    new SignalQuery{Symbol=new string('A',65)},new SignalQuery{Symbol="BTC\nUSDT"}
+}) {
+    await Test("reject invalid query " + JsonSerializer.Serialize(query),async()=> {
+        var before=commands.Count;
+        await Reject<ValidationException>(async()=>await service.GetFilteredSignalsAsync(query));
+        Check(commands.Count==before);
+    });
+}
+await Test("defaults and pageSize=1000 remain accepted",async()=> {
+    await Seed(Record(1));
+    var result=await service.GetFilteredSignalsAsync(new());
+    Check(result.Page==1 && result.PageSize==25 && result.TotalCount==1);
+    Check((await service.GetFilteredSignalsAsync(new(){PageSize=1000})).Items.Count==1);
+});
+await Test("production DI constructor resolves with explicit test settings",async()=> {
+    var services=new ServiceCollection();
+    services.AddSingleton<TimeProvider>(new FixedClock(new DateTimeOffset(now)));
+    services.AddSingleton<Microsoft.Extensions.Options.IOptions<MongoDBSettings>>(
+        Microsoft.Extensions.Options.Options.Create(new MongoDBSettings {
+            ConnectionString=args[0],DatabaseName=url.DatabaseName,SignalsCollection="signals" }));
+    services.AddSingleton<SignalService>();
+    using var provider=services.BuildServiceProvider();
+    Check((await provider.GetRequiredService<SignalService>().GetFilteredSignalsAsync(new())).TotalCount==1);
+});
+await Test("all supported timeframes and strength endpoints are accepted",async()=> {
+    foreach(var timeframe in new[]{"15m","1h","4h","1d"}) {
+        var low=Record(1);low.Timeframe=timeframe;low.Strength=0;
+        var high=Record(2);high.Timeframe=timeframe;high.Strength=100;
+        await Seed(low,high);
+        Check((await service.GetFilteredSignalsAsync(new(){Timeframe=timeframe,MinStrength=0})).TotalCount==2);
+        Check((await service.GetFilteredSignalsAsync(new(){Timeframe=timeframe,MinStrength=100})).TotalCount==1);
+    }
+});
+await Test("regex metacharacters are literal, case-insensitive substrings",async()=> {
+    await Seed(Record(1,"BTC.USDT"),Record(2,"BTCXUSDT"),Record(3,"BTC[USDT"),Record(4,"BTCUSDT"),Record(5,"(a+)+$"));
+    foreach(var pair in new[]{(".",1),("[",3),("(a+)+$",5),("btc.us",1)}) {
+        var result=await service.GetFilteredSignalsAsync(new(){Symbol=pair.Item1});
+        Check(result.TotalCount==1 && result.Items[0].Price==pair.Item2);
+    }
+    Check((await service.GetFilteredSignalsAsync(new(){Symbol=".*"})).TotalCount==0);
+});
+await Test("whitespace search normalizes without disabling other filters",async()=> {
+    await Seed(Record(1,"BTCUSDT"),Record(2,"ETHUSDT"));
+    Check((await service.GetFilteredSignalsAsync(new(){Symbol=" btc "})).TotalCount==1);
+    Check((await service.GetFilteredSignalsAsync(new(){Symbol="   "})).TotalCount==2);
+});
+await Test("latest per symbol selected on server, deterministic ties by strength then ID",async()=> {
+    var a=Record(1,"BTCUSDT"); a.Strength=60;
+    var b=Record(2,"BTCUSDT");
+    var c=Record(3,"BTCUSDT");
+    var old=Record(4,"BTCUSDT",opened:now.AddHours(-2));old.Strength=100;
+    await Seed(a,b,c,old,Record(5,"ETHUSDT"));
+    var result=await service.GetFilteredSignalsAsync(new(){Status="open",PageSize=1});
+    Check(result.TotalCount==2 && result.TotalPages==2 && result.Items.Single().Price==5);
+    var next=await service.GetFilteredSignalsAsync(new(){Status="open",PageSize=1,Page=2});
+    Check(next.Items.Single().Price==3);
+});
+await Test("closed history retains every record and legacy false flag semantics",async()=> {
+    await Seed(Record(1,"BTCUSDT",true),Record(2,"BTCUSDT",false),Record(3,"BTCUSDT"));
+    var closed=await service.GetFilteredSignalsAsync(new(){Status="closed"});
+    Check(closed.TotalCount==2 && closed.Items.Count==2);
+    Check((await service.GetFilteredSignalsAsync(new(){Status="open"})).TotalCount==1);
+});
+await Test("null and missing outcome flags remain open",async()=> {
+    await Seed(Record(1));
+    await collection.UpdateOneAsync(x=>x.Price==1,Builders<Signal>.Update.Unset(x=>x.TpHit).Unset(x=>x.SlHit));
+    Check((await service.GetFilteredSignalsAsync(new(){Status="open"})).TotalCount==1);
+    Check((await service.GetFilteredSignalsAsync(new(){Status="closed"})).TotalCount==0);
+});
+await Test("freshness windows retain existing openedAt boundaries",async()=> {
+    await Seed(Record(1,opened:now.AddHours(-24)),Record(2,opened:now.AddHours(-24).AddMilliseconds(-1)),
+        Record(3,closed:true,opened:now.AddDays(-3)),Record(4,closed:true,opened:now.AddDays(-3).AddMilliseconds(-1)));
+    Check((await service.GetFilteredSignalsAsync(new(){Status="open"})).Items.Single().Price==1);
+    Check((await service.GetFilteredSignalsAsync(new(){Status="closed"})).Items.Single().Price==3);
+});
+await Test("direction and strength apply before existing symbol deduplication",async()=> {
+    var a=Record(1,"BTC");a.Direction="SELL";a.Strength=90;
+    await Seed(a,Record(2,"BTC"));
+    Check((await service.GetFilteredSignalsAsync(new(){Direction="SELL",MinStrength=90})).Items.Single().Price==1);
+    Check((await service.GetFilteredSignalsAsync(new(){MinStrength=91})).TotalCount==0);
+});
+await Test("out-of-range page is empty but retains total count",async()=> {
+    await Seed(Record(1));
+    var result=await service.GetFilteredSignalsAsync(new(){Page=100});
+    Check(result.Items.Count==0 && result.TotalCount==1 && result.TotalPages==1 && result.Page==100);
+});
+await Test("empty dataset returns zero pages",async()=> {
+    await Seed();
+    var result=await service.GetFilteredSignalsAsync(new());
+    Check(result.Items.Count==0 && result.TotalCount==0 && result.TotalPages==0);
+});
+await Test("5000 matching documents are counted but only requested page leaves Mongo",async()=> {
+    await Seed(Enumerable.Range(1,5000).Select(x=>Record(x)).ToArray());
+    var result=await service.GetFilteredSignalsAsync(new(){Status="open",Page=2,PageSize=10});
+    Check(result.TotalCount==5000 && result.Items.Count==10 && result.Items[0].Price==4990);
+    var command=commands.Last(x=>x.CommandName=="aggregate").Command;
+    var pipeline=command["pipeline"].AsBsonArray;
+    Check(pipeline.Any(x=>x.AsBsonDocument.Contains("$group")));
+    Check(pipeline.Last()["$facet"]["items"][0]["$skip"]==10);
+    Check(pipeline.Last()["$facet"]["items"][1]["$limit"]==10);
+    Check(command["maxTimeMS"].ToInt32()==5000);
+});
+await Test("legacy list is bounded, sorted and page-addressable",async()=> {
+    var first=await service.GetSignalsAsync(new());
+    var second=await service.GetSignalsAsync(new(){Page=2});
+    Check(first.Count==25 && second.Count==25 && first[0].Price==5000 && second[0].Price==4975);
+    Check(!first.Select(x=>x.Id).Intersect(second.Select(x=>x.Id)).Any());
+    var command=commands.Last(x=>x.CommandName=="find").Command;
+    Check(command["limit"]==25 && command["skip"]==25 && command["sort"]["_id"]==-1);
+});
+await Test("top is bounded and deterministic",async()=> {
+    var result=await service.GetTopSignalsAsync();
+    Check(result.Count==3 && result[0].Price==5000 && result[2].Price==4998);
+});
+await Test("pre-cancelled token reaches all query paths without sending commands",async()=> {
+    var token=new CancellationToken(true);var before=commands.Count;
+    await Reject<OperationCanceledException>(async()=>await service.GetFilteredSignalsAsync(new(),token));
+    await Reject<OperationCanceledException>(async()=>await service.GetSignalsAsync(new(),token));
+    await Reject<OperationCanceledException>(async()=>await service.GetTopSignalsAsync(token));
+    Check(commands.Count==before);
+});
+async Task Block(string command) {
+    await client.GetDatabase("admin").RunCommandAsync<BsonDocument>(new BsonDocument {
+        {"configureFailPoint","failCommand"},{"mode",new BsonDocument("times",1)},
+        {"data",new BsonDocument {{"failCommands",new BsonArray {command}},{"blockConnection",true},{"blockTimeMS",3000}}}
+    });
+}
+foreach(var kind in new[]{"filtered","list","top"}) {
+    await Test("in-flight cancellation aborts Mongo " + kind,async()=> {
+        await Block(kind=="filtered" ? "aggregate" : "find");
+        using var cts=new CancellationTokenSource(TimeSpan.FromMilliseconds(150));
+        var timer=Stopwatch.StartNew();
+        await Reject<OperationCanceledException>(async()=> {
+            if(kind=="filtered") await service.GetFilteredSignalsAsync(new(),cts.Token);
+            else if(kind=="list") await service.GetSignalsAsync(new(),cts.Token);
+            else await service.GetTopSignalsAsync(cts.Token);
+        });
+        Check(timer.Elapsed<TimeSpan.FromSeconds(2));
+    });
+}
+// A dedicated in-process HTTP host loads no appsettings and never executes production Program.cs.
+var builder=WebApplication.CreateBuilder(new WebApplicationOptions {EnvironmentName="A10Tests",ContentRootPath=Path.GetTempPath()});
+builder.Configuration.Sources.Clear();
+builder.Configuration.AddInMemoryCollection();
+builder.Logging.ClearProviders();
+builder.WebHost.UseUrls("http://127.0.0.1:0");
+builder.Services.AddSingleton(service);
+builder.Services.AddControllers().AddApplicationPart(typeof(SignalController).Assembly);
+await using var app=builder.Build();
+app.MapControllers(); await app.StartAsync();
+var address=app.Services.GetRequiredService<IServer>().Features.Get<IServerAddressesFeature>()!.Addresses.Single();
+using var http=new HttpClient {BaseAddress=new Uri(address)};
+await Test("HTTP model binding rejects invalid/overflowing query fields before Mongo",async()=> {
+    foreach(var query in new[]{"timeframe=no","timeframe=","direction=LONG","status=oops","minStrength=101",
+        "minStrength=NaN","page=abc","page=2147483648","page=0","pageSize=1001","page=2147483647&pageSize=1000",
+        "symbol="+new string('x',65),"symbol=BTC%0AUSDT"}) {
+        var before=commands.Count;
+        Check((await http.GetAsync("/api/signals/filtered?"+query)).StatusCode==HttpStatusCode.BadRequest);
+        Check(commands.Count==before);
+    }
+    Check((await http.GetAsync("/api/signals?pageSize=-1")).StatusCode==HttpStatusCode.BadRequest);
+});
+await Test("HTTP response shape and literal search are compatible",async()=> {
+    await Seed(Record(1,"BTC.USDT"),Record(2,"BTCXUSDT"));
+    using var response=await http.GetAsync("/api/signals/filtered?symbol=.&status=open");
+    Check(response.StatusCode==HttpStatusCode.OK);
+    var body=await response.Content.ReadFromJsonAsync<JsonElement>();
+    Check(body.GetProperty("totalCount").GetInt64()==1 && body.GetProperty("items").GetArrayLength()==1);
+    Check(body.GetProperty("items")[0].GetProperty("symbol").GetString()=="BTC.USDT");
+    Check((await http.GetFromJsonAsync<JsonElement>("/api/signals")).ValueKind==JsonValueKind.Array);
+});
+await Test("A11 all signal endpoints expose stable, distinct record IDs",async()=> {
+    await Seed(Record(1,"BTCUSDT",true),Record(2,"BTCUSDT",true),Record(3,"BTCUSDT"));
+    var history=await http.GetFromJsonAsync<JsonElement>("/api/signals/filtered?status=closed");
+    var ids=history.GetProperty("items").EnumerateArray().Select(x=>x.GetProperty("id").GetString()).ToArray();
+    Check(ids.Length==2 && ids.Distinct().Count()==2 && ids.Contains(ObjectId.Parse(1.ToString("x24")).ToString()));
+    var repeated=await http.GetFromJsonAsync<JsonElement>("/api/signals/filtered?status=closed");
+    Check(ids.SequenceEqual(repeated.GetProperty("items").EnumerateArray().Select(x=>x.GetProperty("id").GetString())));
+    foreach(var path in new[]{"/api/signals","/api/signals/top"}) {
+        var list=await http.GetFromJsonAsync<JsonElement>(path);
+        Check(list.GetArrayLength()>0 && list.EnumerateArray().All(x=>ObjectId.TryParse(x.GetProperty("id").GetString(),out _)));
+    }
+});
+await Test("HTTP RequestAborted cancels a running database command",async()=> {
+    await Block("aggregate");
+    var before=failures.Count;
+    using var cts=new CancellationTokenSource(TimeSpan.FromMilliseconds(300));
+    await Reject<OperationCanceledException>(async()=>await http.GetAsync("/api/signals/filtered",cts.Token));
+    var watch=Stopwatch.StartNew();
+    while(failures.Count==before && watch.Elapsed<TimeSpan.FromSeconds(2)) await Task.Delay(20);
+    Check(failures.Count>before);
+});
+await app.StopAsync();
+Console.WriteLine($"Total: {passed} passed. Exit code: {Environment.ExitCode}");
+
+sealed class FixedClock(DateTimeOffset now):TimeProvider {
+    public override DateTimeOffset GetUtcNow()=>now;
+}

@@ -1,15 +1,15 @@
-import { Injectable } from '@angular/core';
+import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { Signal } from '../models/signal.model';
 import { SignalFilter, SignalPagedResponse } from '../models/signal-filter.model';
-import { environment } from '../../environments/environment';
+import { API_BASE_URL } from '../api-base-url';
 
 @Injectable({
   providedIn: 'root'
 })
 export class SignalService {
-  private apiUrl = `${environment.apiBaseUrl}/api/signals`;
+  private apiUrl = `${inject(API_BASE_URL)}/api/v1/signals`;
 
   constructor(private http: HttpClient) {}
 
@@ -17,12 +17,16 @@ export class SignalService {
     return this.http.get<Signal[]>(`${this.apiUrl}`);
   }
 
-  getTopSignals(): Observable<Signal[]> {
-    return this.http.get<Signal[]>(`${this.apiUrl}/top`);
+  getTopSignals(filter: SignalFilter): Observable<Signal[]> {
+    const params: Record<string, string> = { timeframe: filter.timeframe };
+    if (filter.symbol) params['symbol'] = filter.symbol;
+    if (filter.direction) params['direction'] = filter.direction;
+    if (filter.minStrength != null) params['minStrength'] = String(filter.minStrength);
+    return this.http.get<Signal[]>(`${this.apiUrl}/top`, { params });
   }
 
   getFilteredSignals(filter: SignalFilter): Observable<SignalPagedResponse> {
-    let url = `${this.apiUrl}/filtered?timeframe=${filter.timeframe}&page=${filter.page}&pageSize=${filter.pageSize}`;
+    let url = `${this.apiUrl}/${filter.legacy ? 'legacy' : 'filtered'}?timeframe=${filter.timeframe}&page=${filter.page}&pageSize=${filter.pageSize}`;
 
     if (filter.symbol) {
       url += `&symbol=${encodeURIComponent(filter.symbol)}`;

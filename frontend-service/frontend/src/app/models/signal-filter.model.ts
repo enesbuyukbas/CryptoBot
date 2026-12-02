@@ -6,6 +6,7 @@ export interface SignalFilter {
   direction?: 'BUY' | 'SELL';
   minStrength?: number;
   status?: 'open' | 'closed';
+  legacy?: boolean;
   page: number;
   pageSize: number;
 }

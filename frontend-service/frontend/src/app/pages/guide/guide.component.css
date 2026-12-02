@@ -675,3 +675,6 @@
     font-size: 13px;
   }
 }
+
+button.ind-header, button.faq-question { width: 100%; border: 0; background: transparent; color: inherit; text-align: left; font: inherit; cursor: pointer; }
+.ind-detail.visible, .faq-item.open .faq-answer { max-height: none; }

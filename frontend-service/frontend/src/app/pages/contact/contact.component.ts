@@ -1,11 +1,12 @@
-import { Component } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { Component, ChangeDetectionStrategy } from '@angular/core';
+
 
 @Component({
   selector: 'app-contact',
   standalone: true,
-  imports: [CommonModule],
+  imports: [],
   templateUrl: './contact.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./contact.component.css']
 })
 export class ContactComponent {
@@ -30,9 +31,4 @@ export class ContactComponent {
     }
   ];
 
-  openLink(url: string, external: boolean): void {
-    if (external) {
-      window.open(url, '_blank', 'noopener,noreferrer');
-    }
-  }
 }

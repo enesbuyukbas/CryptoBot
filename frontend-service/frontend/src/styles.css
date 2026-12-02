@@ -510,3 +510,13 @@ app-signal-table, main, .content {
 .spinner-border-sm {
   color: var(--accent-cyan);
 }
+
+/* Keyboard navigation and user motion preferences. */
+.skip-link { position: fixed; left: 1rem; top: -8rem; z-index: 10000; padding: .75rem 1rem; background: #fff; color: #102030; }
+.skip-link:focus { top: 1rem; }
+:focus-visible { outline: 3px solid #22d3ee !important; outline-offset: 3px; }
+[hidden], [inert][hidden] { display: none !important; }
+button:disabled { cursor: not-allowed; opacity: .55; }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
+}

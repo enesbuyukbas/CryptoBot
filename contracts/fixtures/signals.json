@@ -1,0 +1,1236 @@
+{
+  "open": {
+    "schemaVersion": 1,
+    "signalId": "507f1f77bcf86cd799439011",
+    "venue": "binance",
+    "market": "spot",
+    "symbol": "TESTUSDT",
+    "timeframe": "1h",
+    "direction": "BUY",
+    "scenario": "theoretical_long",
+    "strategy": {
+      "id": "ema-dmi-roc",
+      "version": "current-quote-v1-example",
+      "implementationRevision": "65a9bcd9e0a40c522f173d966356b659ae62bc6d",
+      "indicatorRuntime": "TA-Lib-python-0.4.28/C-0.4.0",
+      "parameters": {
+        "ema20": 20,
+        "ema50": 50,
+        "ema200": 200,
+        "rsiPeriod": 14,
+        "atrPeriod": 14,
+        "adxPeriod": 14,
+        "rocPeriod": 10,
+        "macdFast": 12,
+        "macdSlow": 26,
+        "macdSignal": 9,
+        "minimumStrength": 60,
+        "minimumAdx": 30,
+        "minimumRsi": 25,
+        "maximumRsi": 75,
+        "minimumVolumeRatio": 1,
+        "volumeLookback": 20,
+        "rocThreshold": 2,
+        "atrStopMultiplier": 1.8,
+        "riskReward": 1.8
+      }
+    },
+    "entry": {
+      "price": 101.0,
+      "observedAt": "2026-12-01T00:02:00.000Z",
+      "source": "binance_spot_ticker",
+      "analysis": {
+        "observationId": "obs_a6f4302e48100d1a787fe5efad0b5094dfe7af72524192f9e56594ca13a7fa47",
+        "candleClosedAt": "2026-12-01T00:00:00.000Z",
+        "analyzedAt": "2026-12-01T00:01:00.000Z",
+        "candleClosePrice": 100.0,
+        "direction": "BUY",
+        "strength": 85,
+        "reasons": [
+          "TREND_PERFECT",
+          "MOMENTUM_STRONG"
+        ],
+        "indicators": {
+          "ema20": 95.0,
+          "ema50": 90.0,
+          "ema200": 85.0,
+          "rsi": 55.0,
+          "atr": 2.0,
+          "adx": 45.0,
+          "plusDi": 30.0,
+          "minusDi": 10.0,
+          "roc": 4.0,
+          "macd": 1.0,
+          "macdSignal": 0.5,
+          "volume": 200.0,
+          "volumeRatio": 2.0
+        }
+      },
+      "levels": {
+        "stopLoss": 97.4,
+        "targetPrice": 107.48,
+        "riskReward": 1.8,
+        "riskAmount": 3.6,
+        "rewardAmount": 6.48
+      }
+    },
+    "latestObservation": {
+      "observationId": "obs_a6f4302e48100d1a787fe5efad0b5094dfe7af72524192f9e56594ca13a7fa47",
+      "candleClosedAt": "2026-12-01T00:00:00.000Z",
+      "analyzedAt": "2026-12-01T00:01:00.000Z",
+      "candleClosePrice": 100.0,
+      "direction": "BUY",
+      "strength": 85,
+      "reasons": [
+        "TREND_PERFECT",
+        "MOMENTUM_STRONG"
+      ],
+      "indicators": {
+        "ema20": 95.0,
+        "ema50": 90.0,
+        "ema200": 85.0,
+        "rsi": 55.0,
+        "atr": 2.0,
+        "adx": 45.0,
+        "plusDi": 30.0,
+        "minusDi": 10.0,
+        "roc": 4.0,
+        "macd": 1.0,
+        "macdSignal": 0.5,
+        "volume": 200.0,
+        "volumeRatio": 2.0
+      }
+    },
+    "publishedAt": "2026-12-01T00:03:00.000Z",
+    "validUntil": "2026-12-02T00:02:00.000Z",
+    "status": "open",
+    "endedAt": null,
+    "resolvedAt": null,
+    "retentionUntil": null,
+    "evaluationVersion": "first-touch-v1-example",
+    "coverage": {
+      "status": "pending",
+      "from": "2026-12-01T00:02:00.000Z",
+      "checkedThrough": null,
+      "gaps": []
+    },
+    "outcome": null
+  },
+  "refreshed": {
+    "schemaVersion": 1,
+    "signalId": "507f1f77bcf86cd799439011",
+    "venue": "binance",
+    "market": "spot",
+    "symbol": "TESTUSDT",
+    "timeframe": "1h",
+    "direction": "BUY",
+    "scenario": "theoretical_long",
+    "strategy": {
+      "id": "ema-dmi-roc",
+      "version": "current-quote-v1-example",
+      "implementationRevision": "65a9bcd9e0a40c522f173d966356b659ae62bc6d",
+      "indicatorRuntime": "TA-Lib-python-0.4.28/C-0.4.0",
+      "parameters": {
+        "ema20": 20,
+        "ema50": 50,
+        "ema200": 200,
+        "rsiPeriod": 14,
+        "atrPeriod": 14,
+        "adxPeriod": 14,
+        "rocPeriod": 10,
+        "macdFast": 12,
+        "macdSlow": 26,
+        "macdSignal": 9,
+        "minimumStrength": 60,
+        "minimumAdx": 30,
+        "minimumRsi": 25,
+        "maximumRsi": 75,
+        "minimumVolumeRatio": 1,
+        "volumeLookback": 20,
+        "rocThreshold": 2,
+        "atrStopMultiplier": 1.8,
+        "riskReward": 1.8
+      }
+    },
+    "entry": {
+      "price": 101.0,
+      "observedAt": "2026-12-01T00:02:00.000Z",
+      "source": "binance_spot_ticker",
+      "analysis": {
+        "observationId": "obs_a6f4302e48100d1a787fe5efad0b5094dfe7af72524192f9e56594ca13a7fa47",
+        "candleClosedAt": "2026-12-01T00:00:00.000Z",
+        "analyzedAt": "2026-12-01T00:01:00.000Z",
+        "candleClosePrice": 100.0,
+        "direction": "BUY",
+        "strength": 85,
+        "reasons": [
+          "TREND_PERFECT",
+          "MOMENTUM_STRONG"
+        ],
+        "indicators": {
+          "ema20": 95.0,
+          "ema50": 90.0,
+          "ema200": 85.0,
+          "rsi": 55.0,
+          "atr": 2.0,
+          "adx": 45.0,
+          "plusDi": 30.0,
+          "minusDi": 10.0,
+          "roc": 4.0,
+          "macd": 1.0,
+          "macdSignal": 0.5,
+          "volume": 200.0,
+          "volumeRatio": 2.0
+        }
+      },
+      "levels": {
+        "stopLoss": 97.4,
+        "targetPrice": 107.48,
+        "riskReward": 1.8,
+        "riskAmount": 3.6,
+        "rewardAmount": 6.48
+      }
+    },
+    "latestObservation": {
+      "observationId": "obs_65ea88fc203261661bed7a95ef789c7f63606a714d26093c328420194356f4dc",
+      "candleClosedAt": "2026-12-01T01:00:00.000Z",
+      "analyzedAt": "2026-12-01T01:01:00.000Z",
+      "candleClosePrice": 103.0,
+      "direction": "BUY",
+      "strength": 90,
+      "reasons": [
+        "TREND_PERFECT",
+        "MOMENTUM_STRONG"
+      ],
+      "indicators": {
+        "ema20": 95.0,
+        "ema50": 90.0,
+        "ema200": 85.0,
+        "rsi": 55.0,
+        "atr": 2.0,
+        "adx": 45.0,
+        "plusDi": 30.0,
+        "minusDi": 10.0,
+        "roc": 4.0,
+        "macd": 1.0,
+        "macdSignal": 0.5,
+        "volume": 200.0,
+        "volumeRatio": 2.0
+      }
+    },
+    "publishedAt": "2026-12-01T00:03:00.000Z",
+    "validUntil": "2026-12-02T00:02:00.000Z",
+    "status": "open",
+    "endedAt": null,
+    "resolvedAt": null,
+    "retentionUntil": null,
+    "evaluationVersion": "first-touch-v1-example",
+    "coverage": {
+      "status": "pending",
+      "from": "2026-12-01T00:02:00.000Z",
+      "checkedThrough": null,
+      "gaps": []
+    },
+    "outcome": null
+  },
+  "sell": {
+    "schemaVersion": 1,
+    "signalId": "507f1f77bcf86cd799439012",
+    "venue": "binance",
+    "market": "spot",
+    "symbol": "TESTUSDT",
+    "timeframe": "1h",
+    "direction": "SELL",
+    "scenario": "theoretical_short",
+    "strategy": {
+      "id": "ema-dmi-roc",
+      "version": "current-quote-v1-sell-example",
+      "implementationRevision": "65a9bcd9e0a40c522f173d966356b659ae62bc6d",
+      "indicatorRuntime": "TA-Lib-python-0.4.28/C-0.4.0",
+      "parameters": {
+        "ema20": 20,
+        "ema50": 50,
+        "ema200": 200,
+        "rsiPeriod": 14,
+        "atrPeriod": 14,
+        "adxPeriod": 14,
+        "rocPeriod": 10,
+        "macdFast": 12,
+        "macdSlow": 26,
+        "macdSignal": 9,
+        "minimumStrength": 60,
+        "minimumAdx": 30,
+        "minimumRsi": 25,
+        "maximumRsi": 75,
+        "minimumVolumeRatio": 1,
+        "volumeLookback": 20,
+        "rocThreshold": 2,
+        "atrStopMultiplier": 1.8,
+        "riskReward": 1.8
+      }
+    },
+    "entry": {
+      "price": 101.0,
+      "observedAt": "2026-12-01T00:02:00.000Z",
+      "source": "binance_spot_ticker",
+      "analysis": {
+        "observationId": "obs_d5d6176dd1f73d136eb3180f0b70a45e67b7012f28264e75c11cd4725dae2f0c",
+        "candleClosedAt": "2026-12-01T00:00:00.000Z",
+        "analyzedAt": "2026-12-01T00:01:00.000Z",
+        "candleClosePrice": 100.0,
+        "direction": "SELL",
+        "strength": 85,
+        "reasons": [
+          "TREND_PERFECT",
+          "MOMENTUM_STRONG"
+        ],
+        "indicators": {
+          "ema20": 105.0,
+          "ema50": 110.0,
+          "ema200": 115.0,
+          "rsi": 55.0,
+          "atr": 2.0,
+          "adx": 45.0,
+          "plusDi": 10.0,
+          "minusDi": 30.0,
+          "roc": -4.0,
+          "macd": -1.0,
+          "macdSignal": -0.5,
+          "volume": 200.0,
+          "volumeRatio": 2.0
+        }
+      },
+      "levels": {
+        "stopLoss": 104.6,
+        "targetPrice": 94.52,
+        "riskReward": 1.8,
+        "riskAmount": 3.6,
+        "rewardAmount": 6.48
+      }
+    },
+    "latestObservation": {
+      "observationId": "obs_d5d6176dd1f73d136eb3180f0b70a45e67b7012f28264e75c11cd4725dae2f0c",
+      "candleClosedAt": "2026-12-01T00:00:00.000Z",
+      "analyzedAt": "2026-12-01T00:01:00.000Z",
+      "candleClosePrice": 100.0,
+      "direction": "SELL",
+      "strength": 85,
+      "reasons": [
+        "TREND_PERFECT",
+        "MOMENTUM_STRONG"
+      ],
+      "indicators": {
+        "ema20": 105.0,
+        "ema50": 110.0,
+        "ema200": 115.0,
+        "rsi": 55.0,
+        "atr": 2.0,
+        "adx": 45.0,
+        "plusDi": 10.0,
+        "minusDi": 30.0,
+        "roc": -4.0,
+        "macd": -1.0,
+        "macdSignal": -0.5,
+        "volume": 200.0,
+        "volumeRatio": 2.0
+      }
+    },
+    "publishedAt": "2026-12-01T00:03:00.000Z",
+    "validUntil": "2026-12-02T00:02:00.000Z",
+    "status": "open",
+    "endedAt": null,
+    "resolvedAt": null,
+    "retentionUntil": null,
+    "evaluationVersion": "first-touch-v1-example",
+    "coverage": {
+      "status": "pending",
+      "from": "2026-12-01T00:02:00.000Z",
+      "checkedThrough": null,
+      "gaps": []
+    },
+    "outcome": null
+  },
+  "tp_hit": {
+    "schemaVersion": 1,
+    "signalId": "507f1f77bcf86cd799439011",
+    "venue": "binance",
+    "market": "spot",
+    "symbol": "TESTUSDT",
+    "timeframe": "1h",
+    "direction": "BUY",
+    "scenario": "theoretical_long",
+    "strategy": {
+      "id": "ema-dmi-roc",
+      "version": "current-quote-v1-example",
+      "implementationRevision": "65a9bcd9e0a40c522f173d966356b659ae62bc6d",
+      "indicatorRuntime": "TA-Lib-python-0.4.28/C-0.4.0",
+      "parameters": {
+        "ema20": 20,
+        "ema50": 50,
+        "ema200": 200,
+        "rsiPeriod": 14,
+        "atrPeriod": 14,
+        "adxPeriod": 14,
+        "rocPeriod": 10,
+        "macdFast": 12,
+        "macdSlow": 26,
+        "macdSignal": 9,
+        "minimumStrength": 60,
+        "minimumAdx": 30,
+        "minimumRsi": 25,
+        "maximumRsi": 75,
+        "minimumVolumeRatio": 1,
+        "volumeLookback": 20,
+        "rocThreshold": 2,
+        "atrStopMultiplier": 1.8,
+        "riskReward": 1.8
+      }
+    },
+    "entry": {
+      "price": 101.0,
+      "observedAt": "2026-12-01T00:02:00.000Z",
+      "source": "binance_spot_ticker",
+      "analysis": {
+        "observationId": "obs_a6f4302e48100d1a787fe5efad0b5094dfe7af72524192f9e56594ca13a7fa47",
+        "candleClosedAt": "2026-12-01T00:00:00.000Z",
+        "analyzedAt": "2026-12-01T00:01:00.000Z",
+        "candleClosePrice": 100.0,
+        "direction": "BUY",
+        "strength": 85,
+        "reasons": [
+          "TREND_PERFECT",
+          "MOMENTUM_STRONG"
+        ],
+        "indicators": {
+          "ema20": 95.0,
+          "ema50": 90.0,
+          "ema200": 85.0,
+          "rsi": 55.0,
+          "atr": 2.0,
+          "adx": 45.0,
+          "plusDi": 30.0,
+          "minusDi": 10.0,
+          "roc": 4.0,
+          "macd": 1.0,
+          "macdSignal": 0.5,
+          "volume": 200.0,
+          "volumeRatio": 2.0
+        }
+      },
+      "levels": {
+        "stopLoss": 97.4,
+        "targetPrice": 107.48,
+        "riskReward": 1.8,
+        "riskAmount": 3.6,
+        "rewardAmount": 6.48
+      }
+    },
+    "latestObservation": {
+      "observationId": "obs_a6f4302e48100d1a787fe5efad0b5094dfe7af72524192f9e56594ca13a7fa47",
+      "candleClosedAt": "2026-12-01T00:00:00.000Z",
+      "analyzedAt": "2026-12-01T00:01:00.000Z",
+      "candleClosePrice": 100.0,
+      "direction": "BUY",
+      "strength": 85,
+      "reasons": [
+        "TREND_PERFECT",
+        "MOMENTUM_STRONG"
+      ],
+      "indicators": {
+        "ema20": 95.0,
+        "ema50": 90.0,
+        "ema200": 85.0,
+        "rsi": 55.0,
+        "atr": 2.0,
+        "adx": 45.0,
+        "plusDi": 30.0,
+        "minusDi": 10.0,
+        "roc": 4.0,
+        "macd": 1.0,
+        "macdSignal": 0.5,
+        "volume": 200.0,
+        "volumeRatio": 2.0
+      }
+    },
+    "publishedAt": "2026-12-01T00:03:00.000Z",
+    "validUntil": "2026-12-02T00:02:00.000Z",
+    "status": "tp_hit",
+    "endedAt": "2026-12-01T02:00:00.000Z",
+    "resolvedAt": "2026-12-01T02:01:00.000Z",
+    "retentionUntil": "2026-12-08T02:00:00.000Z",
+    "evaluationVersion": "first-touch-v1-example",
+    "coverage": {
+      "status": "complete",
+      "from": "2026-12-01T00:02:00.000Z",
+      "checkedThrough": "2026-12-01T02:00:00.000Z",
+      "gaps": []
+    },
+    "outcome": {
+      "touchAt": "2026-12-01T02:00:00.000Z",
+      "touchPrice": 107.48,
+      "observedAt": "2026-12-01T02:00:30.000Z",
+      "observedPrice": 107.49000000000001,
+      "uncertainInterval": null,
+      "reason": "target_touched",
+      "supersededBySignalId": null
+    }
+  },
+  "sl_hit": {
+    "schemaVersion": 1,
+    "signalId": "507f1f77bcf86cd799439011",
+    "venue": "binance",
+    "market": "spot",
+    "symbol": "TESTUSDT",
+    "timeframe": "1h",
+    "direction": "BUY",
+    "scenario": "theoretical_long",
+    "strategy": {
+      "id": "ema-dmi-roc",
+      "version": "current-quote-v1-example",
+      "implementationRevision": "65a9bcd9e0a40c522f173d966356b659ae62bc6d",
+      "indicatorRuntime": "TA-Lib-python-0.4.28/C-0.4.0",
+      "parameters": {
+        "ema20": 20,
+        "ema50": 50,
+        "ema200": 200,
+        "rsiPeriod": 14,
+        "atrPeriod": 14,
+        "adxPeriod": 14,
+        "rocPeriod": 10,
+        "macdFast": 12,
+        "macdSlow": 26,
+        "macdSignal": 9,
+        "minimumStrength": 60,
+        "minimumAdx": 30,
+        "minimumRsi": 25,
+        "maximumRsi": 75,
+        "minimumVolumeRatio": 1,
+        "volumeLookback": 20,
+        "rocThreshold": 2,
+        "atrStopMultiplier": 1.8,
+        "riskReward": 1.8
+      }
+    },
+    "entry": {
+      "price": 101.0,
+      "observedAt": "2026-12-01T00:02:00.000Z",
+      "source": "binance_spot_ticker",
+      "analysis": {
+        "observationId": "obs_a6f4302e48100d1a787fe5efad0b5094dfe7af72524192f9e56594ca13a7fa47",
+        "candleClosedAt": "2026-12-01T00:00:00.000Z",
+        "analyzedAt": "2026-12-01T00:01:00.000Z",
+        "candleClosePrice": 100.0,
+        "direction": "BUY",
+        "strength": 85,
+        "reasons": [
+          "TREND_PERFECT",
+          "MOMENTUM_STRONG"
+        ],
+        "indicators": {
+          "ema20": 95.0,
+          "ema50": 90.0,
+          "ema200": 85.0,
+          "rsi": 55.0,
+          "atr": 2.0,
+          "adx": 45.0,
+          "plusDi": 30.0,
+          "minusDi": 10.0,
+          "roc": 4.0,
+          "macd": 1.0,
+          "macdSignal": 0.5,
+          "volume": 200.0,
+          "volumeRatio": 2.0
+        }
+      },
+      "levels": {
+        "stopLoss": 97.4,
+        "targetPrice": 107.48,
+        "riskReward": 1.8,
+        "riskAmount": 3.6,
+        "rewardAmount": 6.48
+      }
+    },
+    "latestObservation": {
+      "observationId": "obs_a6f4302e48100d1a787fe5efad0b5094dfe7af72524192f9e56594ca13a7fa47",
+      "candleClosedAt": "2026-12-01T00:00:00.000Z",
+      "analyzedAt": "2026-12-01T00:01:00.000Z",
+      "candleClosePrice": 100.0,
+      "direction": "BUY",
+      "strength": 85,
+      "reasons": [
+        "TREND_PERFECT",
+        "MOMENTUM_STRONG"
+      ],
+      "indicators": {
+        "ema20": 95.0,
+        "ema50": 90.0,
+        "ema200": 85.0,
+        "rsi": 55.0,
+        "atr": 2.0,
+        "adx": 45.0,
+        "plusDi": 30.0,
+        "minusDi": 10.0,
+        "roc": 4.0,
+        "macd": 1.0,
+        "macdSignal": 0.5,
+        "volume": 200.0,
+        "volumeRatio": 2.0
+      }
+    },
+    "publishedAt": "2026-12-01T00:03:00.000Z",
+    "validUntil": "2026-12-02T00:02:00.000Z",
+    "status": "sl_hit",
+    "endedAt": "2026-12-01T02:00:00.000Z",
+    "resolvedAt": "2026-12-01T02:01:00.000Z",
+    "retentionUntil": "2026-12-08T02:00:00.000Z",
+    "evaluationVersion": "first-touch-v1-example",
+    "coverage": {
+      "status": "complete",
+      "from": "2026-12-01T00:02:00.000Z",
+      "checkedThrough": "2026-12-01T02:00:00.000Z",
+      "gaps": []
+    },
+    "outcome": {
+      "touchAt": "2026-12-01T02:00:00.000Z",
+      "touchPrice": 97.4,
+      "observedAt": "2026-12-01T02:00:30.000Z",
+      "observedPrice": 97.41000000000001,
+      "uncertainInterval": null,
+      "reason": "stop_touched",
+      "supersededBySignalId": null
+    }
+  },
+  "superseded": {
+    "schemaVersion": 1,
+    "signalId": "507f1f77bcf86cd799439011",
+    "venue": "binance",
+    "market": "spot",
+    "symbol": "TESTUSDT",
+    "timeframe": "1h",
+    "direction": "BUY",
+    "scenario": "theoretical_long",
+    "strategy": {
+      "id": "ema-dmi-roc",
+      "version": "current-quote-v1-example",
+      "implementationRevision": "65a9bcd9e0a40c522f173d966356b659ae62bc6d",
+      "indicatorRuntime": "TA-Lib-python-0.4.28/C-0.4.0",
+      "parameters": {
+        "ema20": 20,
+        "ema50": 50,
+        "ema200": 200,
+        "rsiPeriod": 14,
+        "atrPeriod": 14,
+        "adxPeriod": 14,
+        "rocPeriod": 10,
+        "macdFast": 12,
+        "macdSlow": 26,
+        "macdSignal": 9,
+        "minimumStrength": 60,
+        "minimumAdx": 30,
+        "minimumRsi": 25,
+        "maximumRsi": 75,
+        "minimumVolumeRatio": 1,
+        "volumeLookback": 20,
+        "rocThreshold": 2,
+        "atrStopMultiplier": 1.8,
+        "riskReward": 1.8
+      }
+    },
+    "entry": {
+      "price": 101.0,
+      "observedAt": "2026-12-01T00:02:00.000Z",
+      "source": "binance_spot_ticker",
+      "analysis": {
+        "observationId": "obs_a6f4302e48100d1a787fe5efad0b5094dfe7af72524192f9e56594ca13a7fa47",
+        "candleClosedAt": "2026-12-01T00:00:00.000Z",
+        "analyzedAt": "2026-12-01T00:01:00.000Z",
+        "candleClosePrice": 100.0,
+        "direction": "BUY",
+        "strength": 85,
+        "reasons": [
+          "TREND_PERFECT",
+          "MOMENTUM_STRONG"
+        ],
+        "indicators": {
+          "ema20": 95.0,
+          "ema50": 90.0,
+          "ema200": 85.0,
+          "rsi": 55.0,
+          "atr": 2.0,
+          "adx": 45.0,
+          "plusDi": 30.0,
+          "minusDi": 10.0,
+          "roc": 4.0,
+          "macd": 1.0,
+          "macdSignal": 0.5,
+          "volume": 200.0,
+          "volumeRatio": 2.0
+        }
+      },
+      "levels": {
+        "stopLoss": 97.4,
+        "targetPrice": 107.48,
+        "riskReward": 1.8,
+        "riskAmount": 3.6,
+        "rewardAmount": 6.48
+      }
+    },
+    "latestObservation": {
+      "observationId": "obs_a6f4302e48100d1a787fe5efad0b5094dfe7af72524192f9e56594ca13a7fa47",
+      "candleClosedAt": "2026-12-01T00:00:00.000Z",
+      "analyzedAt": "2026-12-01T00:01:00.000Z",
+      "candleClosePrice": 100.0,
+      "direction": "BUY",
+      "strength": 85,
+      "reasons": [
+        "TREND_PERFECT",
+        "MOMENTUM_STRONG"
+      ],
+      "indicators": {
+        "ema20": 95.0,
+        "ema50": 90.0,
+        "ema200": 85.0,
+        "rsi": 55.0,
+        "atr": 2.0,
+        "adx": 45.0,
+        "plusDi": 30.0,
+        "minusDi": 10.0,
+        "roc": 4.0,
+        "macd": 1.0,
+        "macdSignal": 0.5,
+        "volume": 200.0,
+        "volumeRatio": 2.0
+      }
+    },
+    "publishedAt": "2026-12-01T00:03:00.000Z",
+    "validUntil": "2026-12-02T00:02:00.000Z",
+    "status": "superseded",
+    "endedAt": "2026-12-01T02:00:00.000Z",
+    "resolvedAt": "2026-12-01T02:01:00.000Z",
+    "retentionUntil": "2026-12-08T02:00:00.000Z",
+    "evaluationVersion": "first-touch-v1-example",
+    "coverage": {
+      "status": "complete",
+      "from": "2026-12-01T00:02:00.000Z",
+      "checkedThrough": "2026-12-01T02:00:00.000Z",
+      "gaps": []
+    },
+    "outcome": {
+      "touchAt": null,
+      "touchPrice": null,
+      "observedAt": null,
+      "observedPrice": null,
+      "uncertainInterval": null,
+      "reason": "direction_changed",
+      "supersededBySignalId": "507f1f77bcf86cd799439099"
+    }
+  },
+  "expired": {
+    "schemaVersion": 1,
+    "signalId": "507f1f77bcf86cd799439011",
+    "venue": "binance",
+    "market": "spot",
+    "symbol": "TESTUSDT",
+    "timeframe": "1h",
+    "direction": "BUY",
+    "scenario": "theoretical_long",
+    "strategy": {
+      "id": "ema-dmi-roc",
+      "version": "current-quote-v1-example",
+      "implementationRevision": "65a9bcd9e0a40c522f173d966356b659ae62bc6d",
+      "indicatorRuntime": "TA-Lib-python-0.4.28/C-0.4.0",
+      "parameters": {
+        "ema20": 20,
+        "ema50": 50,
+        "ema200": 200,
+        "rsiPeriod": 14,
+        "atrPeriod": 14,
+        "adxPeriod": 14,
+        "rocPeriod": 10,
+        "macdFast": 12,
+        "macdSlow": 26,
+        "macdSignal": 9,
+        "minimumStrength": 60,
+        "minimumAdx": 30,
+        "minimumRsi": 25,
+        "maximumRsi": 75,
+        "minimumVolumeRatio": 1,
+        "volumeLookback": 20,
+        "rocThreshold": 2,
+        "atrStopMultiplier": 1.8,
+        "riskReward": 1.8
+      }
+    },
+    "entry": {
+      "price": 101.0,
+      "observedAt": "2026-12-01T00:02:00.000Z",
+      "source": "binance_spot_ticker",
+      "analysis": {
+        "observationId": "obs_a6f4302e48100d1a787fe5efad0b5094dfe7af72524192f9e56594ca13a7fa47",
+        "candleClosedAt": "2026-12-01T00:00:00.000Z",
+        "analyzedAt": "2026-12-01T00:01:00.000Z",
+        "candleClosePrice": 100.0,
+        "direction": "BUY",
+        "strength": 85,
+        "reasons": [
+          "TREND_PERFECT",
+          "MOMENTUM_STRONG"
+        ],
+        "indicators": {
+          "ema20": 95.0,
+          "ema50": 90.0,
+          "ema200": 85.0,
+          "rsi": 55.0,
+          "atr": 2.0,
+          "adx": 45.0,
+          "plusDi": 30.0,
+          "minusDi": 10.0,
+          "roc": 4.0,
+          "macd": 1.0,
+          "macdSignal": 0.5,
+          "volume": 200.0,
+          "volumeRatio": 2.0
+        }
+      },
+      "levels": {
+        "stopLoss": 97.4,
+        "targetPrice": 107.48,
+        "riskReward": 1.8,
+        "riskAmount": 3.6,
+        "rewardAmount": 6.48
+      }
+    },
+    "latestObservation": {
+      "observationId": "obs_a6f4302e48100d1a787fe5efad0b5094dfe7af72524192f9e56594ca13a7fa47",
+      "candleClosedAt": "2026-12-01T00:00:00.000Z",
+      "analyzedAt": "2026-12-01T00:01:00.000Z",
+      "candleClosePrice": 100.0,
+      "direction": "BUY",
+      "strength": 85,
+      "reasons": [
+        "TREND_PERFECT",
+        "MOMENTUM_STRONG"
+      ],
+      "indicators": {
+        "ema20": 95.0,
+        "ema50": 90.0,
+        "ema200": 85.0,
+        "rsi": 55.0,
+        "atr": 2.0,
+        "adx": 45.0,
+        "plusDi": 30.0,
+        "minusDi": 10.0,
+        "roc": 4.0,
+        "macd": 1.0,
+        "macdSignal": 0.5,
+        "volume": 200.0,
+        "volumeRatio": 2.0
+      }
+    },
+    "publishedAt": "2026-12-01T00:03:00.000Z",
+    "validUntil": "2026-12-02T00:02:00.000Z",
+    "status": "expired",
+    "endedAt": "2026-12-02T00:02:00.000Z",
+    "resolvedAt": "2026-12-02T00:03:00.000Z",
+    "retentionUntil": "2026-12-09T00:02:00.000Z",
+    "evaluationVersion": "first-touch-v1-example",
+    "coverage": {
+      "status": "complete",
+      "from": "2026-12-01T00:02:00.000Z",
+      "checkedThrough": "2026-12-02T00:02:00.000Z",
+      "gaps": []
+    },
+    "outcome": {
+      "touchAt": null,
+      "touchPrice": null,
+      "observedAt": null,
+      "observedPrice": null,
+      "uncertainInterval": null,
+      "reason": "validity_elapsed",
+      "supersededBySignalId": null
+    }
+  },
+  "ambiguous": {
+    "schemaVersion": 1,
+    "signalId": "507f1f77bcf86cd799439011",
+    "venue": "binance",
+    "market": "spot",
+    "symbol": "TESTUSDT",
+    "timeframe": "1h",
+    "direction": "BUY",
+    "scenario": "theoretical_long",
+    "strategy": {
+      "id": "ema-dmi-roc",
+      "version": "current-quote-v1-example",
+      "implementationRevision": "65a9bcd9e0a40c522f173d966356b659ae62bc6d",
+      "indicatorRuntime": "TA-Lib-python-0.4.28/C-0.4.0",
+      "parameters": {
+        "ema20": 20,
+        "ema50": 50,
+        "ema200": 200,
+        "rsiPeriod": 14,
+        "atrPeriod": 14,
+        "adxPeriod": 14,
+        "rocPeriod": 10,
+        "macdFast": 12,
+        "macdSlow": 26,
+        "macdSignal": 9,
+        "minimumStrength": 60,
+        "minimumAdx": 30,
+        "minimumRsi": 25,
+        "maximumRsi": 75,
+        "minimumVolumeRatio": 1,
+        "volumeLookback": 20,
+        "rocThreshold": 2,
+        "atrStopMultiplier": 1.8,
+        "riskReward": 1.8
+      }
+    },
+    "entry": {
+      "price": 101.0,
+      "observedAt": "2026-12-01T00:02:00.000Z",
+      "source": "binance_spot_ticker",
+      "analysis": {
+        "observationId": "obs_a6f4302e48100d1a787fe5efad0b5094dfe7af72524192f9e56594ca13a7fa47",
+        "candleClosedAt": "2026-12-01T00:00:00.000Z",
+        "analyzedAt": "2026-12-01T00:01:00.000Z",
+        "candleClosePrice": 100.0,
+        "direction": "BUY",
+        "strength": 85,
+        "reasons": [
+          "TREND_PERFECT",
+          "MOMENTUM_STRONG"
+        ],
+        "indicators": {
+          "ema20": 95.0,
+          "ema50": 90.0,
+          "ema200": 85.0,
+          "rsi": 55.0,
+          "atr": 2.0,
+          "adx": 45.0,
+          "plusDi": 30.0,
+          "minusDi": 10.0,
+          "roc": 4.0,
+          "macd": 1.0,
+          "macdSignal": 0.5,
+          "volume": 200.0,
+          "volumeRatio": 2.0
+        }
+      },
+      "levels": {
+        "stopLoss": 97.4,
+        "targetPrice": 107.48,
+        "riskReward": 1.8,
+        "riskAmount": 3.6,
+        "rewardAmount": 6.48
+      }
+    },
+    "latestObservation": {
+      "observationId": "obs_a6f4302e48100d1a787fe5efad0b5094dfe7af72524192f9e56594ca13a7fa47",
+      "candleClosedAt": "2026-12-01T00:00:00.000Z",
+      "analyzedAt": "2026-12-01T00:01:00.000Z",
+      "candleClosePrice": 100.0,
+      "direction": "BUY",
+      "strength": 85,
+      "reasons": [
+        "TREND_PERFECT",
+        "MOMENTUM_STRONG"
+      ],
+      "indicators": {
+        "ema20": 95.0,
+        "ema50": 90.0,
+        "ema200": 85.0,
+        "rsi": 55.0,
+        "atr": 2.0,
+        "adx": 45.0,
+        "plusDi": 30.0,
+        "minusDi": 10.0,
+        "roc": 4.0,
+        "macd": 1.0,
+        "macdSignal": 0.5,
+        "volume": 200.0,
+        "volumeRatio": 2.0
+      }
+    },
+    "publishedAt": "2026-12-01T00:03:00.000Z",
+    "validUntil": "2026-12-02T00:02:00.000Z",
+    "status": "ambiguous",
+    "endedAt": "2026-12-01T02:00:00.000Z",
+    "resolvedAt": "2026-12-01T02:01:00.000Z",
+    "retentionUntil": "2026-12-08T02:00:00.000Z",
+    "evaluationVersion": "first-touch-v1-example",
+    "coverage": {
+      "status": "complete",
+      "from": "2026-12-01T00:02:00.000Z",
+      "checkedThrough": "2026-12-01T02:00:00.000Z",
+      "gaps": []
+    },
+    "outcome": {
+      "touchAt": null,
+      "touchPrice": null,
+      "observedAt": null,
+      "observedPrice": null,
+      "uncertainInterval": {
+        "from": "2026-12-01T01:59:00.000Z",
+        "to": "2026-12-01T02:00:00.000Z"
+      },
+      "reason": "double_touch",
+      "supersededBySignalId": null
+    }
+  },
+  "pending_gap": {
+    "schemaVersion": 1,
+    "signalId": "507f1f77bcf86cd799439011",
+    "venue": "binance",
+    "market": "spot",
+    "symbol": "TESTUSDT",
+    "timeframe": "1h",
+    "direction": "BUY",
+    "scenario": "theoretical_long",
+    "strategy": {
+      "id": "ema-dmi-roc",
+      "version": "current-quote-v1-example",
+      "implementationRevision": "65a9bcd9e0a40c522f173d966356b659ae62bc6d",
+      "indicatorRuntime": "TA-Lib-python-0.4.28/C-0.4.0",
+      "parameters": {
+        "ema20": 20,
+        "ema50": 50,
+        "ema200": 200,
+        "rsiPeriod": 14,
+        "atrPeriod": 14,
+        "adxPeriod": 14,
+        "rocPeriod": 10,
+        "macdFast": 12,
+        "macdSlow": 26,
+        "macdSignal": 9,
+        "minimumStrength": 60,
+        "minimumAdx": 30,
+        "minimumRsi": 25,
+        "maximumRsi": 75,
+        "minimumVolumeRatio": 1,
+        "volumeLookback": 20,
+        "rocThreshold": 2,
+        "atrStopMultiplier": 1.8,
+        "riskReward": 1.8
+      }
+    },
+    "entry": {
+      "price": 101.0,
+      "observedAt": "2026-12-01T00:02:00.000Z",
+      "source": "binance_spot_ticker",
+      "analysis": {
+        "observationId": "obs_a6f4302e48100d1a787fe5efad0b5094dfe7af72524192f9e56594ca13a7fa47",
+        "candleClosedAt": "2026-12-01T00:00:00.000Z",
+        "analyzedAt": "2026-12-01T00:01:00.000Z",
+        "candleClosePrice": 100.0,
+        "direction": "BUY",
+        "strength": 85,
+        "reasons": [
+          "TREND_PERFECT",
+          "MOMENTUM_STRONG"
+        ],
+        "indicators": {
+          "ema20": 95.0,
+          "ema50": 90.0,
+          "ema200": 85.0,
+          "rsi": 55.0,
+          "atr": 2.0,
+          "adx": 45.0,
+          "plusDi": 30.0,
+          "minusDi": 10.0,
+          "roc": 4.0,
+          "macd": 1.0,
+          "macdSignal": 0.5,
+          "volume": 200.0,
+          "volumeRatio": 2.0
+        }
+      },
+      "levels": {
+        "stopLoss": 97.4,
+        "targetPrice": 107.48,
+        "riskReward": 1.8,
+        "riskAmount": 3.6,
+        "rewardAmount": 6.48
+      }
+    },
+    "latestObservation": {
+      "observationId": "obs_a6f4302e48100d1a787fe5efad0b5094dfe7af72524192f9e56594ca13a7fa47",
+      "candleClosedAt": "2026-12-01T00:00:00.000Z",
+      "analyzedAt": "2026-12-01T00:01:00.000Z",
+      "candleClosePrice": 100.0,
+      "direction": "BUY",
+      "strength": 85,
+      "reasons": [
+        "TREND_PERFECT",
+        "MOMENTUM_STRONG"
+      ],
+      "indicators": {
+        "ema20": 95.0,
+        "ema50": 90.0,
+        "ema200": 85.0,
+        "rsi": 55.0,
+        "atr": 2.0,
+        "adx": 45.0,
+        "plusDi": 30.0,
+        "minusDi": 10.0,
+        "roc": 4.0,
+        "macd": 1.0,
+        "macdSignal": 0.5,
+        "volume": 200.0,
+        "volumeRatio": 2.0
+      }
+    },
+    "publishedAt": "2026-12-01T00:03:00.000Z",
+    "validUntil": "2026-12-02T00:02:00.000Z",
+    "status": "open",
+    "endedAt": null,
+    "resolvedAt": null,
+    "retentionUntil": null,
+    "evaluationVersion": "first-touch-v1-example",
+    "coverage": {
+      "status": "gap",
+      "from": "2026-12-01T00:02:00.000Z",
+      "checkedThrough": "2026-12-01T00:30:00.000Z",
+      "gaps": [
+        {
+          "from": "2026-12-01T00:30:00.000Z",
+          "to": "2026-12-01T01:00:00.000Z"
+        }
+      ]
+    },
+    "outcome": null
+  },
+  "ambiguous_gap": {
+    "schemaVersion": 1,
+    "signalId": "507f1f77bcf86cd799439011",
+    "venue": "binance",
+    "market": "spot",
+    "symbol": "TESTUSDT",
+    "timeframe": "1h",
+    "direction": "BUY",
+    "scenario": "theoretical_long",
+    "strategy": {
+      "id": "ema-dmi-roc",
+      "version": "current-quote-v1-example",
+      "implementationRevision": "65a9bcd9e0a40c522f173d966356b659ae62bc6d",
+      "indicatorRuntime": "TA-Lib-python-0.4.28/C-0.4.0",
+      "parameters": {
+        "ema20": 20,
+        "ema50": 50,
+        "ema200": 200,
+        "rsiPeriod": 14,
+        "atrPeriod": 14,
+        "adxPeriod": 14,
+        "rocPeriod": 10,
+        "macdFast": 12,
+        "macdSlow": 26,
+        "macdSignal": 9,
+        "minimumStrength": 60,
+        "minimumAdx": 30,
+        "minimumRsi": 25,
+        "maximumRsi": 75,
+        "minimumVolumeRatio": 1,
+        "volumeLookback": 20,
+        "rocThreshold": 2,
+        "atrStopMultiplier": 1.8,
+        "riskReward": 1.8
+      }
+    },
+    "entry": {
+      "price": 101.0,
+      "observedAt": "2026-12-01T00:02:00.000Z",
+      "source": "binance_spot_ticker",
+      "analysis": {
+        "observationId": "obs_a6f4302e48100d1a787fe5efad0b5094dfe7af72524192f9e56594ca13a7fa47",
+        "candleClosedAt": "2026-12-01T00:00:00.000Z",
+        "analyzedAt": "2026-12-01T00:01:00.000Z",
+        "candleClosePrice": 100.0,
+        "direction": "BUY",
+        "strength": 85,
+        "reasons": [
+          "TREND_PERFECT",
+          "MOMENTUM_STRONG"
+        ],
+        "indicators": {
+          "ema20": 95.0,
+          "ema50": 90.0,
+          "ema200": 85.0,
+          "rsi": 55.0,
+          "atr": 2.0,
+          "adx": 45.0,
+          "plusDi": 30.0,
+          "minusDi": 10.0,
+          "roc": 4.0,
+          "macd": 1.0,
+          "macdSignal": 0.5,
+          "volume": 200.0,
+          "volumeRatio": 2.0
+        }
+      },
+      "levels": {
+        "stopLoss": 97.4,
+        "targetPrice": 107.48,
+        "riskReward": 1.8,
+        "riskAmount": 3.6,
+        "rewardAmount": 6.48
+      }
+    },
+    "latestObservation": {
+      "observationId": "obs_a6f4302e48100d1a787fe5efad0b5094dfe7af72524192f9e56594ca13a7fa47",
+      "candleClosedAt": "2026-12-01T00:00:00.000Z",
+      "analyzedAt": "2026-12-01T00:01:00.000Z",
+      "candleClosePrice": 100.0,
+      "direction": "BUY",
+      "strength": 85,
+      "reasons": [
+        "TREND_PERFECT",
+        "MOMENTUM_STRONG"
+      ],
+      "indicators": {
+        "ema20": 95.0,
+        "ema50": 90.0,
+        "ema200": 85.0,
+        "rsi": 55.0,
+        "atr": 2.0,
+        "adx": 45.0,
+        "plusDi": 30.0,
+        "minusDi": 10.0,
+        "roc": 4.0,
+        "macd": 1.0,
+        "macdSignal": 0.5,
+        "volume": 200.0,
+        "volumeRatio": 2.0
+      }
+    },
+    "publishedAt": "2026-12-01T00:03:00.000Z",
+    "validUntil": "2026-12-02T00:02:00.000Z",
+    "status": "ambiguous",
+    "endedAt": "2026-12-01T01:00:00.000Z",
+    "resolvedAt": "2026-12-01T02:00:00.000Z",
+    "retentionUntil": "2026-12-08T01:00:00.000Z",
+    "evaluationVersion": "first-touch-v1-example",
+    "coverage": {
+      "status": "gap",
+      "from": "2026-12-01T00:02:00.000Z",
+      "checkedThrough": "2026-12-01T00:30:00.000Z",
+      "gaps": [
+        {
+          "from": "2026-12-01T00:30:00.000Z",
+          "to": "2026-12-01T01:00:00.000Z"
+        }
+      ]
+    },
+    "outcome": {
+      "touchAt": null,
+      "touchPrice": null,
+      "observedAt": null,
+      "observedPrice": null,
+      "uncertainInterval": {
+        "from": "2026-12-01T00:30:00.000Z",
+        "to": "2026-12-01T01:00:00.000Z"
+      },
+      "reason": "unrecoverable_gap",
+      "supersededBySignalId": null
+    }
+  }
+}
