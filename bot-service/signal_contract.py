@@ -180,3 +180,17 @@ def validate_evaluation(previous, updated):
     require(old is None or (new is not None and new >= old), "Checkpoint regressed")
     if updated["status"] != "open" and old is not None:
         require(updated["endedAt"] >= old, "Result predates already processed history")
+
+
+def validate_deferred_outcome(document):
+    """A detached lifecycle is expired in validity, not a fabricated outcome."""
+    marker = document.get('deferredOutcome')
+    if marker is None:
+        return False
+    fields(marker, 'detachedAt replacementSignalId')
+    contract = document['contract']
+    require(utc(marker['detachedAt']) >= utc(contract['validUntil']), 'Cannot detach valid signal')
+    require(isinstance(marker['replacementSignalId'], str) and
+            re.fullmatch('[a-f0-9]{24}', marker['replacementSignalId']) is not None and
+            marker['replacementSignalId'] != contract['signalId'], 'Invalid replacement identity')
+    return True

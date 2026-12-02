@@ -62,7 +62,7 @@ class V1PipelineTests(unittest.TestCase):
         self.assertEqual(self.db.signals.count_documents({}),0)
         self.assertFalse(any('expireAfterSeconds' in i for i in self.db.signals.list_indexes()))
 
-    def test_gaps_and_expired_validity_do_not_open_second_lifecycle(self):
+    def test_replaying_same_old_candle_does_not_open_second_lifecycle(self):
         self.pipeline.save_analysis(self.analysis,self.calculated)
         self.now += timedelta(hours=5)
         self.market.mode='missing'
@@ -86,3 +86,27 @@ class V1PipelineTests(unittest.TestCase):
         with patch('jobs.get_db', return_value=self.db):
             with self.assertRaises(RuntimeError): check_signal_outcomes()
         self.assertEqual(self.db.signals.count_documents({}),0)
+
+    def test_fresh_signal_opens_while_expired_outcome_waits_then_old_result_recovers(self):
+        self.now -= timedelta(hours=6)
+        frame = add_indicators(raw_history(self.now))
+        analysis = generate_signal(frame,'TESTUSDT','15m',strict=True)
+        self.pipeline.save_analysis(analysis,frame)
+        old = self.db.signal_v1.find_one()
+        self.now += timedelta(hours=5)
+        self.market.mode = 'missing'
+        self.pipeline.check_outcomes()
+        fresh_frame = add_indicators(raw_history(self.now))
+        fresh = generate_signal(fresh_frame,'TESTUSDT','15m',strict=True)
+        self.assertEqual(self.pipeline.save_analysis(fresh,fresh_frame),'signal')
+        self.assertEqual(self.db.signal_v1.count_documents({}),2)
+        active = self.pipeline.repo.get_active(old['contract'])
+        self.assertNotEqual(active['_id'],old['_id'])
+        waiting = self.db.signal_v1.find_one({'_id':old['_id']})
+        self.assertIn('deferredOutcome',waiting)
+        self.assertIsNone(waiting['contract']['outcome'])
+        self.assertEqual(SignalMigration(self.db).inspect(now=stamp(self.now))['blockers'],[])
+        self.market.mode = 'quiet'
+        self.pipeline.check_outcomes()
+        self.assertEqual(self.db.signal_v1.find_one({'_id':old['_id']})['contract']['status'],'expired')
+        self.assertEqual(self.pipeline.repo.get_active(old['contract'])['_id'],active['_id'])

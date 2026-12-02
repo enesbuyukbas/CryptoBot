@@ -12,7 +12,7 @@ from bson import BSON, json_util
 from pymongo.read_concern import ReadConcern
 from pymongo.write_concern import WriteConcern
 
-from signal_contract import TERMINAL, require, scope_key, utc, validate_contract
+from signal_contract import TERMINAL, require, scope_key, utc, validate_contract, validate_deferred_outcome
 
 TTL_NAME = 'terminal_retention_by_timeframe'
 TTL_FILTER = {'contract.status': {'$in': sorted(TERMINAL)}}
@@ -34,6 +34,7 @@ def transformed(name, doc):
     else:
         contract = doc['contract']
         validate_contract(contract)
+        validate_deferred_outcome(doc)
         require(str(doc['_id']) == contract['signalId'], 'Document/contract identity mismatch')
         require(doc.get('scopeKey') == scope_key(contract), 'Scope identity mismatch')
         require(type(doc.get('revision')) is int and doc['revision'] > 0, 'Invalid record revision')
@@ -79,7 +80,7 @@ class SignalMigration:
                     blockers.append(f'{name}/{doc["_id"]}: {exc}')
         active = {}
         for doc in snapshot['signal_v1']:
-            if doc.get('contract', {}).get('status') == 'open':
+            if doc.get('contract', {}).get('status') == 'open' and not doc.get('deferredOutcome'):
                 key = doc.get('scopeKey')
                 if key in active:
                     blockers.append('Duplicate active scope')

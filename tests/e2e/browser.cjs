@@ -18,7 +18,7 @@ const delay = ms => new Promise(r=>setTimeout(r,ms));
   assert.deepEqual(new Set(history.items.map(s=>s.contract.status)),new Set(['sl_hit','tp_hit','expired','ambiguous','superseded']));
   for (const item of history.items) assert.equal(Date.parse(item.contract.retentionUntil)-Date.parse(item.contract.endedAt),3*86400000);
   assert.equal(history.items.find(s=>s.symbol==='TESTUSDT').contract.status,'sl_hit');
-  assert.equal((await get('top?timeframe=15m')).length,1);
+  assert.equal((await get('top?timeframe=15m')).length,2);
   assert.equal((await get('legacy?timeframe=15m')).items[0].recordClass,'legacy_unverified');
   assert.equal((await fetch(base+'/api/v1/signals/filtered?timeframe=invalid')).status,400);
   assert.equal((await get('filtered?timeframe=15m&symbol=%5B%2E%2A%5D')).totalCount,0);
@@ -29,6 +29,10 @@ const delay = ms => new Promise(r=>setTimeout(r,ms));
   const validate=ajv.compile(JSON.parse(fs.readFileSync('contracts/signal-response-v1.schema.json','utf8')));
   for(const item of history.items) assert.ok(validate(item),JSON.stringify(validate.errors));
   for(const item of (await get('legacy?timeframe=15m')).items) assert.ok(validate(item),JSON.stringify(validate.errors));
+  const waiting = (await get('filtered?timeframe=15m&status=open&symbol=WAITUSDT')).items;
+  assert.equal(waiting.length,2);
+  assert.equal(waiting.filter(s=>s.isActionable).length,1);
+  assert.ok(waiting.every(s=>s.contract.outcome===null && s.tpHit===null && s.slHit===null));
   fs.writeFileSync(path.join(output,'api-history.json'),JSON.stringify(history,null,2));
 
   const profile=fs.mkdtempSync(path.join(output,'chrome-'));
@@ -80,6 +84,7 @@ const delay = ms => new Promise(r=>setTimeout(r,ms));
     await send('Emulation.setDeviceMetricsOverride',{width:1280,height:1000,deviceScaleFactor:1,mobile:false});
     await send('Page.navigate',{url:base+'/'});
     await until("document.querySelectorAll('.signal-tab-btn').length===2");
+    await until("document.body.innerText.includes('Awaiting result') && document.body.innerText.includes('WAITUSDT')");
     await evaluate("document.querySelectorAll('.signal-tab-btn')[1].click()");
     await until("document.body.innerText.includes('TESTUSDT') && document.body.innerText.includes('SL Hit')");
     for(const label of ['Expired','Ambiguous','Superseded','Ended At'])

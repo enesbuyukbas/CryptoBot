@@ -97,6 +97,23 @@ def run():
             if replacement:repo.record_observation(replacement,resolved_active=resolution,expected_active_revision=1)
             else:repo.commit_evaluation(c['signalId'],1,resolution)
 
+        # Expired validity with missing history must not block a fresh lifecycle.
+        pending=deepcopy(original);pending['signalId']=str(ObjectId());pending['symbol']='WAITUSDT'
+        delta=timedelta(hours=6)
+        for key in ['publishedAt','validUntil']:pending[key]=stamp(utc(pending[key])-delta)
+        pending['entry']['observedAt']=stamp(utc(pending['entry']['observedAt'])-delta)
+        for obs in [pending['entry']['analysis'],pending['latestObservation']]:
+            for key in ['candleClosedAt','analyzedAt']:obs[key]=stamp(utc(obs[key])-delta)
+            obs['observationId']=observation_id(pending,obs)
+        pending['coverage']=dict(status='pending', **{'from':pending['entry']['observedAt']}, checkedThrough=None, gaps=[])
+        old_repo=ContractRepository(db,clock=lambda:utc(pending['publishedAt']));old_repo.initialize()
+        old_repo.record_observation(pending)
+        fresh=deepcopy(original);fresh['signalId']=str(ObjectId());fresh['symbol']='WAITUSDT'
+        for obs in [fresh['entry']['analysis'],fresh['latestObservation']]:obs['observationId']=observation_id(fresh,obs)
+        fresh['coverage']=dict(status='pending', **{'from':fresh['entry']['observedAt']}, checkedThrough=None, gaps=[])
+        gap=evaluate(pending,History('binance','spot','WAITUSDT',()),through=pending['validUntil'],evaluated_at=stamp(datetime.now(timezone.utc)))
+        repo.record_observation(fresh,resolved_active=gap,expected_active_revision=1,defer_expired=True)
+
         # Full dataset restore rehearsal includes contract documents, replay receipts,
         # reservations, strategy definitions, telemetry and migration metadata.
         snapshot=capture(db,writers_paused=True)

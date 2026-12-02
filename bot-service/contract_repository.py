@@ -15,7 +15,7 @@ from pymongo.read_concern import ReadConcern
 from pymongo.write_concern import WriteConcern
 
 from signal_contract import (ContractError, TERMINAL, canonical, digest, evidence_fingerprint,
-                             require, scope_key, utc, validate_contract, validate_evaluation)
+                             require, scope_key, utc, validate_contract, validate_evaluation, validate_deferred_outcome)
 
 
 class ObservationConflict(ContractError):
@@ -136,7 +136,7 @@ class ContractRepository:
             require(utc(updated["resolvedAt"]) <= now, "Cannot commit a future resolution")
         through = updated["coverage"]["checkedThrough"]
         require(through is None or utc(through) <= now, "Cannot checkpoint future history")
-        change = {"$set": {"contract": updated}, "$inc": {"revision": 1}}
+        change = {"$set": {"contract": updated, "lastEvaluationAttemptAt": now}, "$inc": {"revision": 1}}
         if updated['status'] in TERMINAL:
             change['$set']['retentionUntilDate'] = utc(updated['retentionUntil'])
         else:
@@ -147,7 +147,7 @@ class ContractRepository:
             raise StaleRevision("Conditional signal update lost its revision")
         return WriteResult("evaluated", str(current["_id"]), expected_revision + 1)
 
-    def record_observation(self, candidate, *, resolved_active=None, expected_active_revision=None):
+    def record_observation(self, candidate, *, resolved_active=None, expected_active_revision=None, defer_expired=False):
         """Accept a fresh, complete open candidate; preserve the current entry on refresh.
 
         A replacement requires the evaluator's final snapshot and expected
@@ -160,6 +160,10 @@ class ContractRepository:
         require(candidate["entry"]["analysis"] == candidate["latestObservation"], "Opening candidate must describe one observation")
         require(candidate["coverage"]["status"] == "pending", "Opening candidate must not contain evaluation history")
         require((resolved_active is None) == (expected_active_revision is None), "Resolution and expected revision must be supplied together")
+        require(type(defer_expired) is bool, "Invalid deferred expiry flag")
+        if defer_expired:
+            require(resolved_active is not None and resolved_active['status'] == 'open',
+                    "Deferral needs an unresolved evaluation")
         key = scope_key(candidate)
         observation = candidate["latestObservation"]
 
@@ -188,6 +192,9 @@ class ContractRepository:
             active = self.signals.find_one({"_id": ObjectId(active_id)}, session=session) if active_id else None
             if active_id and (not active or active["contract"]["status"] != "open"):
                 raise RuntimeError("Invalid active reservation; explicit repair required")
+            if resolved_active is not None and (active is None or
+                    active['contract']['signalId'] != resolved_active['signalId']):
+                raise StaleRevision('Active lifecycle changed during evaluation')
             if active:
                 contract = active["contract"]
                 compatible = (contract["direction"] == candidate["direction"] and
@@ -204,6 +211,16 @@ class ContractRepository:
                     if result.matched_count != 1:
                         raise StaleRevision("Refresh lost its revision")
                     saved = WriteResult("refreshed", active_id, active["revision"] + 1)
+                elif defer_expired:
+                    require(overdue and utc(candidate['entry']['observedAt']) >= utc(contract['validUntil']),
+                            "Replacement must start after validity ends")
+                    require(observation['candleClosedAt'] > contract['latestObservation']['candleClosedAt'],
+                            "Deferred replacement needs a newer analysis candle")
+                    self._apply_evaluation(active, expected_active_revision, resolved_active, session, now)
+                    marker = dict(detachedAt=now.isoformat(timespec='milliseconds').replace('+00:00', 'Z'),
+                                  replacementSignalId=candidate['signalId'])
+                    self.signals.update_one({'_id': active['_id']}, {'$set': {'deferredOutcome': marker}}, session=session)
+                    saved = self._insert(candidate, key, session)
                 else:
                     if resolved_active is None:
                         raise ResolutionRequired("Resolve earlier history before replacement or expiry")
@@ -222,7 +239,7 @@ class ContractRepository:
                 saved = self._insert(candidate, key, session)
 
             updates = {"activeSignalId": saved.signal_id, "lastCandleClosedAt": observation["candleClosedAt"], "strategyVersion": version}
-            if resolved_active is not None:
+            if resolved_active is not None and resolved_active["status"] in TERMINAL:
                 updates["lastEndedAt"] = resolved_active["endedAt"]
             update = {"$set": updates}
             if reservation["strategyVersion"] is not None and reservation["strategyVersion"] != version:
@@ -252,7 +269,12 @@ class ContractRepository:
             if current is None:
                 raise StaleRevision("Signal no longer exists")
             if current["contract"]["status"] == "open":
-                require(reservation["activeSignalId"] == signal_id, "Signal is not the active reservation")
+                if validate_deferred_outcome(current):
+                    require(reservation['activeSignalId'] != signal_id and
+                            utc(current['deferredOutcome']['detachedAt']) <= self.clock(),
+                            'Invalid deferred reservation')
+                else:
+                    require(reservation["activeSignalId"] == signal_id, "Signal is not the active reservation")
             result = self._apply_evaluation(current, expected_revision, updated, session, self.clock())
             if updated["status"] in TERMINAL and reservation["activeSignalId"] == signal_id:
                 self.scopes.update_one({"_id": key}, {"$set": {

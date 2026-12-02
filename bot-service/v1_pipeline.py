@@ -35,6 +35,7 @@ class V1Pipeline:
             ('contract.endedAt', -1), ('_id', -1)], name='v1_history')
         self.repo.signals.create_index([('contract.status', 1), ('contract.timeframe', 1),
             ('contract.validUntil', 1)], name='v1_active_validity')
+        self.repo.signals.create_index([('contract.status', 1), ('lastEvaluationAttemptAt', 1), ('_id', 1)], name='v1_evaluation_queue')
 
     def resolve(self, document, *, replacement=None):
         contract = document['contract']
@@ -53,7 +54,7 @@ class V1Pipeline:
         checked, pending = 0, 0
         # Oldest unchecked signals first; a bounded invocation never claims full coverage.
         cursor = self.repo.signals.find({'contract.status': 'open'}).sort([
-            ('contract.coverage.checkedThrough', 1), ('_id', 1)]).limit(501)
+            ('lastEvaluationAttemptAt', 1), ('_id', 1)]).limit(501)
         for index, document in enumerate(cursor):
             if index == 500:
                 pending += 1
@@ -83,17 +84,21 @@ class V1Pipeline:
             checkpoint()
             active = self.repo.get_active(candidate)
             resolution = None
+            defer_expired = False
             if active:
                 c = active['contract']
                 incompatible = c['direction'] != candidate['direction'] or c['strategy']['version'] != candidate['strategy']['version']
                 if incompatible or self.clock() >= utc(c['validUntil']):
                     resolution = self.resolve(active, replacement=candidate if incompatible else None)
                     if resolution['status'] not in TERMINAL:
-                        self.repo.commit_evaluation(str(active['_id']), active['revision'], resolution)
-                        return 'history_pending'
+                        defer_expired = (self.clock() >= utc(c['validUntil']) and
+                            candidate['latestObservation']['candleClosedAt'] > c['latestObservation']['candleClosedAt'])
+                        if not defer_expired:
+                            self.repo.commit_evaluation(str(active['_id']), active['revision'], resolution)
+                            return 'history_pending'
             try:
                 self.repo.record_observation(candidate, resolved_active=resolution,
-                    expected_active_revision=active['revision'] if resolution else None)
+                    expected_active_revision=active['revision'] if resolution else None, defer_expired=defer_expired)
                 return 'signal'
             except StaleRevision:
                 continue

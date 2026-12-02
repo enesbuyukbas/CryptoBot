@@ -5,6 +5,8 @@
   "market": "binance_spot",
   "activeScope": ["venue", "market", "symbol", "timeframe", "strategy.id"],
   "activeLimit": 1,
+  "activeLimitMeaning": "one_reserved_lifecycle_per_scope; expired_unresolved_lifecycles_may_be_detached",
+  "expiredUnresolved": "detach_atomically_with_newer_observation_and_continue_outcome_evaluation",
   "sameDirectionSameVersion": "append_observation_keep_entry_and_deadline",
   "oppositeDirectionOrNewStrategyVersion": "resolve_previous_then_supersede_before_opening_replacement",
   "execution": "theoretical_only",

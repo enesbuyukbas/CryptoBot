@@ -317,3 +317,46 @@ class RepositoryIntegrationTests(unittest.TestCase):
         for obs in (changed['entry']['analysis'], changed['latestObservation']):
             obs['strength'] -= 1
         with self.assertRaises(ObservationConflict): self.repo.record_observation(changed)
+
+    def test_expired_unresolved_detaches_atomically_and_late_result_preserves_new_active(self):
+        old = candidate()
+        self.repo.record_observation(old)
+        self.now += timedelta(days=1)
+        new = candidate(25)
+        self.repo.record_observation(new, resolved_active=old, expected_active_revision=1, defer_expired=True)
+        waiting = self.repo.get_signal(old['signalId'])
+        self.assertEqual(waiting['contract']['status'], 'open')
+        self.assertIsNone(waiting['contract']['outcome'])
+        self.assertNotIn('retentionUntilDate', waiting)
+        self.assertEqual(waiting['deferredOutcome']['replacementSignalId'], new['signalId'])
+        self.assertEqual(self.repo.get_active(old)['contract']['signalId'], new['signalId'])
+        self.assertEqual(self.repo.record_observation(old).action, 'duplicate')
+        self.repo.commit_evaluation(old['signalId'], waiting['revision'], resolution(old))
+        self.assertEqual(self.repo.get_signal(old['signalId'])['contract']['status'], 'tp_hit')
+        self.assertEqual(self.repo.get_active(new)['contract']['signalId'], new['signalId'])
+        self.assertEqual(self.repo.signals.count_documents({}), 2)
+
+    def test_deferral_requires_expired_validity_and_rolls_back_with_failed_new_receipt(self):
+        old = candidate()
+        self.repo.record_observation(old)
+        with self.assertRaises(ContractError):
+            self.repo.record_observation(candidate(1), resolved_active=old, expected_active_revision=1, defer_expired=True)
+        self.now += timedelta(days=1)
+        with patch.object(self.repo.observations, 'insert_one', side_effect=RuntimeError('injected')):
+            with self.assertRaises(RuntimeError):
+                self.repo.record_observation(candidate(25), resolved_active=old, expected_active_revision=1, defer_expired=True)
+        saved = self.repo.get_active(old)
+        self.assertNotIn('deferredOutcome', saved)
+        self.assertEqual(saved['revision'], 1)
+        self.assertEqual(self.repo.signals.count_documents({}), 1)
+
+    def test_concurrent_deferred_replacements_only_create_one_new_lifecycle(self):
+        old = candidate()
+        self.repo.record_observation(old)
+        self.now += timedelta(days=1)
+        replacements = [candidate(25) for _ in range(5)]
+        results = self.race([lambda c=c:self.repo.record_observation(c, resolved_active=old,
+            expected_active_revision=1, defer_expired=True) for c in replacements])
+        self.assertEqual(sum(getattr(r,'action',None)=='created' for r in results),1)
+        self.assertEqual(self.repo.signals.count_documents({}),2)
+        self.assertEqual(self.repo.observations.count_documents({}),2)
