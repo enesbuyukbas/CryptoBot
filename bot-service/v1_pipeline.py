@@ -7,6 +7,7 @@ from history_provider import BinanceHistoryProvider
 from outcome_evaluator import evaluate, stamp
 from signal_contract import require, utc, TERMINAL
 from signal_migration import TTL_NAME, TTL_FILTER, RECEIPT_TTL_NAME
+from legacy_retention import is_verified_legacy_ttl
 from work_budget import checkpoint
 
 
@@ -26,7 +27,8 @@ class V1Pipeline:
                 'Reviewed migration must complete before v1 activation')
         require(self.repo.db.signal_migration_a05.find_one({'state': 'started'}) is None,
                 'Incomplete migration blocks activation')
-        require(not any('expireAfterSeconds' in spec for spec in self.repo.db.signals.index_information().values()),
+        require(not any('expireAfterSeconds' in spec and not is_verified_legacy_ttl(spec)
+                        for spec in self.repo.db.signals.list_indexes()),
                 'Legacy deletion indexes must be removed before activation')
         self.repo.initialize()
         ttl = self.repo.signals.index_information().get(TTL_NAME, {})

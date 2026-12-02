@@ -69,6 +69,7 @@ class SignalMigration:
 
     def inspect(self, *, now):
         """Read-only inventory; bytes are logical BSON, not disk/free-space estimates."""
+        from legacy_retention import is_verified_legacy_ttl
         utc(now)
         snapshot, indexes, blockers = {}, {}, []
         report = dict(counts={}, logicalBytes=0, backupBytes=0, changes=0,
@@ -136,6 +137,8 @@ class SignalMigration:
                     continue
                 if name == 'signals' and dict(spec['key']) in ({'created_at': 1}, {'expires_at': 1}):
                     continue
+                if name == 'signals' and is_verified_legacy_ttl(spec):
+                    continue
                 if (name == 'signal_v1' and spec['name'] == TTL_NAME and
                     dict(spec['key']) == {'retentionUntilDate': 1} and spec['expireAfterSeconds'] == 0 and
                     spec.get('partialFilterExpression') == TTL_FILTER):
@@ -150,6 +153,7 @@ class SignalMigration:
         return report
 
     def apply(self, plan, *, max_logical_bytes, max_immediate_deletions, writers_paused=False):
+        from legacy_retention import is_verified_legacy_ttl
         require(writers_paused is True, 'Migration requires a stopped-writer maintenance window')
         server_now = self.db.client.admin.command('hello')['localTime'].replace(tzinfo=timezone.utc)
         require(0 <= (server_now - utc(plan['now'])).total_seconds() <= 300, 'Plan expired or dated in the future')
@@ -171,7 +175,7 @@ class SignalMigration:
         # Save index definitions before disabling destructive legacy policies.
         for name in ('signals', 'signal_v1', 'signal_observations_v1'):
             for spec in fresh['indexes'][name]:
-                if 'expireAfterSeconds' in spec:
+                if 'expireAfterSeconds' in spec and not (name == 'signals' and is_verified_legacy_ttl(spec)):
                     self.db[name].drop_index(spec['name'])
         count = 0
         parents = {str(s['_id']): s for s in self.db.signal_v1.find()}
