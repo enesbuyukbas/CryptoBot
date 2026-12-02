@@ -11,7 +11,11 @@
     "signalId": { "$ref": "#/definitions/signalId" },
     "venue": { "const": "binance" },
     "market": { "enum": ["spot", "usdt_perpetual"] },
-    "symbol": { "type": "string", "pattern": "^[A-Z0-9]+USDT$" },
+    "symbol": {
+      "type": "string",
+      "description": "Exact Binance USDT symbol: uppercase ASCII letters, digits, CJK Unified Ideographs or Extension A. Never normalize or transliterate market identities.",
+      "pattern": "^[A-Z0-9\u3400-\u4DBF\u4E00-\u9FFF]+USDT(?![\\s\\S])"
+    },
     "timeframe": { "enum": ["15m", "1h", "4h", "1d"] },
     "direction": { "enum": ["BUY", "SELL"] },
     "scenario": { "enum": ["theoretical_long", "theoretical_short"] },

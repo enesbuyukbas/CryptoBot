@@ -306,6 +306,30 @@ await Test("HTTP RequestAborted cancels a running database command",async()=> {
     while(failures.Count==before && watch.Elapsed<TimeSpan.FromSeconds(2)) await Task.Delay(20);
     Check(failures.Count>before);
 });
+await Test("Chinese symbol survives encoded HTTP search and response without mixing markets", async () => {
+    var contracts = db.GetCollection<BsonDocument>("signal_v1");
+    var original = await contracts.Find(new BsonDocument("contract.market", "spot")).FirstAsync();
+    var added = original.DeepClone().AsBsonDocument;
+    added["_id"] = ObjectId.GenerateNewId();
+    var c = added["contract"].AsBsonDocument;
+    c["signalId"] = added["_id"].ToString();
+    c["symbol"] = "哈基米USDT";
+    c["market"] = "usdt_perpetual";
+    c["entry"]["source"] = "binance_usdt_perpetual_ticker";
+    c["status"] = "open";
+    c["endedAt"] = BsonNull.Value;
+    await contracts.InsertOneAsync(added);
+    var filter = "?timeframe=" + c["timeframe"].AsString + "&symbol=" + Uri.EscapeDataString("哈基米USDT");
+    var result = await http.GetFromJsonAsync<JsonElement>("/api/v1/signals/filtered" + filter + "&market=usdt_perpetual");
+    Check(result.GetProperty("totalCount").GetInt64() == 1);
+    Check(result.GetProperty("items")[0].GetProperty("symbol").GetString() == "哈基米USDT");
+    Check(result.GetProperty("items")[0].GetProperty("contract").GetProperty("symbol").GetString() == "哈基米USDT");
+    var spotOnly = await http.GetFromJsonAsync<JsonElement>("/api/v1/signals/filtered" + filter);
+    Check(spotOnly.GetProperty("totalCount").GetInt64() == 0);
+    var top = await http.GetFromJsonAsync<JsonElement>("/api/v1/signals/top" + filter + "&market=usdt_perpetual");
+    Check(top.GetArrayLength() == 1 && top[0].GetProperty("symbol").GetString() == "哈基米USDT");
+    Check((await contracts.Find(new BsonDocument("_id", original["_id"])).SingleAsync()).Equals(original));
+});
 await app.StopAsync();
 Console.WriteLine($"Total: {passed} passed. Exit code: {Environment.ExitCode}");
 

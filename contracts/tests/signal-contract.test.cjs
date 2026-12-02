@@ -26,6 +26,39 @@ const time = value => Date.parse(value);
 const copy = value => structuredClone(value);
 const rounded = (value, digits) => Number(value.toFixed(digits));
 
+test('Chinese Binance symbols round-trip while whitespace and malformed symbols fail', () => {
+  const cases = read('fixtures/symbols.json');
+  for (const market of ['spot', 'usdt_perpetual']) {
+    for (const symbol of cases.valid) {
+      const c = copy(examples.open);
+      c.market = market;
+      c.symbol = symbol;
+      c.entry.source = market === 'spot' ? 'binance_spot_ticker' : 'binance_usdt_perpetual_ticker';
+      for (const obs of [c.entry.analysis, c.latestObservation]) obs.observationId = observationId(c, obs);
+      assertContract(c);
+      assert.equal(JSON.parse(JSON.stringify(c)).symbol, symbol);
+    }
+    for (const symbol of [...cases.invalid, null, 123, []]) {
+      const c = copy(examples.open);
+      c.market = market;
+      c.entry.source = market === 'spot' ? 'binance_spot_ticker' : 'binance_usdt_perpetual_ticker';
+      c.symbol = symbol;
+      assert.equal(validate(c), false, JSON.stringify(symbol));
+    }
+  }
+});
+
+test('UTF-8 observation and scope identities agree with Python vectors', () => {
+  for (const v of read('fixtures/symbols.json').identities) {
+    const c = copy(examples.open);
+    c.market = v.market;
+    c.symbol = v.symbol;
+    assert.equal(observationId(c, c.entry.analysis), v.observationId);
+    const scope = [c.venue, c.market, c.symbol, c.timeframe, c.strategy.id];
+    assert.equal(createHash('sha256').update(JSON.stringify(scope), 'utf8').digest('hex'), v.scopeKey);
+  }
+});
+
 test('market and quote source must agree; spot fixture identities remain unchanged', () => {
   const future = copy(examples.open);
   future.market = 'usdt_perpetual';

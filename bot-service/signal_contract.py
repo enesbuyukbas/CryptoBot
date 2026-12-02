@@ -80,7 +80,9 @@ def validate_contract(c):
     require(type(c["schemaVersion"]) is int and c["schemaVersion"] == 1, "Unsupported schema version")
     require(isinstance(c["signalId"], str) and re.fullmatch("[a-f0-9]{24}", c["signalId"]), "Invalid signalId")
     require(c["venue"] == "binance" and isinstance(c["market"], str) and c["market"] in ENTRY_SOURCES, "Unsupported market")
-    require(isinstance(c["symbol"], str) and re.fullmatch("[A-Z0-9]+USDT", c["symbol"]), "Invalid symbol")
+    # Preserve Binance's exact symbol for routing and identity hashing. CJK
+    # Unified Ideographs + Extension A cover its Chinese-named instruments.
+    require(isinstance(c["symbol"], str) and re.fullmatch(r"[A-Z0-9\u3400-\u4DBF\u4E00-\u9FFF]+USDT", c["symbol"]), "Invalid symbol")
     require(c["timeframe"] in VALIDITY and c["direction"] in ("BUY", "SELL"), "Invalid timeframe/direction")
     require(c["scenario"] == ("theoretical_long" if c["direction"] == "BUY" else "theoretical_short"), "Invalid scenario")
     strategy = c["strategy"]

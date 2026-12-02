@@ -72,6 +72,26 @@ def resolution(c, status='tp_hit', replacement=None):
 
 
 class RepositoryIntegrationTests(unittest.TestCase):
+    def test_chinese_symbols_persist_replay_and_resolve_without_changing_spot(self):
+        from test_market_isolation import futures_contract
+        spot = candidate(symbol='BTCUSDT')
+        self.repo.record_observation(spot)
+        before = self.repo.get_active(spot)
+        symbols = ['哈基米USDT', '牛来USDT', '龙虾USDT', '币安人生USDT', '我踏马来了USDT']
+        for symbol in symbols:
+            c = futures_contract(candidate(symbol=symbol))
+            self.assertEqual(self.repo.record_observation(c).action, 'created')
+            self.assertEqual(self.repo.record_observation(c).action, 'duplicate')
+            doc = self.repo.get_active(c)
+            self.assertEqual(doc['contract']['symbol'], symbol)
+            self.repo.commit_evaluation(c['signalId'], doc['revision'], resolution(c))
+            saved = self.repo.signals.find_one({'_id': ObjectId(c['signalId'])})
+            self.assertEqual(saved['contract']['status'], 'tp_hit')
+            self.assertEqual(saved['contract']['symbol'], symbol)
+        self.assertEqual(self.repo.signals.count_documents({}), 6)
+        self.assertEqual(self.repo.observations.count_documents({}), 6)
+        self.assertEqual(self.repo.get_active(spot), before)
+
     def test_same_symbol_candle_and_strategy_are_isolated_by_market(self):
         from test_market_isolation import futures_contract
         spot = candidate()
