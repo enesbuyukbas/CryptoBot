@@ -70,7 +70,8 @@ def main():
         env = os.environ.copy()
         env.pop("MONGODB_URI", None)
         env["CRYPTOBOT_TEST_MONGODB_URI"] = uri
-        command = ([sys.executable, "bot-service/scripts/measure_workload_test.py"] if "--workload" in sys.argv else
+        command = ([sys.executable, "bot-service/tests/e2e/futures.py"] if "--futures-e2e" in sys.argv else
+                   [sys.executable, "bot-service/scripts/measure_workload_test.py"] if "--workload" in sys.argv else
                    [sys.executable, "bot-service/scripts/measure_storage_test.py"] if "--capacity" in sys.argv else
                    [sys.executable, "bot-service/tests/e2e/run.py"] if "--a14" in sys.argv else
                    [sys.executable, "-m", "unittest", "discover", "-s", "bot-service/tests/integration", "-v"])
