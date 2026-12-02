@@ -14,6 +14,7 @@ from config import TIMEFRAMES
 from jobs import check_signal_outcomes, run_job_for_all_timeframes
 from repository import init_indexes, get_db
 from work_budget import WorkBudget, DeadlineExceeded
+from market_contract import SPOT, run_slot, require_market
 
 logger = logging.getLogger(__name__)
 # Lambda already configures a root handler; basicConfig alone may leave INFO hidden.
@@ -28,14 +29,14 @@ def utc_now():
 
 def persist_run(report):
     """Keep per-timeframe last success monotonic across overlapping runs."""
+    market = require_market(report.get('market', SPOT))
+    slot = run_slot(market, report.get('timeframe', 'all'))
+    state_slots = {tf: run_slot(market, tf) for tf in report['timeframes']}
     db = get_db()
     def write(session):
-        # Five fixed slots at most: all, 15m, 1h, 4h, 1d. Late completion
+        # Five fixed slots per market: all, 15m, 1h, 4h, 1d. Late completion
         # of an older invocation must not replace a newer attempt's summary.
-        slot = report.get('timeframe', 'all')
-        if slot not in (*TIMEFRAMES, 'all'):
-            raise ValueError('Invalid summary timeframe')
-        summary = {**report, '_id': slot}
+        summary = {**report, 'market': market, '_id': slot}
         newer = {'$gte': [
             {'$literal': [report['started_at'], report['run_id']]},
             [{'$ifNull': ['$started_at', '']}, {'$ifNull': ['$run_id', '']}]]}
@@ -47,7 +48,7 @@ def persist_run(report):
                 update['$max']['last_successful_scan_at'] = report['finished_at']
                 if stats.get('oldest_candle_closed_at'):
                     update['$max']['data_complete_through'] = stats['oldest_candle_closed_at']
-            db.bot_scan_state.update_one({'_id': timeframe}, update, upsert=True, session=session)
+            db.bot_scan_state.update_one({'_id': state_slots[timeframe]}, update, upsert=True, session=session)
     for attempt in range(3):
         try:
             with db.client.start_session() as session:
@@ -58,7 +59,10 @@ def persist_run(report):
                 raise
 
 
-def execute_run(timeframe, *, seconds=DEFAULT_RUN_SECONDS, show_top=None, mode=None, pipeline=None):
+def execute_run(timeframe, *, seconds=DEFAULT_RUN_SECONDS, show_top=None, mode=None, pipeline=None, market=SPOT):
+    # Futures contract support is not an enabled Futures data pipeline.
+    if market != SPOT:
+        return {'status': 'error', 'reason': 'market_not_enabled'}
     mode = mode or os.environ.get('SIGNAL_PIPELINE_MODE', 'disabled')
     if mode not in ('legacy', 'v1'):
         return {'status': 'error', 'reason': 'pipeline_disabled'}
@@ -69,7 +73,7 @@ def execute_run(timeframe, *, seconds=DEFAULT_RUN_SECONDS, show_top=None, mode=N
         raise ValueError('Legacy mode cannot accept a v1 pipeline')
     if not isinstance(timeframe, str) or timeframe not in (*TIMEFRAMES, 'all'):
         return {'status': 'error', 'reason': 'invalid_timeframe'}
-    report = dict(run_id=uuid4().hex, timeframe=timeframe, started_at=utc_now(),
+    report = dict(run_id=uuid4().hex, market=market, timeframe=timeframe, started_at=utc_now(),
                   outcomes={'status': 'not_run'}, timeframes={}, status='error')
     budget = WorkBudget(max(0, seconds - FINALIZE_RESERVE_SECONDS))
     started = budget.clock()

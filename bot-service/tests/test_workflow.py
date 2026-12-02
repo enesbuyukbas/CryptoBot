@@ -217,7 +217,7 @@ class WorkflowTests(unittest.TestCase):
             init.assert_not_called()
         with patch.object(main, 'execute_run', return_value={}) as run:
             main.handler({'timeframe': '1h'}, SimpleNamespace(get_remaining_time_in_millis=lambda: 15000))
-            run.assert_called_once_with('1h', seconds=13)
+            run.assert_called_once_with('1h', seconds=13, market='spot')
 
     def test_one_mongo_client_for_concurrent_workers_without_ping_per_access(self):
         with patch.object(repository, '_client', None), patch.object(repository, 'MongoClient') as factory:

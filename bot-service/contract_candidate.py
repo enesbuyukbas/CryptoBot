@@ -3,9 +3,11 @@ from copy import deepcopy
 from datetime import timedelta
 from bson import ObjectId
 from signal_contract import VALIDITY, observation_id, utc, validate_contract, require_fresh_analysis
+from market_contract import SPOT, ENTRY_SOURCES, require_market
 
 
-def strategy_definition(revision):
+def strategy_definition(revision, *, market=SPOT):
+    require_market(market)
     import config
     import numpy
     import pandas
@@ -36,13 +38,14 @@ def strategy_definition(revision):
         parameters[f'{timeframe}.minimumHistoryBars'] = MIN_HISTORY_BARS[timeframe]
         parameters.update({f'{timeframe}.{key}': value for key, value in values.items()})
         parameters[f'{timeframe}.rocThreshold'] = TIMEFRAME_ROC_THRESHOLDS[timeframe]
-    return dict(id='trendiepilot-spot', version='atr-quote-adaptive-2000-v2', implementationRevision=revision,
+    return dict(id=f'trendiepilot-{market}', version='atr-quote-adaptive-2000-v2', implementationRevision=revision,
                 indicatorRuntime=f'{INDICATOR_CALCULATION_VERSION};TA-Lib={talib.__version__};'
                 f'C={talib.__ta_version__.decode().split()[0]};numpy={numpy.__version__};pandas={pandas.__version__}',
                 parameters=parameters)
 
 
-def build_candidate(analysis, row, strategy, *, analyzed_at, quote_price, quote_at, published_at, signal_id=None):
+def build_candidate(analysis, row, strategy, *, analyzed_at, quote_price, quote_at, published_at, signal_id=None, market=SPOT):
+    require_market(market)
     from signals import calculate_atr_based_levels
     from outcome_evaluator import EVALUATION_VERSION, stamp
     require_fresh_analysis(analysis['timeframe'], stamp(analysis['opened_at']), published_at)
@@ -55,11 +58,11 @@ def build_candidate(analysis, row, strategy, *, analyzed_at, quote_price, quote_
     observation = dict(observationId='', candleClosedAt=stamp(analysis['opened_at']), analyzedAt=analyzed_at,
                        candleClosePrice=analysis['price'], direction=analysis['direction'],
                        strength=analysis['strength'], reasons=deepcopy(analysis['reason']), indicators=indicators)
-    c = dict(schemaVersion=1, signalId=signal_id or str(ObjectId()), venue='binance', market='spot',
+    c = dict(schemaVersion=1, signalId=signal_id or str(ObjectId()), venue='binance', market=market,
         symbol=analysis['symbol'], timeframe=analysis['timeframe'], direction=analysis['direction'],
         scenario='theoretical_long' if analysis['direction'] == 'BUY' else 'theoretical_short',
         strategy=deepcopy(strategy), entry=dict(price=quote_price, observedAt=quote_at,
-        source='binance_spot_ticker', analysis=observation, levels={dest: levels[source] for dest, source in {
+        source=ENTRY_SOURCES[market], analysis=observation, levels={dest: levels[source] for dest, source in {
             'stopLoss': 'stop_loss', 'targetPrice': 'target_price', 'riskReward': 'risk_reward',
             'riskAmount': 'risk_amount', 'rewardAmount': 'reward_amount'}.items()}),
         latestObservation=observation, publishedAt=published_at,

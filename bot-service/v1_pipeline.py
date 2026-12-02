@@ -8,6 +8,7 @@ from outcome_evaluator import evaluate, stamp
 from signal_contract import require, utc, TERMINAL, require_fresh_analysis
 from runtime_schema import validate_retention_indexes
 from work_budget import checkpoint
+from market_contract import require_spot
 
 
 class V1Pipeline:
@@ -32,6 +33,9 @@ class V1Pipeline:
 
     def resolve(self, document, *, replacement=None):
         contract = document['contract']
+        require_spot(contract)
+        if replacement is not None:
+            require_spot(replacement)
         cursor = utc(contract['coverage']['checkedThrough'] or contract['entry']['observedAt'])
         now = self.clock()
         through = min(now, utc(contract['validUntil']), cursor + timedelta(minutes=500))
@@ -49,7 +53,7 @@ class V1Pipeline:
         # Exclude fully covered, still-valid intervals before the queue limit.
         # Gaps, pending coverage and expiry remain eligible. This is not a
         # backoff: as soon as time advances past checkedThrough, work is due.
-        due = {'contract.status': 'open', '$nor': [{
+        due = {'contract.venue': 'binance', 'contract.market': 'spot', 'contract.status': 'open', '$nor': [{
             'contract.coverage.status': 'complete',
             'contract.coverage.gaps': {'$size': 0},
             'contract.coverage.checkedThrough': {'$gte': as_of},
@@ -88,7 +92,7 @@ class V1Pipeline:
         cutoff = now - timedelta(hours=24)
         cursor = {'$toDate': {'$ifNull': ['$contract.coverage.checkedThrough', '$contract.entry.observedAt']}}
         expiry = {'$toDate': '$contract.validUntil'}
-        return self.repo.signals.count_documents({'contract.status': 'open', '$expr': {'$or': [
+        return self.repo.signals.count_documents({'contract.venue': 'binance', 'contract.market': 'spot', 'contract.status': 'open', '$expr': {'$or': [
             {'$lt': [expiry, cutoff]},
             {'$and': [{'$lt': [cursor, cutoff]}, {'$lt': [cursor, {'$min': [expiry, now]}]}]}
         ]}})

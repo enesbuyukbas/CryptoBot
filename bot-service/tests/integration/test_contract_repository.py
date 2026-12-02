@@ -72,6 +72,22 @@ def resolution(c, status='tp_hit', replacement=None):
 
 
 class RepositoryIntegrationTests(unittest.TestCase):
+    def test_same_symbol_candle_and_strategy_are_isolated_by_market(self):
+        from test_market_isolation import futures_contract
+        spot = candidate()
+        future = futures_contract(spot)
+        future['signalId'] = str(ObjectId())
+        self.repo.record_observation(spot)
+        self.repo.record_observation(future)
+        self.repo.record_observation(future)
+        self.assertEqual(self.db.signal_v1.count_documents({}), 2)
+        self.assertEqual(self.db.signal_observations_v1.count_documents({}), 2)
+        self.assertEqual(self.db.signal_scopes_v1.count_documents({}), 2)
+        spot_before = self.repo.get_active(spot)
+        active = self.repo.get_active(future)
+        self.repo.commit_evaluation(future['signalId'], active['revision'], resolution(future))
+        self.assertEqual(self.repo.get_active(spot), spot_before)
+
     @classmethod
     def setUpClass(cls):
         cls.client, cls.db = connect_test_database(os.environ.get('CRYPTOBOT_TEST_MONGODB_URI'))

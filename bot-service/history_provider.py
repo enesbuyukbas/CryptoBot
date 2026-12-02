@@ -118,6 +118,8 @@ class BinanceHistoryProvider:
         raise ValueError('Trade page budget exhausted; history remains pending')
 
     def load(self, contract, *, through):
+        from market_contract import require_spot
+        require_spot(contract)
         start = millis(contract['coverage']['checkedThrough'] or contract['entry']['observedAt'])
         end = min(millis(through), millis(contract['validUntil']))
         require(start <= end and end - start <= 1000 * 60000, 'Invalid history window')

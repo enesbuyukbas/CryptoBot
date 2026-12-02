@@ -22,6 +22,28 @@ with patch.dict(os.environ, {'MONGODB_URI': 'mongodb://127.0.0.1:1/a14_no_db'}):
 
 
 class V1PipelineTests(unittest.TestCase):
+    def test_spot_outcome_queue_and_delayed_counter_exclude_futures(self):
+        from copy import deepcopy
+        from test_market_isolation import futures_contract
+        from bson import ObjectId
+        self.pipeline.save_analysis(self.analysis, self.calculated)
+        spot = self.db.signal_v1.find_one()
+        future = deepcopy(spot)
+        future['_id'] = ObjectId()
+        future['contract'] = futures_contract(spot['contract'])
+        future['contract']['signalId'] = str(future['_id'])
+        future['scopeKey'] = 'isolated-future'
+        self.db.signal_v1.insert_one(future)
+        self.db.signal_v1.delete_one({'_id': spot['_id']})
+        self.now += timedelta(days=3)
+        with patch.object(self.pipeline.history, 'load') as load:
+            result = self.pipeline.check_outcomes()
+            self.assertEqual(result['checked'], 0)
+            self.assertEqual(result['delayed_over_24h'], 0)
+            load.assert_not_called()
+            with self.assertRaises(ValueError): self.pipeline.resolve(future)
+        self.assertEqual(self.db.signal_v1.find_one({'_id': future['_id']}), future)
+
     def setUp(self):
         self.client, self.db = connect_test_database(os.environ.get('CRYPTOBOT_TEST_MONGODB_URI'))
         for name in self.db.list_collection_names():
@@ -84,7 +106,7 @@ class V1PipelineTests(unittest.TestCase):
 
     def test_delayed_counter_uses_unverified_interval_not_signal_age(self):
         def record(name, age, checked, valid, status='open'):
-            return {'_id': name, 'scopeKey': name, 'contract': {'status': status,
+            return {'_id': name, 'scopeKey': name, 'contract': {'venue': 'binance', 'market': 'spot', 'status': status,
                 'entry': {'observedAt': stamp(self.now - timedelta(hours=age))},
                 'validUntil': stamp(self.now + timedelta(hours=valid)),
                 'coverage': {'checkedThrough': None if checked is None else stamp(self.now - timedelta(hours=checked))}}}

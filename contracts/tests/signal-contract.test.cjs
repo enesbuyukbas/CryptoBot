@@ -26,6 +26,23 @@ const time = value => Date.parse(value);
 const copy = value => structuredClone(value);
 const rounded = (value, digits) => Number(value.toFixed(digits));
 
+test('market and quote source must agree; spot fixture identities remain unchanged', () => {
+  const future = copy(examples.open);
+  future.market = 'usdt_perpetual';
+  future.entry.source = 'binance_usdt_perpetual_ticker';
+  for (const obs of [future.entry.analysis, future.latestObservation])
+    obs.observationId = observationId(future, obs);
+  assertContract(future);
+  assert.notEqual(future.entry.analysis.observationId, examples.open.entry.analysis.observationId);
+  for (const [market, source] of [['spot', 'binance_usdt_perpetual_ticker'],
+    ['usdt_perpetual', 'binance_spot_ticker'], ['unknown', 'binance_spot_ticker']]) {
+    const invalid = copy(future);
+    invalid.market = market;
+    invalid.entry.source = source;
+    assert.equal(validate(invalid), false);
+  }
+});
+
 function observationId(signal, observation) {
   const key = [signal.venue, signal.market, signal.symbol, signal.timeframe,
     observation.candleClosedAt, signal.strategy.id, signal.strategy.version];

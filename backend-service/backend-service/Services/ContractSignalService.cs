@@ -25,6 +25,8 @@ public sealed class ContractSignalService
         bool top = false, CancellationToken ct = default)
     {
         query.EnsureValid();
+        if (legacy && query.Market != "spot")
+            throw new System.ComponentModel.DataAnnotations.ValidationException("Legacy records are spot-only");
         if (!Enabled) throw new InvalidOperationException("Contract reader is disabled");
         var now = clock.GetUtcNow().UtcDateTime;
         var prefix = legacy ? "" : "contract.";
@@ -35,6 +37,8 @@ public sealed class ContractSignalService
         if (!string.IsNullOrEmpty(query.Direction)) filter.Add(prefix + "direction", query.Direction);
         if (query.MinStrength.HasValue) filter.Add(observation + "strength", new BsonDocument("$gte", query.MinStrength.Value));
         if (!legacy) {
+            filter.Add("contract.venue", "binance");
+            filter.Add("contract.market", query.Market);
             filter.Add("contract.schemaVersion", 1);
             if (query.Status == "open" || top) filter.Add("contract.status", "open");
             else if (query.Status == "closed") {

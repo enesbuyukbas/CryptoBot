@@ -2,7 +2,7 @@
   "$schema": "http://json-schema.org/draft-07/schema#",
   "$id": "urn:trendiepilot:signal:1",
   "title": "TrendiePilot signal contract version 1",
-  "description": "Design contract. Existing writers do not emit this structure yet. No field implies a real trade or exchange fill.",
+  "description": "Market-isolated signal contract. No field implies a real trade or exchange fill.",
   "type": "object",
   "additionalProperties": false,
   "required": ["schemaVersion", "signalId", "venue", "market", "symbol", "timeframe", "direction", "scenario", "strategy", "entry", "latestObservation", "publishedAt", "validUntil", "status", "endedAt", "resolvedAt", "retentionUntil", "evaluationVersion", "coverage", "outcome"],
@@ -10,7 +10,7 @@
     "schemaVersion": { "const": 1 },
     "signalId": { "$ref": "#/definitions/signalId" },
     "venue": { "const": "binance" },
-    "market": { "const": "spot" },
+    "market": { "enum": ["spot", "usdt_perpetual"] },
     "symbol": { "type": "string", "pattern": "^[A-Z0-9]+USDT$" },
     "timeframe": { "enum": ["15m", "1h", "4h", "1d"] },
     "direction": { "enum": ["BUY", "SELL"] },
@@ -36,7 +36,7 @@
       "properties": {
         "price": { "$ref": "#/definitions/positive" },
         "observedAt": { "$ref": "#/definitions/utc" },
-        "source": { "const": "binance_spot_ticker" },
+        "source": { "enum": ["binance_spot_ticker", "binance_usdt_perpetual_ticker"] },
         "analysis": { "$ref": "#/definitions/observation" },
         "levels": {
           "type": "object", "additionalProperties": false,
@@ -89,6 +89,11 @@
     }
   },
   "allOf": [
+    {
+      "if": { "properties": { "market": { "const": "spot" } } },
+      "then": { "properties": { "entry": { "type": "object", "properties": { "source": { "const": "binance_spot_ticker" } } } } },
+      "else": { "properties": { "entry": { "type": "object", "properties": { "source": { "const": "binance_usdt_perpetual_ticker" } } } } }
+    },
     {
       "if": { "properties": { "direction": { "const": "BUY" } } },
       "then": { "properties": { "scenario": { "const": "theoretical_long" } } },

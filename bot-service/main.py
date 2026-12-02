@@ -109,7 +109,8 @@ def handler(event: dict, context) -> dict:
     seconds = DEFAULT_RUN_SECONDS
     if context is not None:
         seconds = min(seconds, max(0, context.get_remaining_time_in_millis() / 1000 - 2))
-    return execute_run(timeframe, seconds=seconds)
+    market = event.get('market', 'spot') if isinstance(event, dict) else 'spot'
+    return execute_run(timeframe, seconds=seconds, market=market)
 
 
 if __name__ == '__main__':
