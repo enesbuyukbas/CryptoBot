@@ -35,6 +35,8 @@ def close_client():
             _client = None
 
 
+from runtime_schema import legacy_writes_blocked
+
 import atexit
 atexit.register(close_client)
 
@@ -47,7 +49,7 @@ def init_indexes():
     - signals: Sinyal verilerini saklar (TTL: 30 gün)
     """
     db = get_db()
-    if db.signal_migration_a05.find_one({'state': {'$in': ['started', 'completed']}}, {'_id': 1}):
+    if legacy_writes_blocked(db):
         raise RuntimeError('Legacy writer disabled after v1 migration; use the approved activation path')
     
     try:
@@ -114,7 +116,7 @@ def save_signal_if_new(signal: Dict) -> bool:
         key = digest([signal['symbol'], signal['timeframe']])
         event = digest([key, observed.isoformat(), signal.get('indicator_calculation_version')])
         db = get_db()
-        if db.signal_migration_a05.find_one({'state': {'$in': ['started', 'completed']}}):
+        if legacy_writes_blocked(db):
             raise RuntimeError('Legacy writer disabled after migration')
         def write(session):
             checkpoint()

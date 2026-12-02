@@ -40,6 +40,48 @@ class V1PipelineTests(unittest.TestCase):
 
     def tearDown(self): self.client.close()
 
+    def test_runtime_after_collection_retirement_preserves_signals_and_blocks_legacy(self):
+        from legacy_cleanup import drop_retired_collections, RETIRED_COLLECTIONS
+        from repository import init_indexes, save_signal_if_new
+        from jobs import check_signal_outcomes
+        self.pipeline.save_analysis(self.analysis, self.calculated)
+        original = self.db.signal_v1.find_one()
+        removed = drop_retired_collections(self.db, writers_paused=True, independent_runtime_verified=True)
+        self.assertIn('signal_migration_a05', removed)
+        self.pipeline.initialize()
+        self.pipeline.save_analysis(self.analysis, self.calculated)
+        self.assertEqual(self.db.signal_v1.find_one()['contract']['entry'], original['contract']['entry'])
+        self.assertEqual(self.db.signal_v1.count_documents({}), 1)
+        self.market.entry_ms = millis(original['contract']['entry']['observedAt'])
+        self.market.levels = original['contract']['entry']['levels']
+        self.market.mode = 'sl_then_tp'
+        self.now += timedelta(minutes=2)
+        self.pipeline.initialize()
+        self.assertEqual(self.pipeline.check_outcomes()['status'], 'ok')
+        self.assertEqual(self.db.signal_v1.find_one()['contract']['status'], 'sl_hit')
+        with patch('repository.get_db', return_value=self.db):
+            with self.assertRaises(RuntimeError): init_indexes()
+            self.assertFalse(save_signal_if_new(self.analysis))
+        with patch('jobs.get_db', return_value=self.db):
+            with self.assertRaises(RuntimeError): check_signal_outcomes()
+        self.assertFalse(set(RETIRED_COLLECTIONS) & set(self.db.list_collection_names()))
+        self.assertEqual(drop_retired_collections(self.db, writers_paused=True,
+                         independent_runtime_verified=True), [])
+
+    def test_retirement_rejects_nonempty_collections_and_incomplete_audit(self):
+        from legacy_cleanup import drop_retired_collections
+        kwargs = dict(writers_paused=True, independent_runtime_verified=True)
+        with self.assertRaises(ContractError): drop_retired_collections(self.db)
+        for name in ('signals', 'signal_migration_a05_backups'):
+            self.db[name].insert_one({'_id': 'keep'})
+            with self.assertRaises(ContractError): drop_retired_collections(self.db, **kwargs)
+            self.assertIsNotNone(self.db[name].find_one())
+            self.assertIsNotNone(self.db.signal_migration_a05.find_one())
+            self.db[name].delete_many({})
+        self.db.signal_migration_a05.update_one({}, {'$set': {'state': 'started'}})
+        with self.assertRaises(ContractError): drop_retired_collections(self.db, **kwargs)
+        self.assertIn('signals', self.db.list_collection_names())
+
     def test_delayed_counter_uses_unverified_interval_not_signal_age(self):
         def record(name, age, checked, valid, status='open'):
             return {'_id': name, 'scopeKey': name, 'contract': {'status': status,
@@ -123,7 +165,8 @@ class V1PipelineTests(unittest.TestCase):
         self.assertEqual(self.db.signal_v1.count_documents({}),1)
 
     def test_activation_and_invalid_quote_fail_closed(self):
-        self.db.signal_migration_a05.delete_many({})
+        from runtime_schema import TTL_NAME
+        self.db.signal_v1.drop_index(TTL_NAME)
         with self.assertRaises(ContractError):self.pipeline.initialize()
         self.market.price=float('nan')
         with self.assertRaises(ValueError):self.pipeline.save_analysis(self.analysis,self.calculated)

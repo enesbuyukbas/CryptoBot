@@ -28,9 +28,9 @@ class IndicatorVersionPersistenceTests(unittest.TestCase):
         cls.client.close()
 
     def setUp(self):
-        self.db.drop_collection('signals')
-        self.db.drop_collection('legacy_scan_receipts')
-        self.db.drop_collection('legacy_scan_scopes')
+        # This fixture represents a pre-v1 database, isolated from preceding tests.
+        for name in self.db.list_collection_names():
+            if name != '__test_guard': self.db.drop_collection(name)
         self.guard = patch.object(repository, 'get_db', return_value=self.db)
         self.guard.start()
         self.addCleanup(self.guard.stop)

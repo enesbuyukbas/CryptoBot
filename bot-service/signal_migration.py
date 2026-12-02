@@ -14,9 +14,7 @@ from pymongo.write_concern import WriteConcern
 
 from signal_contract import RETENTION_DAYS, TERMINAL, require, scope_key, utc, validate_contract, validate_deferred_outcome
 
-TTL_NAME = 'terminal_retention_by_timeframe'
-TTL_FILTER = {'contract.status': {'$in': sorted(TERMINAL)}}
-RECEIPT_TTL_NAME = 'receipt_retention_by_timeframe'
+from runtime_schema import TTL_NAME, TTL_FILTER, RECEIPT_TTL_NAME
 COLLECTIONS = ('signals', 'signal_v1', 'signal_observations_v1', 'signal_scopes_v1', 'signal_strategies_v1',
                'legacy_scan_receipts', 'legacy_scan_scopes')
 

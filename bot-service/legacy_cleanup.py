@@ -7,6 +7,32 @@ from pymongo.read_concern import ReadConcern
 from pymongo.write_concern import WriteConcern
 from signal_contract import require
 from signal_migration import fingerprint
+from runtime_schema import validate_retention_indexes
+
+RETIRED_COLLECTIONS = ('signals', 'signal_migration_a05_backups', 'signal_migration_a05')
+
+
+def drop_retired_collections(db, *, writers_paused=False, independent_runtime_verified=False):
+    """Explicit maintenance DDL, safe to resume; all preconditions precede any drop.
+
+    Caller must drain writers and verify the deployed migration-independent runtime.
+    Nonempty signal/backup collections are never dropped by this operation.
+    """
+    require(writers_paused is True and independent_runtime_verified is True,
+            'Pause writers and verify the deployed independent runtime first')
+    validate_retention_indexes(db)
+    for name in RETIRED_COLLECTIONS[:2]:
+        require(db[name].find_one() is None, 'Retired signal/backup collection must be empty')
+    require(all(d.get('state') == 'completed' for d in db.signal_migration_a05.find()),
+            'Incomplete migration blocks removal')
+    existing = set(db.list_collection_names())
+    removed = []
+    for name in RETIRED_COLLECTIONS:
+        if name in existing:
+            db.drop_collection(name)
+            removed.append(name)
+    require(not set(RETIRED_COLLECTIONS) & set(db.list_collection_names()), 'Retired collections remain')
+    return removed
 
 
 def inspect_legacy_cleanup(db, *, session=None):
