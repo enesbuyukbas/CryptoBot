@@ -133,9 +133,10 @@ describe('Hero A09 metrics', () => {
     expect(fixture.nativeElement.querySelector('.fng-label')).toBeNull();
   });
 
-  it('shows provider stale flag visibly', () => {
+  it('shows provider stale flags except on the market cap card', () => {
     flushAll({ stale: true }); fixture.detectChanges();
-    expect(fixture.nativeElement.querySelectorAll('.metric-stale').length).toBe(4);
+    expect(fixture.nativeElement.querySelectorAll('.metric-stale').length).toBe(3);
+    expect(fixture.nativeElement.querySelector('.metric-card--mcap .metric-stale')).toBeNull();
   });
 
   it('refreshes only when visible and immediately after returning to tab', fakeAsync(() => {
@@ -167,6 +168,7 @@ describe('Hero A09 metrics', () => {
     expect(component.market()?.stale).toBeTrue();
     tick(5000); fixture.detectChanges();
     expect(component.market()).toBeNull();
+    expect(component.errorMcap()).toBe('Veri alınamadı / geçerli veri yok');
     expect(fixture.nativeElement.textContent).toContain('Veri güncelliğini yitirdi');
     fixture.destroy();
   }));
