@@ -11,27 +11,28 @@
             <div class="footer-logo-name">
               <span class="footer-logo-trendie">Trendie</span><span class="footer-logo-pilot">Pilot</span>
             </div>
-            <span class="footer-logo-slogan">Navigating the Market</span>
+            <span class="footer-logo-slogan">{{ 'Navigating the Market' | translate }}</span>
           </div>
         </div>
         <p class="footer-tagline">
-          Akıllı sinyal analizi, piyasa takibi ve daha bilinçli kararlar için tasarlandı.
+
+          {{ 'Akıllı sinyal analizi, piyasa takibi ve daha bilinçli kararlar için tasarlandı.' | translate }}
         </p>
       </div>
 
       <!-- Quick Links -->
       <div class="footer-col footer-links">
-        <h3 class="footer-heading">Hızlı Erişim</h3>
+        <h3 class="footer-heading">{{ 'Hızlı Erişim' | translate }}</h3>
         <ul class="footer-nav">
-          <li><a routerLink="/">Ana Sayfa</a></li>
-          <li><a routerLink="/guide">Rehber</a></li>
-          <li><a routerLink="/contact">İletişim</a></li>
+          <li><a routerLink="/">{{ 'Ana Sayfa' | translate }}</a></li>
+          <li><a routerLink="/guide">{{ 'Rehber' | translate }}</a></li>
+          <li><a routerLink="/contact">{{ 'İletişim' | translate }}</a></li>
         </ul>
       </div>
 
       <!-- Contact -->
       <div class="footer-col footer-contact">
-        <h3 class="footer-heading">Bağlantılar</h3>
+        <h3 class="footer-heading">{{ 'Bağlantılar' | translate }}</h3>
         <ul class="footer-nav">
           <li>
             <a href="https://www.linkedin.com/in/enesbuyukbas/"
@@ -39,7 +40,7 @@
                rel="noopener noreferrer">LinkedIn</a>
           </li>
           <li>
-            <a href="mailto:enes_bykbss@hotmail.com">E-posta</a>
+            <a href="mailto:enes_bykbss@hotmail.com">{{ 'E-posta' | translate }}</a>
           </li>
         </ul>
       </div>
@@ -50,7 +51,7 @@
   <!-- ===== DISCLAIMER ===== -->
   <div class="footer-disclaimer-bar">
     <div class="footer-container">
-      <p class="footer-disclaimer">Bu platformda sunulan sinyaller, analizler ve piyasa verileri yalnızca bilgilendirme amaçlıdır; yatırım tavsiyesi değildir. Tüm yatırım kararları kullanıcı sorumluluğundadır. Kripto para piyasaları yüksek volatilite ve risk içerir.</p>
+      <p class="footer-disclaimer">{{ 'Bu platformda sunulan sinyaller, analizler ve piyasa verileri yalnızca bilgilendirme amaçlıdır; yatırım tavsiyesi değildir. Tüm yatırım kararları kullanıcı sorumluluğundadır. Kripto para piyasaları yüksek volatilite ve risk içerir.' | translate }}</p>
     </div>
   </div>
 
@@ -58,11 +59,11 @@
   <div class="footer-bottom">
     <div class="footer-container footer-bottom-inner">
       <span class="footer-copyright">
-        &copy; {{ currentYear }} TrendiePilot. All rights reserved.
+        &copy; {{ currentYear }} TrendiePilot. {{ 'All rights reserved.' | translate }}
       </span>
-      <nav class="footer-secondary-nav" aria-label="Footer secondary navigation">
-        <a routerLink="/guide">Rehber</a>
-        <a routerLink="/contact">İletişim</a>
+      <nav class="footer-secondary-nav" [attr.aria-label]="'Footer secondary navigation' | translate">
+        <a routerLink="/guide">{{ 'Rehber' | translate }}</a>
+        <a routerLink="/contact">{{ 'İletişim' | translate }}</a>
       </nav>
     </div>
   </div>

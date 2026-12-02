@@ -1,3 +1,4 @@
+import { LanguageService } from '../../i18n/language.service';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideHttpClient, withXhr } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
@@ -33,12 +34,32 @@ describe('SignalTable A11 history and identity', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({ imports: [SignalTableComponent],
       providers: [provideHttpClient(withXhr()), provideHttpClientTesting()] }).compileComponents();
+    TestBed.inject(LanguageService).setLanguage('en');
     fixture = TestBed.createComponent(SignalTableComponent);
     component = fixture.componentInstance;
     http = TestBed.inject(HttpTestingController);
     fixture.detectChanges(); flushEmpty();
   });
   afterEach(() => { fixture.destroy(); http.verify({ ignoreCancelled: true }); });
+
+  it('switches labels and dates without resetting filters, signals or fetching new data', () => {
+    component.selectedTimeframe = '4h';
+    component.minStrength = 70;
+    component.signals = [sample('language-check')];
+    const signals = component.signals;
+    const language = TestBed.inject(LanguageService);
+    language.setLanguage('tr'); fixture.detectChanges();
+    expect(component.getReasonLabel('TREND_PERFECT')).toBe('Kusursuz Trend');
+    expect(component.formatCompactDateTime('2026-12-02T12:00:00Z')).toContain('Ara');
+    expect(component.getRelativeFreshness(new Date(Date.now() - 300_000).toISOString())).toBe('5 dk önce');
+    language.setLanguage('en'); fixture.detectChanges();
+    expect(component.getReasonLabel('TREND_PERFECT')).toBe('Perfect Trend');
+    expect(component.formatCompactDateTime('2026-12-02T12:00:00Z')).toContain('Dec');
+    expect(component.signals).toBe(signals);
+    expect(component.selectedTimeframe).toBe('4h');
+    expect(component.minStrength).toBe(70);
+    http.expectNone(() => true);
+  });
 
   it('mobile history next/previous controls request the correct history page', () => {
     history();
@@ -172,7 +193,7 @@ describe('SignalTable A11 history and identity', () => {
 
   it('shows 0 to 0 for empty history and computes compact page ranges', () => {
     component.activeTab = 'closed'; fixture.detectChanges();
-    expect(fixture.nativeElement.querySelector('[aria-label="History page navigation"]').textContent).toContain('Showing 0 to 0');
+    expect(fixture.nativeElement.querySelector('[aria-label="History page navigation"]').textContent).toContain('Showing 0–0 of 0 signals');
     history(6, 12);
     expect(component.getHistoryMobilePageNumbers()).toEqual([1, -1, 6, -1, 12]);
     history(12, 12);

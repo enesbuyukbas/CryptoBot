@@ -1,7 +1,9 @@
+import { TranslatePipe } from '../../i18n/translate.pipe';
 import { Component, HostListener, inject, OnDestroy, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { Observable, Subscription, timeout } from 'rxjs';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { LanguageService } from '../../i18n/language.service';
 import { SignalService } from '../../services/signal.service';
 import { BinancePriceService } from '../../services/binance-price.service';
 import { Signal } from '../../models/signal.model';
@@ -10,12 +12,13 @@ import { SignalFilter, SignalPagedResponse } from '../../models/signal-filter.mo
 @Component({
   selector: 'app-signal-table',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [TranslatePipe, CommonModule, FormsModule],
   templateUrl: './signal-table.component.html',
   changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./signal-table.component.css']
 })
 export class SignalTableComponent implements OnInit, OnDestroy {
+  readonly language = inject(LanguageService);
   // Top signals section (now derived from filtered results)
   top3Signals: Signal[] = [];
 
@@ -314,25 +317,25 @@ export class SignalTableComponent implements OnInit, OnDestroy {
 
   formatDateTime(dateString: string): string {
     const date = new Date(dateString);
-    return date.toLocaleString('en-US', {
+    return date.toLocaleString(this.language.locale(), {
       year: '2-digit',
       month: '2-digit',
       day: '2-digit',
       hour: '2-digit',
       minute: '2-digit',
       second: '2-digit',
-      hour12: true
+      hour12: false
     });
   }
 
   formatCompactDateTime(dateString: string): string {
     const date = new Date(dateString);
     if (!Number.isFinite(date.getTime())) return '—';
-    const day = date.toLocaleDateString('en-GB', {
+    const day = date.toLocaleDateString(this.language.locale(), {
       day: '2-digit', month: 'short',
       ...(date.getFullYear() !== new Date().getFullYear() ? { year: 'numeric' as const } : {})
     });
-    const time = date.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', hour12: false });
+    const time = date.toLocaleTimeString(this.language.locale(), { hour: '2-digit', minute: '2-digit', hour12: false });
     return `${day} · ${time}`;
   }
 
@@ -429,14 +432,14 @@ export class SignalTableComponent implements OnInit, OnDestroy {
   // Get Turkish label for reason code with fallback
   getReasonLabel(reason: string): string {
     if (this.reasonLabels[reason]) {
-      return this.reasonLabels[reason];
+      return this.language.translate(this.reasonLabels[reason]);
     }
     // Fallback: replace underscores with spaces and capitalize
-    return reason
+    return this.language.translate(reason
       .replace(/_/g, ' ')
       .split(' ')
       .map(word => word.charAt(0).toUpperCase() + word.slice(1).toLowerCase())
-      .join(' ');
+      .join(' '));
   }
 
   // Get category of reason (TREND, MOMENTUM, ADX, RSI, MACD, VOLUME)
@@ -485,10 +488,11 @@ export class SignalTableComponent implements OnInit, OnDestroy {
     const diffHours = Math.floor(diffMs / 3600000);
     const diffDays = Math.floor(diffMs / 86400000);
 
-    if (diffMins < 1) return 'now';
-    if (diffMins < 60) return `${diffMins}m ago`;
-    if (diffHours < 24) return `${diffHours}h ago`;
-    return `${diffDays}d ago`;
+    if (!Number.isFinite(diffMs)) return '—';
+    if (diffMins < 1) return this.language.translate('now');
+    if (diffMins < 60) return this.language.translate('{n}m ago', { n: diffMins });
+    if (diffHours < 24) return this.language.translate('{n}h ago', { n: diffHours });
+    return this.language.translate('{n}d ago', { n: diffDays });
   }
 
   getActiveTimeframes(symbol: string): string[] {

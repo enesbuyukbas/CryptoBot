@@ -1,3 +1,4 @@
+import { LanguageService } from '../../i18n/language.service';
 import { ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testing';
 import { provideHttpClient, withXhr } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
@@ -35,6 +36,7 @@ describe('Hero A09 metrics', () => {
     await TestBed.configureTestingModule({ imports: [HeroComponent],
       providers: [provideHttpClient(withXhr()), provideHttpClientTesting()] }).compileComponents();
     http = TestBed.inject(HttpTestingController);
+    TestBed.inject(LanguageService).setLanguage('tr');
     fixture = TestBed.createComponent(HeroComponent);
     component = fixture.componentInstance;
   });
@@ -138,6 +140,7 @@ describe('Hero A09 metrics', () => {
 
   it('refreshes only when visible and immediately after returning to tab', fakeAsync(() => {
     fixture.destroy(); http.match(() => true);
+    TestBed.inject(LanguageService).setLanguage('tr');
     fixture = TestBed.createComponent(HeroComponent); component = fixture.componentInstance;
     flushAll();
     hidden = true; tick(300_000); http.expectNone(() => true);
@@ -152,6 +155,7 @@ describe('Hero A09 metrics', () => {
   it('retains last valid data on refresh error, then removes it at hard expiry', fakeAsync(() => {
     // Fixture is created before fakeAsync starts; recreate so all timers use the controlled clock.
     fixture.destroy(); http.match(() => true);
+    TestBed.inject(LanguageService).setLanguage('tr');
     fixture = TestBed.createComponent(HeroComponent); component = fixture.componentInstance;
     const now = Date.now();
     flushAll({ freshUntil: new Date(now + 1000).toISOString(), expiresAt: new Date(now + 6000).toISOString() });
@@ -185,6 +189,7 @@ describe('Hero A09 metrics', () => {
 
   it('times out requests and releases loading state', fakeAsync(() => {
     fixture.destroy(); http.match(() => true);
+    TestBed.inject(LanguageService).setLanguage('tr');
     fixture = TestBed.createComponent(HeroComponent); component = fixture.componentInstance;
     const requests = http.match(() => true);
     tick(25_001);

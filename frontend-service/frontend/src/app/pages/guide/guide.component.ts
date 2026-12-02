@@ -1,10 +1,11 @@
+import { TranslatePipe } from '../../i18n/translate.pipe';
 import { Component, ChangeDetectionStrategy } from '@angular/core';
 
 
 @Component({
   selector: 'app-guide',
   standalone: true,
-  imports: [],
+  imports: [TranslatePipe, ],
   templateUrl: './guide.component.html',
   changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./guide.component.css']
