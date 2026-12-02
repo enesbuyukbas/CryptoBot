@@ -188,7 +188,8 @@ class SignalMigration:
                     require(current == original, 'Record changed during migration; stop writers and re-inspect')
                     backup_id = fingerprint([name, original])
                     backups.update_one({'_id': backup_id}, {'$setOnInsert': {
-                        'collection': name, 'before': original, 'afterHash': fingerprint(updated)}},
+                        'collection': name, 'before': original, 'afterHash': fingerprint(updated),
+                        'migrationId': plan['fingerprint']}},
                         upsert=True, session=session)
                     self.db[name].replace_one({'_id': original['_id']}, updated, session=session)
                 with self.db.client.start_session() as session:
@@ -202,5 +203,10 @@ class SignalMigration:
         self.db.signal_v1.create_index([('retentionUntilDate', 1)], name=TTL_NAME,
                                       expireAfterSeconds=0, partialFilterExpression=TTL_FILTER)
         self.db.signal_observations_v1.create_index('expireAt', name=RECEIPT_TTL_NAME, expireAfterSeconds=0)
-        audit.update_one({'_id': plan['fingerprint']}, {'$set': {'state': 'completed', 'changed': count}})
+        completed_now = self.db.client.admin.command('hello')['localTime'].replace(tzinfo=timezone.utc)
+        audit.update_one({'_id': plan['fingerprint']}, [{'$set': {
+            'state': 'completed', 'changed': count,
+            # Re-running a completed migration must not reset its retention
+            # clock or invent a completion date for a historical audit.
+            'completedAt': {'$cond': [{'$eq': ['$state', 'completed']}, '$completedAt', completed_now]}}}])
         return {'changed': count, 'ttlIndex': TTL_NAME}

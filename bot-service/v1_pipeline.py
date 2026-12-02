@@ -86,8 +86,25 @@ class V1Pipeline:
                     pending += 1
             except StaleRevision:
                 pending += 1
-        return {'status': 'partial' if pending else 'ok', 'checked': checked, 'pending': pending,
+        delayed = self.count_delayed_outcomes()
+        return {'status': 'partial' if pending or delayed else 'ok', 'checked': checked, 'pending': pending,
+                'delayed_over_24h': delayed,
                 'method': 'chronological-intervals-v1'}
+
+    def count_delayed_outcomes(self):
+        """Count all unresolved old intervals, including rows beyond this run's queue limit.
+
+        Signal age alone is not a delay: a healthy daily signal may remain open
+        for two weeks. Measure the unverified prefix or overdue finalization.
+        """
+        now = self.clock()
+        cutoff = now - timedelta(hours=24)
+        cursor = {'$toDate': {'$ifNull': ['$contract.coverage.checkedThrough', '$contract.entry.observedAt']}}
+        expiry = {'$toDate': '$contract.validUntil'}
+        return self.repo.signals.count_documents({'contract.status': 'open', '$expr': {'$or': [
+            {'$lt': [expiry, cutoff]},
+            {'$and': [{'$lt': [cursor, cutoff]}, {'$lt': [cursor, {'$min': [expiry, now]}]}]}
+        ]}})
 
     def save_analysis(self, analysis, frame):
         analyzed_at = stamp(self.clock())

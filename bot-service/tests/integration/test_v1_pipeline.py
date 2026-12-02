@@ -40,6 +40,26 @@ class V1PipelineTests(unittest.TestCase):
 
     def tearDown(self): self.client.close()
 
+    def test_delayed_counter_uses_unverified_interval_not_signal_age(self):
+        def record(name, age, checked, valid, status='open'):
+            return {'_id': name, 'scopeKey': name, 'contract': {'status': status,
+                'entry': {'observedAt': stamp(self.now - timedelta(hours=age))},
+                'validUntil': stamp(self.now + timedelta(hours=valid)),
+                'coverage': {'checkedThrough': None if checked is None else stamp(self.now - timedelta(hours=checked))}}}
+        records = [
+            record('healthy-old-daily', 100, 0, 200),
+            record('new-pending', 2, None, 10),
+            record('exactly-24h', 24, None, 10),
+            record('old-pending', 25, None, 10),
+            record('old-gap', 100, 25, 100),
+            record('expired-awaiting-finalization', 100, 25, -25),
+            record('already-terminal', 100, None, -50, 'expired')]
+        self.db.signal_v1.insert_many(records)
+        self.assertEqual(self.pipeline.count_delayed_outcomes(), 3)
+        self.assertEqual(list(self.db.signal_v1.find()), records)
+        self.db.signal_v1.update_one({'_id': 'old-gap'}, {'$set': {'contract.coverage.checkedThrough': stamp(self.now)}})
+        self.assertEqual(self.pipeline.count_delayed_outcomes(), 2)
+
     def test_short_history_pipeline_persists_versioned_signals_and_retries_safely(self):
         from jobs import process_single_symbol
         import pandas as pd
@@ -227,6 +247,7 @@ class V1PipelineTests(unittest.TestCase):
         report = self.pipeline.check_outcomes()
         self.assertEqual(report['status'], 'ok', report)
         self.assertEqual(report['pending'], 0)
+        self.assertEqual(report['delayed_over_24h'], 0)
         coverage = self.db.signal_v1.find_one()['contract']['coverage']
         self.assertEqual(coverage['checkedThrough'], stamp(self.now))
         self.assertEqual(coverage['gaps'], [])

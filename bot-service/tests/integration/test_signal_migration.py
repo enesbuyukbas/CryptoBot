@@ -72,6 +72,18 @@ class MigrationIntegrationTests(unittest.TestCase):
             self.apply(plan)
         self.assertNotIn('signal_migration_a05', self.db.list_collection_names())
 
+    def test_completion_timestamp_survives_repeat_and_legacy_missing_date_is_not_invented(self):
+        self.apply()
+        # Stabilize the no-change plan after initial indexes were installed.
+        self.apply()
+        audit = self.db.signal_migration_a05.find_one({'_id': self.plan()['fingerprint']})
+        self.assertIsNotNone(audit['completedAt'])
+        self.apply()
+        self.assertEqual(self.db.signal_migration_a05.find_one({'_id': audit['_id']})['completedAt'], audit['completedAt'])
+        self.db.signal_migration_a05.update_one({'_id': audit['_id']}, {'$unset': {'completedAt': ''}})
+        self.apply()
+        self.assertNotIn('completedAt', self.db.signal_migration_a05.find_one({'_id': audit['_id']}))
+
     def test_capacity_pause_and_bad_contract_block_before_mutation(self):
         self.db.signals.insert_one({'price': 1})
         plan = self.plan()
