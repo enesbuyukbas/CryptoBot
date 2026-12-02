@@ -77,7 +77,8 @@ class WorkflowPersistenceTests(unittest.TestCase):
         self.assertEqual(state['last_successful_scan_at'], base['finished_at'])
         self.assertEqual(state['data_complete_through'], base['timeframes']['1h']['oldest_candle_closed_at'])
         self.assertEqual(state['last_attempt_at'], failure['started_at'])
-        self.assertEqual(self.db.bot_runs.count_documents({}), 2)
+        self.assertEqual(self.db.bot_runs.count_documents({}), 1)
+        self.assertEqual(self.db.bot_runs.find_one()["run_id"], "two")
 
     def test_migrated_database_cannot_restart_legacy_indexes(self):
         for state in ('started', 'completed'):
@@ -112,3 +113,20 @@ class WorkflowPersistenceTests(unittest.TestCase):
         runner.persist_run(report)
         runner.persist_run(report)
         self.assertEqual(self.db.bot_runs.count_documents({}), 1)
+
+    def test_summaries_are_bounded_and_late_completion_cannot_replace_latest(self):
+        def report(number, timeframe):
+            return dict(run_id=f'run-{number:04}', timeframe=timeframe,
+                started_at=f'2026-12-01T01:{number:02}:00.000Z',
+                finished_at=f'2026-12-01T01:{number:02}:30.000Z', status='ok',
+                outcomes={'status':'ok'}, timeframes={'1h':{'status':'ok'}})
+        for timeframe in ('all','15m','1h','4h','1d'):
+            for number in range(4): runner.persist_run(report(number,timeframe))
+            runner.persist_run(report(0,timeframe))
+            state=self.db.bot_runs.find_one({'_id':timeframe})
+            self.assertEqual(state['run_id'],'run-0003')
+        self.assertEqual(self.db.bot_runs.count_documents({}),5)
+        with ThreadPoolExecutor(max_workers=5) as pool:
+            list(pool.map(lambda n:runner.persist_run(report(n,'1h')), range(4,10)))
+        self.assertEqual(self.db.bot_runs.find_one({'_id':'1h'})['run_id'],'run-0009')
+        self.assertEqual(self.db.bot_runs.count_documents({}),5)

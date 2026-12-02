@@ -61,7 +61,7 @@ class OutcomeEvaluatorTests(unittest.TestCase):
             (Trade('2026-12-01T00:01:00.000Z', 110), Trade(DEADLINE, 90))), through=DEADLINE)
         self.assertEqual(out['status'], 'expired')
         self.assertEqual(out['endedAt'], DEADLINE)
-        self.assertEqual(out['retentionUntil'], '2027-03-02T00:02:00.000Z')
+        self.assertEqual(out['retentionUntil'], '2026-12-09T00:02:00.000Z')
 
     def test_entry_timestamp_is_included(self):
         out = self.run_eval(Interval(START, END, (Trade(START, 110),)))
@@ -183,3 +183,23 @@ class OutcomeEvaluatorTests(unittest.TestCase):
         self.assertEqual(checked, self.run_eval(page))
         with self.assertRaises(ContractError):
             self.run_eval(contract=checked, through=MID)
+
+
+class TimeframeRetentionTests(unittest.TestCase):
+    def test_each_timeframe_retains_from_outcome_not_late_evaluation(self):
+        from datetime import timedelta
+        from signal_contract import VALIDITY, utc, observation_id, validate_contract
+        from outcome_evaluator import stamp
+        for timeframe, days in [('15m',3),('1h',7),('4h',15),('1d',30)]:
+            with self.subTest(timeframe=timeframe):
+                c = initial()
+                c['timeframe'] = timeframe
+                c['validUntil'] = stamp(utc(START) + timedelta(seconds=VALIDITY[timeframe]))
+                for observation in (c['entry']['analysis'], c['latestObservation']):
+                    observation['observationId'] = observation_id(c, observation)
+                out = evaluate(c, history(Interval(START, END, (Trade(MID, 110),))), through=END, evaluated_at=NOW)
+                self.assertEqual(out['status'], 'tp_hit')
+                self.assertEqual(utc(out['retentionUntil']), utc(MID) + timedelta(days=days))
+                self.assertNotEqual(out['endedAt'], out['resolvedAt'])
+                out['retentionUntil'] = stamp(utc(out['retentionUntil']) + timedelta(days=1))
+                with self.assertRaises(ContractError): validate_contract(out)

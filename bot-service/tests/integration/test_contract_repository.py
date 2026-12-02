@@ -16,7 +16,7 @@ sys.path.insert(0, str(ROOT / 'bot-service'))
 sys.path.insert(0, str(ROOT / 'bot-service/tests'))
 from contract_repository import (ContractRepository, ObservationConflict, ResolutionRequired,
                                  StaleRevision, TerminalStateError)
-from signal_contract import ContractError, observation_id, utc
+from signal_contract import RETENTION_DAYS, ContractError, observation_id, utc
 from mongo_test_support import connect_test_database
 
 EXAMPLES = json.loads((ROOT / 'contracts/fixtures/signals.json').read_text(encoding='utf-8'))
@@ -55,7 +55,7 @@ def resolution(c, status='tp_hit', replacement=None):
     if status == 'expired':
         end = utc(c['validUntil'])
     c.update(status=status, endedAt=stamp(end), resolvedAt=stamp(max(end, utc(c['publishedAt'])) + timedelta(seconds=1)),
-             retentionUntil=stamp(end + timedelta(days=90)))
+             retentionUntil=stamp(end + timedelta(days=RETENTION_DAYS[c["timeframe"]])))
     c['coverage'].update(status='complete', checkedThrough=stamp(end), gaps=[])
     reasons = {'tp_hit': 'target_touched', 'sl_hit': 'stop_touched',
                'expired': 'validity_elapsed', 'superseded': 'direction_changed'}

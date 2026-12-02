@@ -19,7 +19,7 @@
   "validitySeconds": { "15m": 14400, "1h": 86400, "4h": 345600, "1d": 1209600 },
   "validityStartsAt": "entry.observedAt",
   "extendValidityOnObservation": false,
-  "retentionDays": 90,
+  "retentionDays": { "15m": 3, "1h": 7, "4h": 15, "1d": 30 },
   "retentionStartsAt": "endedAt",
   "openSignalTtl": null,
   "statuses": ["open", "tp_hit", "sl_hit", "superseded", "expired", "ambiguous"],

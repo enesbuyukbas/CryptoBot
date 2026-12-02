@@ -82,7 +82,7 @@ function assertContract(signal) {
   assert.ok(time(signal.endedAt) >= time(entry.observedAt));
   assert.ok(time(signal.endedAt) <= time(signal.validUntil));
   assert.ok(time(signal.resolvedAt) >= time(signal.endedAt));
-  assert.equal(time(signal.retentionUntil) - time(signal.endedAt), policy.retentionDays * 86400000);
+  assert.equal(time(signal.retentionUntil) - time(signal.endedAt), policy.retentionDays[signal.timeframe] * 86400000);
   assert.equal(outcome.observedAt === null, outcome.observedPrice === null);
   if (outcome.observedAt !== null) {
     assert.ok(time(outcome.observedAt) >= time(signal.endedAt));
@@ -155,7 +155,7 @@ test('approved scope and durations are fixed without activating runtime policy',
   assert.equal(policy.activeLimit, 1);
   assert.deepEqual(policy.activeScope, ['venue', 'market', 'symbol', 'timeframe', 'strategy.id']);
   assert.deepEqual(policy.validitySeconds, { '15m': 14400, '1h': 86400, '4h': 345600, '1d': 1209600 });
-  assert.equal(policy.retentionDays, 90);
+  assert.deepEqual(policy.retentionDays, {'15m': 3, '1h': 7, '4h': 15, '1d': 30});
   assert.equal(policy.openSignalTtl, null);
   assert.equal(policy.extendValidityOnObservation, false);
   assert.equal(policy.execution, 'theoretical_only');

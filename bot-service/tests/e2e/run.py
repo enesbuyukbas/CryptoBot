@@ -69,7 +69,7 @@ def run():
             if status=='expired':
                 # Shift every contract timestamp consistently; latest observation
                 # remains old while closure is recent (history must use endedAt).
-                delta=timedelta(days=4)
+                delta=timedelta(days=2)
                 for key in ['publishedAt','validUntil']:c[key]=stamp(utc(c[key])-delta)
                 c['entry']['observedAt']=stamp(utc(c['entry']['observedAt'])-delta)
                 for obs in [c['entry']['analysis'],c['latestObservation']]:

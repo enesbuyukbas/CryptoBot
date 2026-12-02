@@ -6,6 +6,7 @@ import math
 import re
 
 VALIDITY = {"15m": 14400, "1h": 86400, "4h": 345600, "1d": 1209600}
+RETENTION_DAYS = {"15m": 3, "1h": 7, "4h": 15, "1d": 30}
 TERMINAL = {"tp_hit", "sl_hit", "superseded", "expired", "ambiguous"}
 IMMUTABLE = ("schemaVersion", "signalId", "venue", "market", "symbol", "timeframe",
              "direction", "scenario", "strategy", "entry", "publishedAt", "validUntil",
@@ -137,7 +138,7 @@ def validate_contract(c):
         return
     ended, resolved = utc(c["endedAt"]), utc(c["resolvedAt"])
     require(start <= ended <= deadline and resolved >= max(ended, utc(c["publishedAt"])), "Invalid terminal times")
-    require(utc(c["retentionUntil"]) == ended + timedelta(days=90), "Invalid retention")
+    require(utc(c["retentionUntil"]) == ended + timedelta(days=RETENTION_DAYS[c["timeframe"]]), "Invalid retention")
     out = c["outcome"]
     fields(out, "touchAt touchPrice observedAt observedPrice uncertainInterval reason supersededBySignalId")
     require((out["observedAt"] is None) == (out["observedPrice"] is None), "Incomplete observed quote")

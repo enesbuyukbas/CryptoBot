@@ -16,6 +16,7 @@ const delay = ms => new Promise(r=>setTimeout(r,ms));
   };
   const history = await get('filtered?timeframe=15m&status=closed');
   assert.deepEqual(new Set(history.items.map(s=>s.contract.status)),new Set(['sl_hit','tp_hit','expired','ambiguous','superseded']));
+  for (const item of history.items) assert.equal(Date.parse(item.contract.retentionUntil)-Date.parse(item.contract.endedAt),3*86400000);
   assert.equal(history.items.find(s=>s.symbol==='TESTUSDT').contract.status,'sl_hit');
   assert.equal((await get('top?timeframe=15m')).length,1);
   assert.equal((await get('legacy?timeframe=15m')).items[0].recordClass,'legacy_unverified');

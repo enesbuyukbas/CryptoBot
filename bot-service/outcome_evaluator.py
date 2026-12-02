@@ -10,7 +10,7 @@ from dataclasses import dataclass
 from datetime import timedelta
 from itertools import groupby
 
-from signal_contract import (TERMINAL, number, require, scope_key, utc,
+from signal_contract import (RETENTION_DAYS, TERMINAL, number, require, scope_key, utc,
                              validate_contract, validate_evaluation)
 
 EVALUATION_VERSION = 'chronological-intervals-v1'
@@ -117,7 +117,7 @@ def evaluate(contract, history, *, through, evaluated_at, replacement=None):
 
     def finish(status, end, reason, *, touch=None, uncertain=None):
         result.update(status=status, endedAt=stamp(end), resolvedAt=evaluated_at,
-                      retentionUntil=stamp(end + timedelta(days=90)))
+                      retentionUntil=stamp(end + timedelta(days=RETENTION_DAYS[contract["timeframe"]])))
         result['outcome'] = dict(touchAt=stamp(end) if touch is not None else None,
             touchPrice=touch, observedAt=None, observedPrice=None, uncertainInterval=uncertain,
             reason=reason, supersededBySignalId=replacement['signalId'] if status == 'superseded' else None)

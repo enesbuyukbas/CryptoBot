@@ -39,7 +39,7 @@ public sealed class ContractSignalService
             if (query.Status == "open" || top) filter.Add("contract.status", "open");
             else if (query.Status == "closed") {
                 filter.Add("contract.status", new BsonDocument("$in", new BsonArray { "tp_hit", "sl_hit", "expired", "superseded", "ambiguous" }));
-                filter.Add("contract.endedAt", new BsonDocument("$gte", Stamp(now.AddDays(-90))));
+                filter.Add("contract.endedAt", new BsonDocument("$gte", Stamp(now.AddDays(-(query.Timeframe switch { "15m" => 3, "1h" => 7, "4h" => 15, _ => 30 })))));
             }
             if (top) filter.Add("contract.validUntil", new BsonDocument("$gt", Stamp(now)));
         }

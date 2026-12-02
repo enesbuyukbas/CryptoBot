@@ -27,7 +27,17 @@ def persist_run(report):
     """Keep per-timeframe last success monotonic across overlapping runs."""
     db = get_db()
     def write(session):
-        db.bot_runs.update_one({'_id': report['run_id']}, {'$setOnInsert': report}, upsert=True, session=session)
+        # Five fixed slots at most: all, 15m, 1h, 4h, 1d. Late completion
+        # of an older invocation must not replace a newer attempt's summary.
+        slot = report.get('timeframe', 'all')
+        if slot not in (*TIMEFRAMES, 'all'):
+            raise ValueError('Invalid summary timeframe')
+        summary = {**report, '_id': slot}
+        newer = {'$gte': [
+            {'$literal': [report['started_at'], report['run_id']]},
+            [{'$ifNull': ['$started_at', '']}, {'$ifNull': ['$run_id', '']}]]}
+        db.bot_runs.update_one({'_id': slot}, [{'$replaceWith': {
+            '$cond': [newer, {'$literal': summary}, '$$ROOT']}}], upsert=True, session=session)
         for timeframe, stats in report['timeframes'].items():
             update = {'$max': {'last_attempt_at': report['started_at']}}
             if stats.get('status') == 'ok' and report['outcomes'].get('status') == 'ok':
