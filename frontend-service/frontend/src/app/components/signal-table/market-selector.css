@@ -1,0 +1,6 @@
+.market-selector { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 24px; }
+.market-label { color: var(--text-secondary); font-size: 12px; margin-right: 8px; }
+.market-selector button { border: 1px solid var(--border-color, #29415e); border-radius: 6px; padding: 9px 16px; background: #102039; color: var(--text-primary); font-weight: 600; }
+.market-selector button.active { background: var(--accent-cyan); border-color: var(--accent-cyan); color: #071725; }
+.market-selector small { margin-left: 6px; font-size: 11px; font-weight: 400; }
+@media (max-width: 480px) { .market-label { flex-basis: 100%; } .market-selector button { flex: 1; padding: 9px 10px; } }

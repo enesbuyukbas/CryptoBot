@@ -18,7 +18,7 @@ export class SignalService {
   }
 
   getTopSignals(filter: SignalFilter): Observable<Signal[]> {
-    const params: Record<string, string> = { timeframe: filter.timeframe };
+    const params: Record<string, string> = { timeframe: filter.timeframe, market: filter.market ?? 'spot' };
     if (filter.symbol) params['symbol'] = filter.symbol;
     if (filter.direction) params['direction'] = filter.direction;
     if (filter.minStrength != null) params['minStrength'] = String(filter.minStrength);
@@ -26,7 +26,7 @@ export class SignalService {
   }
 
   getFilteredSignals(filter: SignalFilter): Observable<SignalPagedResponse> {
-    let url = `${this.apiUrl}/filtered?timeframe=${filter.timeframe}&page=${filter.page}&pageSize=${filter.pageSize}`;
+    let url = `${this.apiUrl}/filtered?timeframe=${filter.timeframe}&page=${filter.page}&pageSize=${filter.pageSize}&market=${filter.market ?? 'spot'}`;
 
     if (filter.symbol) {
       url += `&symbol=${encodeURIComponent(filter.symbol)}`;

@@ -8,7 +8,7 @@ import { LanguageService } from '../../i18n/language.service';
 import { SignalService } from '../../services/signal.service';
 import { BinancePriceService } from '../../services/binance-price.service';
 import { Signal } from '../../models/signal.model';
-import { SignalFilter, SignalPagedResponse } from '../../models/signal-filter.model';
+import { SignalFilter, SignalPagedResponse, SignalMarket } from '../../models/signal-filter.model';
 
 @Component({
   selector: 'app-signal-table',
@@ -16,7 +16,7 @@ import { SignalFilter, SignalPagedResponse } from '../../models/signal-filter.mo
   imports: [TranslatePipe, CommonModule, FormsModule, CoinSymbolComponent],
   templateUrl: './signal-table.component.html',
   changeDetection: ChangeDetectionStrategy.Eager,
-  styleUrls: ['./signal-table.component.css']
+  styleUrls: ['./signal-table.component.css', './market-selector.css']
 })
 export class SignalTableComponent implements OnInit, OnDestroy {
   readonly language = inject(LanguageService);
@@ -39,6 +39,8 @@ export class SignalTableComponent implements OnInit, OnDestroy {
 
   // All signals for multi-timeframe availability check
   allTimeframeSignals: Map<string, Signal[]> = new Map();
+
+  selectedMarket: SignalMarket = 'spot';
 
   // Filter state
   selectedTimeframe: '15m' | '1h' | '4h' | '1d' = '15m';
@@ -113,6 +115,7 @@ export class SignalTableComponent implements OnInit, OnDestroy {
     const timeframes: Array<'15m' | '1h' | '4h' | '1d'> = ['15m', '1h', '4h', '1d'];
     timeframes.forEach(tf => {
       const filter: SignalFilter = {
+        market: this.selectedMarket,
         timeframe: tf,
         page: 1,
         pageSize: 1000, // Bounded availability snapshot; warn if truncated.
@@ -148,6 +151,7 @@ export class SignalTableComponent implements OnInit, OnDestroy {
     this.isLoading = true;
 
     const filter: SignalFilter = {
+      market: this.selectedMarket,
       timeframe: this.selectedTimeframe,
       symbol: this.symbolSearch || undefined,
       direction: this.selectedDirection ? (this.selectedDirection as 'BUY' | 'SELL') : undefined,
@@ -186,6 +190,7 @@ export class SignalTableComponent implements OnInit, OnDestroy {
     this.historyError = null;
     this.isHistoryLoading = true;
     const filter: SignalFilter = {
+      market: this.selectedMarket,
       timeframe: this.selectedTimeframe,
       symbol: this.symbolSearch || undefined,
       direction: this.selectedDirection || undefined,
@@ -247,6 +252,21 @@ export class SignalTableComponent implements OnInit, OnDestroy {
       })
       .slice(0, 3);
     this.top3Signals = sorted;
+  }
+
+  onMarketChange(market: SignalMarket): void {
+    if (market === this.selectedMarket) return;
+    this.requests.forEach(request => request.unsubscribe());
+    this.requests.clear();
+    this.selectedMarket = market;
+    this.currentPrices.clear();
+    this.priceSymbolsKey = '';
+    this.pricesError = null;
+    this.currentPage = 1;
+    this.historyCurrentPage = 1;
+    this.loadFilteredSignals();
+    this.loadHistorySignals();
+    this.loadMultiTimeframeData();
   }
 
   onTimeframeChange(timeframe: '15m' | '1h' | '4h' | '1d'): void {
@@ -653,7 +673,7 @@ export class SignalTableComponent implements OnInit, OnDestroy {
     }
     this.pricesError = null;
     if (!symbols.length) return;
-    this.request('prices', this.binancePriceService.getPrices(symbols, forceRefresh), prices => {
+    this.request('prices', this.binancePriceService.getPrices(symbols, forceRefresh, this.selectedMarket), prices => {
       this.currentPrices = prices;
     }, () => {
       this.currentPrices.clear();

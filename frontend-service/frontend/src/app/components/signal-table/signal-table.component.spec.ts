@@ -134,6 +134,42 @@ describe('SignalTableComponent A08 data lifecycle', () => {
     expect(component.top3Signals[0].timeframe).toBe('1h');
   });
 
+  it('switches every data lane and cancels old prices while preserving default Spot', () => {
+    fixture.detectChanges();
+    expect(component.selectedMarket).toBe('spot');
+    flushLists([sample()]);
+    const oldPrice = http.expectOne(r => r.url.startsWith('https://api.binance.com/'));
+    component.currentPrices.set('TESTUSDT', 100);
+    component.currentPage = 4;
+    component.historyCurrentPage = 3;
+    component.loadFilteredSignals(true);
+    component.loadHistorySignals(true);
+    component.loadMultiTimeframeData(true);
+    const old = queries();
+    component.onMarketChange('usdt_perpetual');
+    expect(oldPrice.cancelled).toBeTrue();
+    expect(old.every(r => r.cancelled)).toBeTrue();
+    expect(component.currentPrices.size).toBe(0);
+    expect(component.signals.length).toBe(0);
+    expect(component.historySignals.length).toBe(0);
+    expect(component.top3Signals.length).toBe(0);
+    expect(component.allTimeframeSignals.size).toBe(0);
+    expect(component.currentPage).toBe(1);
+    expect(component.historyCurrentPage).toBe(1);
+    for (const request of queries()) {
+      expect(new URL(request.request.urlWithParams, 'http://localhost').searchParams.get('market')).toBe('usdt_perpetual');
+      request.flush(request.request.url.endsWith('/signals/top') ? [sample()] : {items: [sample()], totalCount: 1});
+    }
+    http.expectOne('https://fapi.binance.com/fapi/v2/ticker/price').flush([{symbol: 'TESTUSDT', price: '202'}]);
+    expect(component.getCurrentPrice(sample())).toBe(202);
+    component.onMarketChange('spot');
+    expect(component.currentPrices.size).toBe(0);
+    flushLists();
+    fixture.detectChanges();
+    const active = fixture.nativeElement.querySelector('.market-selector button[aria-pressed="true"]');
+    expect(active.textContent.trim()).toBe('Spot');
+  });
+
   it('cancels obsolete symbol/direction/strength requests and clears old visible data', () => {
     fixture.detectChanges();
     flushLists([sample()]); flushPrices();

@@ -1,5 +1,7 @@
 // Source-message catalog: each pair is [Turkish, English]. API codes stay unchanged.
 export const MESSAGE_PAIRS: readonly (readonly [string, string])[] = [
+  ["Piyasa", "Market"],
+  ["USDT Sürekli", "USDT Perpetual"],
   ["Ekrandaki listeler ve fiyatlar yaklaşık 30 saniyede bir yenilenir. Yeni sinyal üretimi ise seçilen zaman diliminin kapanmış mumlarına ve analiz koşullarına bağlıdır. Her ekran yenilemesi yeni bir sinyal anlamına gelmez.", "Lists and prices refresh approximately every 30 seconds. New signals depend on closed candles for the selected timeframe and the analysis conditions. Refreshing the screen does not necessarily produce a new signal."],
   ["Neden bazı sembollerde sinyal yok?", "Why do some symbols have no signal?"],
   ["Bot her sembol için sinyal üretmez. Yeterli geçmiş veri bulunmalı ve trend, momentum ile diğer analiz koşulları sağlanmalıdır. Filtreleriniz de listede hangi sinyallerin göründüğünü belirler.", "The bot does not produce a signal for every symbol. Sufficient historical data and the required trend, momentum and other analysis conditions must be present. Your filters also determine which signals appear."],
