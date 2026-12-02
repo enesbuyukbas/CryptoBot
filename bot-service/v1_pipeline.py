@@ -143,8 +143,14 @@ def configured_pipeline(*, market=SPOT):
     from http_client import get
     def get_json(path, params):
         base_url = SPOT_URL if market == SPOT else FUTURES_URL
+        headers = None
+        if market != SPOT and path == '/fapi/v1/historicalTrades':
+            from config import BINANCE_API_KEY
+            require(bool(BINANCE_API_KEY), 'Historical Futures trade verification needs an API key')
+            headers = {'X-MBX-APIKEY': BINANCE_API_KEY}
         response = get(base_url + path, params=params, timeout=REQUEST_TIMEOUT,
-                       attempts=MAX_RETRIES, retry_delay=RETRY_DELAY)
+                       attempts=MAX_RETRIES, retry_delay=RETRY_DELAY,
+                       **({'headers': headers} if headers else {}))
         return response.json()
     revision = os.environ.get('SIGNAL_IMPLEMENTATION_REVISION', '')
     require(re.fullmatch('[a-f0-9]{40}', revision), 'Deployment revision is required before connection')

@@ -53,6 +53,16 @@ class FuturesCloseWaitTests(TestCase):
         self.assertEqual(result['coverage']['status'], 'gap')
         self.assertTrue(result['coverage']['gaps'])
 
+    def test_closed_partial_entry_without_touches_needs_no_trade_reconciliation(self):
+        self.c['entry']['observedAt'] = timestamp(self.start+20000)
+        self.c['publishedAt'] = self.c['entry']['observedAt']
+        self.c['validUntil'] = timestamp(millis(self.c['validUntil'])+20000)
+        self.c['coverage']['from'] = self.c['entry']['observedAt']
+        result = self.run_check()
+        self.assertEqual(result['coverage']['status'], 'awaiting_close')
+        self.assertEqual(result['coverage']['checkedThrough'], timestamp(self.start+60000))
+        self.assertFalse(any(p.endswith('aggTrades') for p in self.paths))
+
     def test_http_failure_is_gap_not_close_wait(self):
         def fail(*args): raise RuntimeError('offline fixture')
         self.get = fail
