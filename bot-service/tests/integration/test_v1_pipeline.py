@@ -55,6 +55,9 @@ class V1PipelineTests(unittest.TestCase):
         self.market.entry_ms=millis(original['entry']['observedAt'])
         self.market.levels=original['entry']['levels']
         self.market.mode='sl_then_tp';self.now += timedelta(minutes=2)
+        # This is a new invocation with a later synthetic market snapshot.
+        # Reusing the prior invocation's evidence makes the fixture wall-clock dependent.
+        self.pipeline.initialize()
         self.assertEqual(self.pipeline.check_outcomes()['status'],'ok')
         result=self.db.signal_v1.find_one()
         self.assertEqual(result['contract']['status'],'sl_hit')
