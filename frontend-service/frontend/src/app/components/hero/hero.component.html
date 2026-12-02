@@ -27,7 +27,7 @@
     <!-- SLIDE 1: METRICS CARDS -->
     <div class="slide" [class.active]="current() === 1" [class.inactive]="current() !== 1" [attr.inert]="current() !== 1 ? '' : null" [attr.aria-hidden]="current() !== 1">
       <div class="metrics-container container-fluid">
-        <h2 class="metrics-title">{{ 'Market Overview' | translate }}</h2>
+        <h2 class="metrics-title page-section-title">{{ 'Market Overview' | translate }}</h2>
         <div class="metrics-grid"
           [class.dir-metric-left]="metricDirection() === 'left'"
           [class.dir-metric-right]="metricDirection() === 'right'">

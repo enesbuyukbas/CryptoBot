@@ -20,12 +20,10 @@
     </div>
   }
 
-  <p class="small" style="color: var(--text-secondary)">{{ 'Theoretical long/short scenarios, not executed trades or realized returns. Expired validity is not an active opportunity.' | translate }}</p>
   <!-- TOP 3 FEATURED CARDS -->
   <section class="top-signals-section" aria-labelledby="top-signals-title">
     <div class="top-signals-heading">
-      <div><h2 id="top-signals-title">{{ 'Signal Highlights' | translate }}</h2></div>
-      <span class="top-signals-caption">{{ 'Ranked by analysis strength' | translate }}</span>
+      <div><h2 id="top-signals-title" class="page-section-title">{{ 'Signal Highlights' | translate }}</h2></div>
 
     </div>
     <div class="top-signals-grid">
@@ -56,7 +54,7 @@
   </section>
 
   <!-- FILTER SECTION -->
-  <div class="dashboard-heading"><h2>{{ 'Technical Analysis' | translate }}</h2><p>{{ 'Compare signals by direction, timeframe and analysis strength.' | translate }}</p></div>
+  <div class="dashboard-heading"><h2 class="page-section-title">{{ 'Technical Analysis' | translate }}</h2></div>
 
   @if (activeTab === 'closed') {
     <button type="button" class="btn btn-outline-secondary mb-2" [attr.aria-pressed]="showLegacyHistory" (click)="toggleLegacyHistory()">{{ 'Doğrulanmamış eski kayıtlar' | translate }}</button>
@@ -152,7 +150,6 @@
                 </div>
               </div>
 
-              <p class="strength-explainer">{{ 'Analysis strength is a score out of 100, not a probability of success.' | translate }}</p>
               <!-- LOADING STATE -->
               @if (isLoading && activeTab === 'open') {
                 <div class="alert alert-info">
@@ -167,20 +164,21 @@
                 <div>
                   <div class="desktop-table">
                     <div class="table-responsive shadow-sm rounded mb-4">
-                      <table class="table align-middle signal-data-table">
+                      <table class="table align-middle signal-data-table balanced-table">
+                        <colgroup><col style="width: 13%"><col style="width: 7%"><col style="width: 5%"><col style="width: 9%"><col style="width: 9%"><col style="width: 7%"><col style="width: 10%"><col style="width: 10%"><col style="width: 11%"><col style="width: 8%"><col style="width: 11%"></colgroup>
                         <thead class="table-dark">
                           <tr>
                             <th scope="col">{{ 'Symbol' | translate }}</th>
-                            <th scope="col">{{ 'Direction' | translate }}</th>
-                            <th scope="col">{{ 'Strength' | translate }}</th>
-                            <th scope="col">{{ 'Entry' | translate }}</th>
-                            <th scope="col">{{ 'Current' | translate }}</th>
-                            <th scope="col">{{ 'Change' | translate }}</th>
-                            <th scope="col">{{ 'Target' | translate }}</th>
-                            <th scope="col">{{ 'Stop Loss' | translate }}</th>
-                            <th scope="col">{{ 'Opened At' | translate }}</th>
+                            <th scope="col" class="center-cell">{{ 'Direction' | translate }}</th>
+                            <th scope="col" class="center-cell">{{ 'Strength' | translate }}</th>
+                            <th scope="col" class="numeric-cell">{{ 'Entry' | translate }}</th>
+                            <th scope="col" class="numeric-cell">{{ 'Current' | translate }}</th>
+                            <th scope="col" class="numeric-cell">{{ 'Change' | translate }}</th>
+                            <th scope="col" class="numeric-cell">{{ 'Target' | translate }}</th>
+                            <th scope="col" class="numeric-cell">{{ 'Stop Loss' | translate }}</th>
+                            <th scope="col" class="opened-time-cell">{{ 'Opened At' | translate }}</th>
 
-                            <th scope="col">{{ 'Outcome' | translate }}</th>
+                            <th scope="col" class="center-cell">{{ 'Outcome' | translate }}</th>
                             <th scope="col">{{ 'Reasons' | translate }}</th>
                           </tr>
                         </thead>
@@ -188,34 +186,36 @@
                           @for (signal of signals; track trackBySignalId($index, signal)) {
                             <tr>
                               <td class="fw-semibold">
-                                {{ signal.symbol }}
-                                @if (getActiveTimeframes(signal.symbol).length > 0) {
-                                  <div class="small mt-1">
-                                    @for (tf of getActiveTimeframes(signal.symbol); track tf) {
-                                      <span class="badge" style="background: var(--bg-tertiary); color: var(--text-secondary); border-radius: 6px; padding: 2px 8px; font-size: 11px; margin: 2px;">{{ tf }}</span>
-                                    }
-                                  </div>
-                                }
+                                <div class="table-symbol-anchor">
+                                  {{ signal.symbol }}
+                                  @if (getActiveTimeframes(signal.symbol).length > 0) {
+                                    <div class="table-symbol-timeframes">
+                                      @for (tf of getActiveTimeframes(signal.symbol); track tf) {
+                                        <span class="badge">{{ tf }}</span>
+                                      }
+                                    </div>
+                                  }
+                                </div>
                               </td>
-                              <td>
+                              <td class="center-cell">
                                 <span class="badge" [ngClass]="getDirectionClass(signal.direction)">
                                   <span class="direction-arrow" aria-hidden="true">{{ signal.direction === 'BUY' ? '↗' : signal.direction === 'SELL' ? '↘' : '' }}</span> {{ getDirectionLabel(signal.direction) }}
                                 </span>
                               </td>
-                              <td>
+                              <td class="center-cell">
                                 <span [style.color]="getStrengthColor(signal.strength)" style="font-weight: 600;">{{ signal.strength }}</span>
                               </td>
-                              <td>{{ formatPrice(getEntryPrice(signal)) }}</td>
-                              <td>{{ getCurrentPrice(signal) !== null ? formatPrice(getCurrentPrice(signal)!) : '—' }}</td>
-                              <td [ngClass]="getPriceChangeClass(signal)" class="small fw-semibold">
+                              <td class="numeric-cell">{{ formatPrice(getEntryPrice(signal)) }}</td>
+                              <td class="numeric-cell">{{ getCurrentPrice(signal) !== null ? formatPrice(getCurrentPrice(signal)!) : '—' }}</td>
+                              <td [ngClass]="getPriceChangeClass(signal)" class="small fw-semibold numeric-cell">
                                 {{ getPriceChange(signal) !== null ? ((getPriceChange(signal)! >= 0 ? '+' : '') + getPriceChange(signal)!.toFixed(2) + '%') : '—' }}
                               </td>
-                              <td>{{ formatPrice(signal.targetPrice) }}</td>
-                              <td>{{ formatPrice(signal.stopLoss) }}</td>
-                              <td class="small"><time [attr.datetime]="entryTime(signal)" [attr.title]="formatDateTime(entryTime(signal))" [attr.aria-label]="formatDateTime(entryTime(signal))">{{ formatCompactDateTime(entryTime(signal)) }}</time><span class="signal-cell-secondary">{{ getRelativeFreshness(signal.openedAt) }}</span></td>
-                              <td><span [ngClass]="getOutcomeClass(signal)">{{ (getOutcomeLabel(signal)) | translate }}</span></td>
+                              <td class="numeric-cell">{{ formatPrice(signal.targetPrice) }}</td>
+                              <td class="numeric-cell">{{ formatPrice(signal.stopLoss) }}</td>
+                              <td class="small opened-time-cell"><time [attr.datetime]="entryTime(signal)" [attr.title]="formatDateTime(entryTime(signal))" [attr.aria-label]="formatDateTime(entryTime(signal))">{{ formatCompactDateTime(entryTime(signal)) }}</time><span class="signal-cell-secondary">{{ getRelativeFreshness(signal.openedAt) }}</span></td>
+                              <td class="center-cell"><div class="outcome-slot"><span [ngClass]="getOutcomeClass(signal)">{{ (getOutcomeLabel(signal)) | translate }}</span></div></td>
                               <td class="reasons-cell">
-                                <button type="button" class="reasons-badge cursor-pointer" style="background: rgba(56, 189, 248, 0.12); color: #38bdf8; border: 1px solid rgba(56, 189, 248, 0.25);"
+                                <button type="button" class="reasons-badge cursor-pointer" [attr.title]="getReasonSummary(signal.reason)" style="background: rgba(56, 189, 248, 0.12); color: #38bdf8; border: 1px solid rgba(56, 189, 248, 0.25);"
                                   [attr.data-popover-id]="getReasonPopoverId(signal)"
                                   [attr.aria-expanded]="openPopoverId === getReasonPopoverId(signal)"
                                   [attr.aria-controls]="openPopoverId === getReasonPopoverId(signal) ? getReasonPopoverId(signal) + '-content' : null"
@@ -430,17 +430,18 @@
                     <!-- History Desktop Table -->
                     <div class="desktop-table">
                       <div class="table-responsive shadow-sm rounded mb-4">
-                        <table class="table align-middle signal-data-table">
+                        <table class="table align-middle signal-data-table balanced-table">
+                        <colgroup><col style="width: 13%"><col style="width: 7%"><col style="width: 5%"><col style="width: 11%"><col style="width: 11%"><col style="width: 11%"><col style="width: 10%"><col style="width: 11%"><col style="width: 11%"><col style="width: 10%"></colgroup>
                           <thead class="table-dark">
                             <tr>
                               <th scope="col">{{ 'Symbol' | translate }}</th>
-                              <th scope="col">{{ 'Direction' | translate }}</th>
-                              <th scope="col">{{ 'Strength' | translate }}</th>
-                              <th scope="col">{{ 'Entry' | translate }}</th>
-                              <th scope="col">{{ 'Target' | translate }}</th>
-                              <th scope="col">{{ 'Stop Loss' | translate }}</th>
-                              <th scope="col">{{ 'Outcome' | translate }}</th>
-                              <th scope="col">{{ 'Outcome Price' | translate }}</th>
+                              <th scope="col" class="center-cell">{{ 'Direction' | translate }}</th>
+                              <th scope="col" class="center-cell">{{ 'Strength' | translate }}</th>
+                              <th scope="col" class="numeric-cell">{{ 'Entry' | translate }}</th>
+                              <th scope="col" class="numeric-cell">{{ 'Target' | translate }}</th>
+                              <th scope="col" class="numeric-cell">{{ 'Stop Loss' | translate }}</th>
+                              <th scope="col" class="center-cell">{{ 'Outcome' | translate }}</th>
+                              <th scope="col" class="numeric-cell">{{ 'Outcome Price' | translate }}</th>
                               <th scope="col">{{ (showLegacyHistory ? 'Legacy candle time' : 'Ended At') | translate }}</th>
                               <th scope="col">{{ 'Reasons' | translate }}</th>
                             </tr>
@@ -449,22 +450,22 @@
                             @for (signal of historySignals; track trackBySignalId($index, signal)) {
                               <tr>
                                 <td class="fw-semibold">{{ signal.symbol }}</td>
-                                <td>
+                                <td class="center-cell">
                                   <span class="badge" [ngClass]="getDirectionClass(signal.direction)">
                                     <span class="direction-arrow" aria-hidden="true">{{ signal.direction === 'BUY' ? '↗' : signal.direction === 'SELL' ? '↘' : '' }}</span> {{ getDirectionLabel(signal.direction) }}
                                   </span>
                                 </td>
-                                <td>
+                                <td class="center-cell">
                                   <span [style.color]="getStrengthColor(signal.strength)" style="font-weight: 600;">{{ signal.strength }}</span>
                                 </td>
-                                <td>{{ formatPrice(getEntryPrice(signal)) }}</td>
-                                <td>{{ formatPrice(signal.targetPrice) }}</td>
-                                <td>{{ formatPrice(signal.stopLoss) }}</td>
-                                <td><span [ngClass]="getOutcomeClass(signal)">{{ (getOutcomeLabel(signal)) | translate }}</span></td>
-                                <td>{{ signal.outcomePrice ? formatPrice(signal.outcomePrice) : '—' }}</td>
+                                <td class="numeric-cell">{{ formatPrice(getEntryPrice(signal)) }}</td>
+                                <td class="numeric-cell">{{ formatPrice(signal.targetPrice) }}</td>
+                                <td class="numeric-cell">{{ formatPrice(signal.stopLoss) }}</td>
+                                <td class="center-cell"><div class="outcome-slot"><span [ngClass]="getOutcomeClass(signal)">{{ (getOutcomeLabel(signal)) | translate }}</span></div></td>
+                                <td class="numeric-cell">{{ signal.outcomePrice ? formatPrice(signal.outcomePrice) : '—' }}</td>
                                 <td class="small"><time [attr.datetime]="historyTime(signal)" [attr.title]="formatDateTime(historyTime(signal))" [attr.aria-label]="formatDateTime(historyTime(signal))">{{ formatCompactDateTime(historyTime(signal)) }}</time></td>
                                 <td class="reasons-cell">
-                                  <button type="button" class="reasons-badge" style="background: rgba(56, 189, 248, 0.12); color: #38bdf8; border: 1px solid rgba(56, 189, 248, 0.25);"
+                                  <button type="button" class="reasons-badge" [attr.title]="getReasonSummary(signal.reason)" style="background: rgba(56, 189, 248, 0.12); color: #38bdf8; border: 1px solid rgba(56, 189, 248, 0.25);"
                                     [attr.data-popover-id]="getReasonPopoverId(signal)"
                                     [attr.aria-expanded]="openPopoverId === getReasonPopoverId(signal)"
                                     [attr.aria-controls]="openPopoverId === getReasonPopoverId(signal) ? getReasonPopoverId(signal) + '-content' : null"

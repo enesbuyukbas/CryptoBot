@@ -177,14 +177,7 @@
   gap: 1.5rem;
 }
 
-.metrics-title {
-  font-size: clamp(1.5rem, 2.5vw, 2rem);
-  font-weight: 700;
-  color: #fff;
-  margin: 0;
-  text-align: center;
-  letter-spacing: -0.01em;
-}
+.metrics-title { margin: 0; justify-content: center; }
 
 /* Metrics grid - 4 cards in 2x2 or 1x4 responsive */
 .metrics-grid {
