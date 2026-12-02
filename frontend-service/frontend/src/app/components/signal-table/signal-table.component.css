@@ -1271,3 +1271,48 @@
 .reasons-list { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; }
 .reasons-list li { padding: 4px 7px; border: 1px solid; border-radius: 5px; font-size: 11px; font-weight: 500; line-height: 1.4; overflow-wrap: anywhere; }
 .signal-data-table time { white-space: nowrap; }
+
+/* Featured signals share the dashboard palette without implying a card action. */
+.top-signals-section { margin: 24px 0 40px; }
+.top-signals-heading { display: flex; justify-content: space-between; align-items: end; gap: 16px; margin-bottom: 16px; }
+.top-signals-heading h2 { margin: 4px 0 0; font-size: 26px; letter-spacing: -.6px; }
+.top-signals-caption { color: var(--text-secondary); font-size: 12px; }
+.top-signals-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.top-signal-card { display: flex; flex-direction: column; min-width: 0; padding: 20px; border: 1px solid var(--dashboard-border); border-top: 2px solid #28758b; border-radius: 10px; background: var(--dashboard-surface); transition: transform .25s ease, border-color .25s ease, box-shadow .25s ease; }
+@media (hover: hover) {
+  .top-signal-card:hover { transform: translateY(-5px); border-color: var(--accent-cyan); box-shadow: 0 10px 28px rgba(6, 182, 212, .18); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .top-signal-card { transition: none; }
+  .top-signal-card:hover { transform: none; }
+}
+.top-signal-head { display: flex; align-items: start; justify-content: space-between; gap: 12px; }
+.top-signal-identity { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-width: 0; }
+.top-signal-identity h3 { margin: 0; font-size: 16px; font-weight: 700; overflow-wrap: anywhere; }
+.top-timeframe { padding: 2px 6px; border-radius: 4px; background: #ffffff08; color: #a9bdd0; font-size: 10px; }
+.top-signal-head > .badge { flex-shrink: 0; border-radius: 5px; padding: 5px 8px; }
+.top-signal-entry { margin: 20px 0 16px; }
+.top-field-label { display: block; color: var(--text-secondary); font-size: 10px; letter-spacing: .8px; margin-bottom: 4px; }
+.top-signal-entry strong { display: block; font-size: clamp(20px, 2vw, 26px); font-weight: 650; letter-spacing: -.5px; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.top-signal-levels { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); margin: 0 0 16px; padding: 12px; border: 1px solid #ffffff0e; border-radius: 6px; background: #09152480; }
+.top-signal-levels > div + div { border-left: 1px solid var(--dashboard-border); padding-left: 12px; }
+.top-signal-levels > div:first-child { padding-right: 12px; }
+.top-signal-levels dt { color: var(--text-secondary); font-size: 11px; font-weight: 400; margin-bottom: 4px; }
+.top-signal-levels dd { margin: 0; font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.top-signal-strength { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; font-size: 11px; color: var(--text-secondary); }
+.top-signal-strength strong { margin-left: 6px; font-size: 13px; }
+.top-signal-strength small { color: var(--text-secondary); font-size: 10px; font-weight: 400; }
+.top-signal-strength .outcome-badge { border-radius: 4px; font-size: 10px; padding: 2px 7px; }
+.top-signal-reasons { display: flex; flex-wrap: wrap; align-content: start; gap: 5px; margin-bottom: 16px; }
+.top-signal-reasons .reason-badge { border-radius: 5px; font-size: 10px; padding: 3px 6px; line-height: 1.4; white-space: normal; }
+.top-signal-footer { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 6px; margin-top: auto; padding-top: 12px; border-top: 1px solid var(--dashboard-border); color: var(--text-secondary); font-size: 11px; }
+.top-signal-footer time { margin-left: 4px; color: #c6d2df; }
+.top-signal-details { margin-top: 10px; color: var(--text-secondary); font-size: 11px; }
+.top-signal-details summary { cursor: pointer; width: fit-content; }
+.top-signal-details summary:focus-visible { outline: 2px solid var(--accent-cyan); outline-offset: 3px; }
+.top-signal-details > span { display: block; margin-top: 6px; overflow-wrap: anywhere; }
+.top-signal-details strong { margin-left: 8px; font-weight: 500; color: #c6d2df; }
+@media (max-width: 900px) {
+  .top-signals-grid { grid-template-columns: 1fr; }
+  .top-signals-heading { align-items: start; flex-direction: column; gap: 6px; }
+}
