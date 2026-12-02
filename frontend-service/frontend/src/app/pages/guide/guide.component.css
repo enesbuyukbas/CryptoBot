@@ -702,3 +702,27 @@ button.ind-header, button.faq-question { width: 100%; border: 0; background: tra
 
 .field-timeframe-badges { display: flex; align-items: center; gap: 8px; min-height: 30px; }
 .field-timeframe-badge { display: inline-block; min-width: 44px; padding: 6px 10px; border-radius: 6px; background: var(--bg-tertiary); color: var(--text-secondary); font-size: 13px; font-weight: 600; line-height: 1.2; text-align: center; }
+
+/* Horizontal label guide, with the same category colours as the signal table. */
+.interactive-reasons { display: block; max-width: 1200px; margin: 28px auto 0; }
+.interactive-reasons .reason-group { display: grid; grid-template-columns: 280px minmax(0, 1fr); gap: 36px; align-items: start; background: transparent; border: 0; border-bottom: 1px solid #293b53; border-radius: 0; padding: 26px 0; }
+.interactive-reasons .reason-group:first-child { border-top: 1px solid #293b53; }
+.interactive-reasons .reason-group-header { font-size: 14px; border: 0; margin: 0 0 8px; padding: 0; }
+.reason-group-summary { color: #a8b9cc; font-size: 12px; line-height: 1.65; margin: 0; }
+.reason-content { min-width: 0; }
+.interactive-reasons .reason-tags { flex-direction: row; flex-wrap: wrap; gap: 10px; }
+.reason-guide-button { display: inline-flex; align-items: center; gap: 14px; text-align: left; padding: 10px 14px; color: var(--reason-color); background: color-mix(in srgb, var(--reason-color) 9%, transparent); border: 1px solid color-mix(in srgb, var(--reason-color) 32%, transparent); border-radius: 6px; cursor: pointer; transition: background .2s, border-color .2s; }
+.reason-guide-button:hover, .reason-guide-button.reason-expanded { background: color-mix(in srgb, var(--reason-color) 16%, transparent); border-color: var(--reason-color); }
+.reason-toggle { font-size: 17px; line-height: 1; }
+.reason-detail { display: grid; grid-template-rows: 0fr; opacity: 0; transition: grid-template-rows .3s ease, opacity .25s ease; }
+.reason-detail.visible { grid-template-rows: 1fr; opacity: 1; }
+.reason-detail-inner { min-height: 0; overflow: hidden; }
+.reason-explanation { margin-top: 16px; padding: 14px 18px; border-left: 2px solid var(--reason-color); background: #ffffff03; color: #c4d3e3; font-size: 13px; line-height: 1.8; }
+.reason-explanation strong { color: var(--reason-color); font-weight: 500; }
+.reason-explanation p { margin: 6px 0 0; }
+.reason-guide-button:focus-visible { outline: 2px solid var(--reason-color); outline-offset: 3px; }
+@media (max-width: 768px) {
+  .interactive-reasons .reason-group { grid-template-columns: 1fr; gap: 16px; padding: 22px 0; }
+  .reason-guide-button { padding: 10px 12px; }
+}
+@media (prefers-reduced-motion: reduce) { .reason-detail, .reason-guide-button { transition: none; } }

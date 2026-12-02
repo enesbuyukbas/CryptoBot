@@ -151,25 +151,41 @@
 <section class="guide-section alt-bg">
   <h2 class="section-title">{{ '🏷️ Sinyal Etiketleri Rehberi' | translate }}</h2>
 
-  <div class="reasons-guide-grid">
-    @for (group of reasonGroups; track group) {
-      <div class="reason-group">
-        <div class="reason-group-header" [style.borderColor]="group.color">
-          <span class="group-dot" [style.background]="group.color"></span>
-          {{ (group.category) | translate }}
+  <p class="section-desc">{{ 'Etikete dokunun; hangi koşulda oluştuğunu öğrenin.' | translate }}</p>
+  <div class="reasons-guide-grid interactive-reasons">
+    @for (group of reasonGroups; track group.category) {
+      <article class="reason-group" [style.--reason-color]="group.color">
+        <div class="reason-category">
+          <h3 class="reason-group-header">
+            <span class="group-dot" [style.background]="group.color" aria-hidden="true"></span>
+            {{ group.category | translate }}
+          </h3>
+          <p class="reason-group-summary">{{ group.summary | translate }}</p>
         </div>
-        <div class="reason-tags">
-          @for (tag of group.tags; track tag) {
-            <div class="reason-guide-tag"
-              [style.color]="group.color"
-              [style.borderColor]="group.color + '44'"
-              [style.background]="group.color + '18'">
-              <span class="tag-name">{{ (tag.label) | translate }}</span>
-              <span class="tag-desc">{{ (tag.desc) | translate }}</span>
+        <div class="reason-content">
+          <div class="reason-tags">
+            @for (tag of group.tags; track tag.code) {
+              <button class="reason-guide-button" [class.reason-expanded]="openReasonCode === tag.code"
+                type="button" (click)="toggleReason(tag.code)"
+                [attr.aria-expanded]="openReasonCode === tag.code" [attr.aria-controls]="'reason-guide-' + tag.code">
+                <span class="tag-name">{{ tag.label | translate }}</span>
+                <span class="reason-toggle" aria-hidden="true">{{ openReasonCode === tag.code ? '−' : '+' }}</span>
+              </button>
+            }
+          </div>
+          @for (tag of group.tags; track tag.code) {
+            <div class="reason-detail" [class.visible]="openReasonCode === tag.code" [id]="'reason-guide-' + tag.code"
+              [attr.aria-hidden]="openReasonCode !== tag.code" [attr.inert]="openReasonCode !== tag.code ? '' : null">
+              <div class="reason-detail-inner">
+                <div class="reason-explanation">
+                  <strong>{{ tag.desc | translate }}</strong>
+                  <p>{{ tag.detail | translate }}</p>
+                </div>
+              </div>
             </div>
           }
         </div>
-      </div>
+      </article>
     }
   </div>
 </section>

@@ -30,4 +30,28 @@ describe('Guide table fields', () => {
       expect(component.indicators.some(f => f.active)).toBeFalse();
     } finally { fixture.destroy(); }
   });
+  it('opens one reason at a time and translates the current strategy explanations', async () => {
+    await TestBed.configureTestingModule({ imports: [GuideComponent] }).compileComponents();
+    const fixture = TestBed.createComponent(GuideComponent);
+    const language = TestBed.inject(LanguageService);
+    language.setLanguage('tr'); fixture.detectChanges();
+    try {
+      const root: HTMLElement = fixture.nativeElement;
+      const first = root.querySelector<HTMLButtonElement>('[aria-controls="reason-guide-ADX_VERY_STRONG"]')!;
+      const second = root.querySelector<HTMLButtonElement>('[aria-controls="reason-guide-VOLUME_ABOVE_AVG"]')!;
+      first.click(); fixture.detectChanges();
+      expect(first.getAttribute('aria-expanded')).toBe('true');
+      expect(root.querySelector('#reason-guide-ADX_VERY_STRONG')!.textContent).toContain('ADX > 50');
+      second.click(); fixture.detectChanges();
+      expect(first.getAttribute('aria-expanded')).toBe('false');
+      expect(root.querySelector('#reason-guide-ADX_VERY_STRONG')!.hasAttribute('inert')).toBeTrue();
+      expect(second.getAttribute('aria-expanded')).toBe('true');
+      language.setLanguage('en'); fixture.detectChanges();
+      expect(second.textContent).toContain('Volume Above Avg');
+      expect(root.querySelector('#reason-guide-VOLUME_ABOVE_AVG')!.textContent).toContain('1.2 times');
+      second.click(); fixture.detectChanges();
+      expect(fixture.componentInstance.openReasonCode).toBeNull();
+    } finally { fixture.destroy(); }
+  });
+
 });

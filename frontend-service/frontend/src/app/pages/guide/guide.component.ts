@@ -171,71 +171,151 @@ export class GuideComponent {
     for (const field of this.indicators) field.active = field.id === id && shouldOpen;
   }
 
-  // Reason groups data
+  // Labels and conditions match the current signals.py producer.
+  openReasonCode: string | null = null;
+  toggleReason(code: string): void {
+    this.openReasonCode = this.openReasonCode === code ? null : code;
+  }
   reasonGroups = [
-    {
-      category: 'Trend Göstergeleri',
-      color: '#00d395',
-      tags: [
-        { label: 'Perfect Trend', desc: 'Fiyat güçlü bir yönde ilerliyor' },
-        { label: 'Uptrend', desc: 'Fiyat yukarı yönde trend içinde' },
-        { label: 'Downtrend', desc: 'Fiyat aşağı yönde trend içinde' },
-        { label: 'Strong Trend', desc: 'Trend ivmesi güçlü seyrediyor' },
-        { label: 'Weak Trend', desc: 'Trend zayıf, yön belirsiz' },
-      ]
-    },
-    {
-      category: 'Momentum Göstergeleri',
-      color: '#a78bfa',
-      tags: [
-        { label: 'Strong Momentum', desc: 'Hareket ivmesi yüksek' },
-        { label: 'Good Momentum', desc: 'Hareket ivmesi orta-iyi' },
-        { label: 'Weak Momentum', desc: 'Hareket ivmesi düşük' },
-        { label: 'Bullish Momentum', desc: 'Yukarı yönlü momentum baskısı' },
-        { label: 'Bearish Momentum', desc: 'Aşağı yönlü momentum baskısı' },
-      ]
-    },
-    {
-      category: 'ADX Göstergeleri',
-      color: '#fb923c',
-      tags: [
-        { label: 'Very Strong', desc: 'ADX > 40, çok güçlü trend' },
-        { label: 'Strong Signal', desc: 'ADX > 25, trend belirgin' },
-        { label: 'Moderate Signal', desc: 'ADX 20-25 arası' },
-        { label: 'Weak Signal', desc: 'ADX < 20, trend zayıf' },
-      ]
-    },
-    {
-      category: 'RSI Göstergeleri',
-      color: '#fbbf24',
-      tags: [
-        { label: 'Optimal RSI', desc: 'RSI optimal alım/satım bölgesinde' },
-        { label: 'Healthy RSI', desc: 'RSI dengeli seyirde' },
-        { label: 'Oversold', desc: 'RSI < 30, potansiyel yükseliş fırsatı' },
-        { label: 'Overbought', desc: 'RSI > 70, potansiyel düşüş riski' },
-        { label: 'Neutral RSI', desc: 'RSI nötr bölgede, yön belirsiz' },
-      ]
-    },
-    {
-      category: 'MACD Göstergeleri',
-      color: '#38bdf8',
-      tags: [
-        { label: 'Bullish MACD', desc: 'MACD pozitif momentumda' },
-        { label: 'Bearish MACD', desc: 'MACD negatif momentumda' },
-        { label: 'MACD Crossover Up', desc: 'Yükseliş sinyal kesişimi oluştu' },
-        { label: 'MACD Crossover Down', desc: 'Düşüş sinyal kesişimi oluştu' },
-      ]
-    },
-    {
-      category: 'Hacim Göstergeleri',
-      color: '#f472b6',
-      tags: [
-        { label: 'High Volume', desc: 'İşlem hacmi ortalamanın üzerinde' },
-        { label: 'Low Volume', desc: 'İşlem hacmi ortalamanın altında' },
-        { label: 'Volume Spike', desc: 'Anormal hacim artışı var' },
-      ]
-    },
-  ];
+  {
+    "category": "Trend Göstergeleri",
+    "color": "#00d395",
+    "summary": "Fiyat ve hareketli ortalamaların dizilimi",
+    "tags": [
+      {
+        "code": "TREND_PERFECT",
+        "label": "Perfect Trend",
+        "desc": "Fiyat ve EMA çizgileri yönle uyumlu",
+        "detail": "LONG için fiyat > EMA20 > EMA50 > EMA200; SHORT için sıralama tersidir. “Kusursuz” etiketi bu dizilimin adıdır, hatasız tahmin anlamına gelmez."
+      }
+    ]
+  },
+  {
+    "category": "Momentum Göstergeleri",
+    "color": "#a78bfa",
+    "summary": "Fiyat hareketinin yönü ve büyüklüğü",
+    "tags": [
+      {
+        "code": "MOMENTUM_STRONG",
+        "label": "Strong Momentum",
+        "desc": "Yönle uyumlu ROC büyüklüğü %5 üzerinde",
+        "detail": "ROC, fiyatın 10 mum önceye göre yüzde değişimidir. LONG için ROC > %5; SHORT için ROC < −%5 olduğunda bu etiket kullanılır."
+      },
+      {
+        "code": "MOMENTUM_GOOD",
+        "label": "Good Momentum",
+        "desc": "ROC büyüklüğü %3 üzerinde, %5 veya altında",
+        "detail": "LONG için %3 < ROC ≤ %5; SHORT için −%5 ≤ ROC < −%3 aralığıdır. Aynı analizde daha güçlü momentum etiketiyle birlikte verilmez."
+      },
+      {
+        "code": "MOMENTUM_POSITIVE",
+        "label": "Momentum Positive",
+        "desc": "Pozitif ROC: %2 üzerinde, %3 veya altında",
+        "detail": "LONG yönünde %2 < ROC ≤ %3 koşulunu gösterir. Sinyal üretimi ayrıca seçili zaman diliminin momentum eşiğine ve diğer filtrelere bağlıdır."
+      },
+      {
+        "code": "MOMENTUM_NEGATIVE",
+        "label": "Momentum Negative",
+        "desc": "Negatif ROC: −%3 ile −%2 arası",
+        "detail": "SHORT yönünde −%3 ≤ ROC < −%2 koşulunu gösterir. Sinyal üretimi ayrıca seçili zaman diliminin momentum eşiğine ve diğer filtrelere bağlıdır."
+      }
+    ]
+  },
+  {
+    "category": "ADX Göstergeleri",
+    "color": "#fb923c",
+    "summary": "Trendin gücü; yükseliş veya düşüş yönü değil",
+    "tags": [
+      {
+        "code": "ADX_VERY_STRONG",
+        "label": "Very Strong",
+        "desc": "ADX > 50",
+        "detail": "Bot, ADX 50 değerinin üzerindeyken en yüksek ADX katkısını verir. Bu etiket tek başına yön belirtmez."
+      },
+      {
+        "code": "ADX_STRONG",
+        "label": "Strong Signal",
+        "desc": "40 < ADX ≤ 50",
+        "detail": "ADX 40 üzerinde ve 50 veya altındadır. Bu, ADX kategorisinin değerlendirmesidir; sinyalin toplam güç puanı değildir."
+      },
+      {
+        "code": "ADX_MODERATE",
+        "label": "Moderate Signal",
+        "desc": "30 < ADX ≤ 40",
+        "detail": "ADX 30 üzerinde ve 40 veya altındadır. Rehberdeki aralıklar, mevcut botun etiketleme eşiklerini gösterir."
+      }
+    ]
+  },
+  {
+    "category": "RSI Göstergeleri",
+    "color": "#fbbf24",
+    "summary": "Momentumun RSI içindeki konumu",
+    "tags": [
+      {
+        "code": "RSI_OPTIMAL",
+        "label": "Optimal RSI",
+        "desc": "40 ≤ RSI ≤ 60",
+        "detail": "RSI 40–60 aralığındadır; iki sınır da dahildir. Bu bölge botun puanlama tercihidir, tek başına alım veya satım kararı değildir."
+      },
+      {
+        "code": "RSI_HEALTHY",
+        "label": "Healthy RSI",
+        "desc": "30 < RSI < 40 veya 60 < RSI < 70",
+        "detail": "RSI 30 ile 70 arasındadır ancak 40–60 aralığına girmez. Önce Uygun RSI koşulu kontrol edildiği için iki etiket birlikte verilmez."
+      }
+    ]
+  },
+  {
+    "category": "MACD Göstergeleri",
+    "color": "#38bdf8",
+    "summary": "MACD ile sinyal çizgisinin ilişkisi",
+    "tags": [
+      {
+        "code": "MACD_BULLISH",
+        "label": "Bullish MACD",
+        "desc": "MACD, sinyal çizgisinin üzerinde",
+        "detail": "LONG analizinde MACD sinyal çizgisinin üzerindedir ve son mumda yeni yukarı kesişim oluşmamıştır. MACD değerinin sıfırdan büyük olması şart değildir."
+      },
+      {
+        "code": "MACD_BEARISH",
+        "label": "Bearish MACD",
+        "desc": "MACD, sinyal çizgisinin altında",
+        "detail": "SHORT analizinde MACD sinyal çizgisinin altındadır ve son mumda yeni aşağı kesişim oluşmamıştır. MACD değerinin sıfırdan küçük olması şart değildir."
+      },
+      {
+        "code": "MACD_CROSS_UP",
+        "label": "MACD Crossover Up",
+        "desc": "MACD son mumda sinyal çizgisini yukarı geçti",
+        "detail": "Önceki mumda MACD sinyal çizgisinde veya altındayken, son mumda üzerine çıkmıştır. LONG analizine katkı sağlar."
+      },
+      {
+        "code": "MACD_CROSS_DOWN",
+        "label": "MACD Crossover Down",
+        "desc": "MACD son mumda sinyal çizgisini aşağı geçti",
+        "detail": "Önceki mumda MACD sinyal çizgisinde veya üzerindeyken, son mumda altına inmiştir. SHORT analizine katkı sağlar."
+      }
+    ]
+  },
+  {
+    "category": "Hacim Göstergeleri",
+    "color": "#f472b6",
+    "summary": "Son mum hacminin 20 mum ortalamasına oranı",
+    "tags": [
+      {
+        "code": "VOLUME_HIGH",
+        "label": "High Volume",
+        "desc": "Hacim / ortalama > 1,5",
+        "detail": "Son mumun hacmi, son 20 mumun ortalama hacminin 1,5 katından fazladır. Ortalamaya son mum da dahildir. Hacim tek başına fiyat yönünü söylemez."
+      },
+      {
+        "code": "VOLUME_ABOVE_AVG",
+        "label": "Volume Above Avg",
+        "desc": "1,2 < hacim / ortalama ≤ 1,5",
+        "detail": "Hacim, son 20 mum ortalamasının 1,2 katından fazla ve 1,5 katı veya altındadır. Daha yüksek oranlarda Yüksek Hacim etiketi kullanılır."
+      }
+    ]
+  }
+];
 
   // FAQ data
   faqs: Array<{ open: boolean; q: string; a: string }> = [
