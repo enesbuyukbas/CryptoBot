@@ -121,23 +121,28 @@
 <section class="guide-section">
   <h2 class="section-title">{{ '🧩 Tablo Alanları Ne Anlama Gelir?' | translate }}</h2>
 
-  <div class="indicator-grid">
-    @for (ind of indicators; track ind; let i = $index) {
-      <div class="indicator-card">
-        <button type="button" class="ind-header" (click)="ind.active = !ind.active" [attr.aria-expanded]="ind.active" [attr.aria-controls]="'indicator-' + i">
-          <span class="ind-icon">{{ ind.icon }}</span>
-          <span class="ind-name">{{ (ind.name) | translate }}</span>
-        </button>
-        <div class="ind-short">{{ (ind.short) | translate }}</div>
-        <div class="ind-detail" [class.visible]="ind.active" [id]="'indicator-' + i" [hidden]="!ind.active">
-          <p>{{ (ind.detail) | translate }}</p>
-          @if (ind.example) {
-            <div class="ind-example">
-              <span class="ex-label">{{ 'Örnek:' | translate }}</span> {{ (ind.example) | translate }}
-            </div>
+  <p class="section-desc">{{ 'Alanı seçin; açıklamasını ve örneğini inceleyin.' | translate }}</p>
+  <p class="field-guide-caption">{{ 'Örnek değerler temsilidir; canlı sinyal değildir.' | translate }}</p>
+  <div class="indicator-grid field-guide-grid">
+    @for (ind of indicators; track ind.id; let i = $index) {
+      <article class="indicator-card" [class.expanded]="ind.active">
+        <button type="button" class="ind-header" (click)="toggleField(ind.id)" [attr.aria-expanded]="ind.active" [attr.aria-controls]="'indicator-' + i">
+          <span class="field-heading"><span class="field-icon" aria-hidden="true">{{ fieldIcons[ind.id] }}</span><span class="ind-name">{{ ind.name | translate }}</span><span class="field-toggle" aria-hidden="true">{{ ind.active ? '−' : '+' }}</span></span>
+          @if (ind.id === 'timeframeBadges') {
+            <span class="field-value field-timeframe-badges">
+              @for (tf of ['15m', '1h', '4h', '1d']; track tf) {
+                <span class="field-timeframe-badge">{{ tf }}</span>
+              }
+            </span>
+          } @else {
+          <span class="field-value" [class.field-direction]="ind.id === 'direction'" [class.field-change]="ind.id === 'change'">{{ ind.value | translate }}</span>
           }
+          <span class="ind-short">{{ ind.short | translate }}</span>
+        </button>
+        <div class="ind-detail" [class.visible]="ind.active" [id]="'indicator-' + i" [attr.aria-hidden]="!ind.active" [attr.inert]="!ind.active ? '' : null">
+          <div class="field-detail-inner"><p>{{ ind.detail | translate }}</p></div>
         </div>
-      </div>
+      </article>
     }
   </div>
 </section>

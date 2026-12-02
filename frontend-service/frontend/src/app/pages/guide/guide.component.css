@@ -678,3 +678,27 @@
 
 button.ind-header, button.faq-question { width: 100%; border: 0; background: transparent; color: inherit; text-align: left; font: inherit; cursor: pointer; }
 .ind-detail.visible, .faq-item.open .faq-answer { max-height: none; }
+
+/* Interactive table-field guide: scoped to this section only. */
+.field-guide-grid { max-width: 1200px; margin: 18px auto 0; gap: 16px; align-items: start; }
+.field-guide-grid .indicator-card { min-height: 0; padding: 0; border-radius: 8px; background: #101e35; border-color: #2b405c; overflow: hidden; transition: border-color .2s; }
+.field-guide-grid .indicator-card:hover, .field-guide-grid .indicator-card.expanded { border-color: #34849a; box-shadow: none; }
+.field-guide-grid button.ind-header { display: block; margin: 0; padding: 20px; min-height: 164px; }
+.field-heading { display: flex; align-items: center; gap: 10px; }
+.field-icon { font-size: 17px; line-height: 1; }
+.field-toggle { margin-left: auto; font-size: 21px; line-height: 1; color: #58cfe5; }
+.field-guide-grid .ind-name { font-size: 14px; }
+.field-value { display: block; margin-top: 18px; color: #e3edf9; font-size: 20px; font-weight: 600; line-height: 1.3; font-variant-numeric: tabular-nums; }
+.field-value.field-direction, .field-value.field-change { color: #65dfb3; }
+.field-guide-grid .ind-short { display: block; margin: 8px 0 0; color: #9aacc1; font-size: 12px; line-height: 1.6; }
+.field-guide-grid .ind-detail { display: grid; grid-template-rows: 0fr; max-height: none; opacity: 0; padding: 0; transition: grid-template-rows .3s ease, opacity .25s ease; }
+.field-guide-grid .ind-detail.visible { grid-template-rows: 1fr; opacity: 1; }
+.field-detail-inner { min-height: 0; overflow: hidden; }
+.field-guide-grid .ind-detail p { margin: 0 20px; padding: 16px 0 20px; border-top: 1px solid #2b405c; font-size: 13px; line-height: 1.8; }
+.field-guide-caption { max-width: 1200px; margin: 20px auto 0; color: #9aacc1; font-size: 12px; text-align: center; }
+.field-guide-grid button:focus-visible { outline: 2px solid #06b6d4; outline-offset: -3px; }
+@media (max-width: 768px) { .field-guide-grid button.ind-header { min-height: 150px; } }
+@media (prefers-reduced-motion: reduce) { .field-guide-grid .ind-detail { transition: none; } }
+
+.field-timeframe-badges { display: flex; align-items: center; gap: 8px; min-height: 30px; }
+.field-timeframe-badge { display: inline-block; min-width: 44px; padding: 6px 10px; border-radius: 6px; background: var(--bg-tertiary); color: var(--text-secondary); font-size: 13px; font-weight: 600; line-height: 1.2; text-align: center; }
