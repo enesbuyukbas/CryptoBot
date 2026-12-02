@@ -26,6 +26,71 @@ const time = value => Date.parse(value);
 const copy = value => structuredClone(value);
 const rounded = (value, digits) => Number(value.toFixed(digits));
 
+test('Chinese Binance symbols round-trip while whitespace and malformed symbols fail', () => {
+  const cases = read('fixtures/symbols.json');
+  for (const market of ['spot', 'usdt_perpetual']) {
+    for (const symbol of cases.valid) {
+      const c = copy(examples.open);
+      c.market = market;
+      c.symbol = symbol;
+      c.entry.source = market === 'spot' ? 'binance_spot_ticker' : 'binance_usdt_perpetual_ticker';
+      for (const obs of [c.entry.analysis, c.latestObservation]) obs.observationId = observationId(c, obs);
+      assertContract(c);
+      assert.equal(JSON.parse(JSON.stringify(c)).symbol, symbol);
+    }
+    for (const symbol of [...cases.invalid, null, 123, []]) {
+      const c = copy(examples.open);
+      c.market = market;
+      c.entry.source = market === 'spot' ? 'binance_spot_ticker' : 'binance_usdt_perpetual_ticker';
+      c.symbol = symbol;
+      assert.equal(validate(c), false, JSON.stringify(symbol));
+    }
+  }
+});
+
+test('UTF-8 observation and scope identities agree with Python vectors', () => {
+  for (const v of read('fixtures/symbols.json').identities) {
+    const c = copy(examples.open);
+    c.market = v.market;
+    c.symbol = v.symbol;
+    assert.equal(observationId(c, c.entry.analysis), v.observationId);
+    const scope = [c.venue, c.market, c.symbol, c.timeframe, c.strategy.id];
+    assert.equal(createHash('sha256').update(JSON.stringify(scope), 'utf8').digest('hex'), v.scopeKey);
+  }
+});
+
+test('market and quote source must agree; spot fixture identities remain unchanged', () => {
+  const future = copy(examples.open);
+  future.market = 'usdt_perpetual';
+  future.entry.source = 'binance_usdt_perpetual_ticker';
+  for (const obs of [future.entry.analysis, future.latestObservation])
+    obs.observationId = observationId(future, obs);
+  assertContract(future);
+  assert.notEqual(future.entry.analysis.observationId, examples.open.entry.analysis.observationId);
+  for (const [market, source] of [['spot', 'binance_usdt_perpetual_ticker'],
+    ['usdt_perpetual', 'binance_spot_ticker'], ['unknown', 'binance_spot_ticker']]) {
+    const invalid = copy(future);
+    invalid.market = market;
+    invalid.entry.source = source;
+    assert.equal(validate(invalid), false);
+  }
+});
+
+test('candle closure waiting is an open Futures checkpoint without missing history', () => {
+  const c = copy(examples.open);
+  c.market = 'usdt_perpetual';
+  c.entry.source = 'binance_usdt_perpetual_ticker';
+  for (const obs of [c.entry.analysis, c.latestObservation]) obs.observationId = observationId(c, obs);
+  c.coverage = { status: 'awaiting_close', from: c.entry.observedAt,
+    checkedThrough: c.entry.observedAt, gaps: [] };
+  assertContract(c);
+  c.coverage.checkedThrough = null;
+  assert.throws(() => assertContract(c));
+  const spot = copy(examples.open);
+  spot.coverage = { ...c.coverage, checkedThrough: spot.entry.observedAt };
+  assert.throws(() => assertContract(spot));
+});
+
 function observationId(signal, observation) {
   const key = [signal.venue, signal.market, signal.symbol, signal.timeframe,
     observation.candleClosedAt, signal.strategy.id, signal.strategy.version];
@@ -64,9 +129,13 @@ function assertContract(signal) {
   if (coverage.status === 'pending') {
     assert.equal(coverage.checkedThrough, null);
     assert.equal(coverage.gaps.length, 0);
-  } else if (coverage.status === 'complete') {
+  } else if (coverage.status === 'complete' || coverage.status === 'awaiting_close') {
     assert.notEqual(coverage.checkedThrough, null);
     assert.equal(coverage.gaps.length, 0);
+    if (coverage.status === 'awaiting_close') {
+      assert.equal(signal.market, 'usdt_perpetual');
+      assert.equal(signal.status, 'open');
+    }
   } else {
     assert.ok(coverage.gaps.length > 0);
     let previousEnd = time(coverage.checkedThrough ?? coverage.from);

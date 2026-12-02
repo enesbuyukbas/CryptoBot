@@ -1,0 +1,92 @@
+{
+  "APRUSDT": {
+    "asset": "APR",
+    "name": "aPriori",
+    "source": "https://bin.bnbstatic.com/images/web3-data/public/token/logos/6b6a5ac29c43455e97014927ef06a63e.png",
+    "identity": "0x299ad4299da5b2b93fba4c96967b040c7f611099",
+    "file": "coin-logos/futures/apr.png",
+    "bytes": 12896,
+    "sha256": "b4b16cbffff7c68c0c20d1e3e86a2e8f9952d0de3c061dc68eaab8de74d96693"
+  },
+  "BANUSDT": {
+    "asset": "BAN",
+    "name": "Comedian",
+    "source": "https://coin-images.coingecko.com/coins/images/51100/small/ban.jpg?1730085215",
+    "identity": "https://www.binance.com/en/support/announcement/detail/f6577bdd30d542e0af4f76a14dfeb241",
+    "file": "coin-logos/futures/ban.jpg",
+    "bytes": 1568,
+    "sha256": "2afe0c61fea68c042b1f47cace5c0fcbc26703db38ced71451ec6d13742c1112"
+  },
+  "CTRUSDT": {
+    "asset": "CTR",
+    "name": "Citrea",
+    "source": "https://bin.bnbstatic.com/images/web3-data/public/token/logos/66deec15ebfd4409b92ea7c17267e29d.png",
+    "identity": "0x11030f79109269d796fd0fb956d6244e502757f7",
+    "file": "coin-logos/futures/ctr.png",
+    "bytes": 53259,
+    "sha256": "a257de0eca4e8184f8b1d4aabf0a3d431ec361f098b638c8a33c17f222e6ec88"
+  },
+  "EVAAUSDT": {
+    "asset": "EVAA",
+    "name": "EVAA",
+    "source": "https://bin.bnbstatic.com/images/web3-data/public/token/logos/ca69d2b884e94311a7ab824300eb4c6f.png",
+    "identity": "0xaa036928c9c0df07d525b55ea8ee690bb5a628c1",
+    "file": "coin-logos/futures/evaa.png",
+    "bytes": 1509,
+    "sha256": "1f941b992a1bcda1dcfdfadaed4e45f0898f5d74ca4d2b3cd42fc0b723041d88"
+  },
+  "GUAUSDT": {
+    "asset": "GUA",
+    "name": "SUPERFORTUNE",
+    "source": "https://bin.bnbstatic.com/images/web3-data/public/token/logos/15e66a4c21f640d793f82d0fd3a6173d.png",
+    "identity": "0xa5c8e1513b6a08334b479fe4d71f1253259469be",
+    "file": "coin-logos/futures/gua.jpg",
+    "bytes": 21242,
+    "sha256": "f9c1f48a1193c6873b3b9db992db55e9c5bc1a85ceffe479f0e00c8846315d17"
+  },
+  "HUSDT": {
+    "asset": "H",
+    "name": "Humanity",
+    "source": "https://bin.bnbstatic.com/images/web3-data/public/token/logos/7d82551311db4618837350d0b91d6781.jpg",
+    "identity": "0xe76c5b78f93909d34404e9eb4c1f19e7582a5de1",
+    "file": "coin-logos/futures/h.jpg",
+    "bytes": 8014,
+    "sha256": "2a609ad18d3477d3435db4162320792c64891a6152adf707bc0661af3a1b64a8"
+  },
+  "PONSUSDT": {
+    "asset": "PONS",
+    "name": "Pons",
+    "source": "https://bin.bnbstatic.com/images/web3-data/public/token/logos/C8BF677F3B8DC437362EBE5FFCD9B999.jpg",
+    "identity": "0x39dbed3a2bd333467115de45665cc57f813c4571",
+    "file": "coin-logos/futures/pons.jpg",
+    "bytes": 1268,
+    "sha256": "76a3f3a80b7a32e68137a96f18666ee9c24ce1fb248084de13ade624bf034ac8"
+  },
+  "SPACEUSDT": {
+    "asset": "SPACE",
+    "name": "Spacecoin",
+    "source": "https://bin.bnbstatic.com/images/web3-data/public/token/logos/f928a7d4d724402495c640b554d3682e.jpg",
+    "identity": "0x87acfa3fd7a6e0d48677d070644d76905c2bdc00",
+    "file": "coin-logos/futures/space.jpg",
+    "bytes": 16694,
+    "sha256": "e3ccbf1fa52dafc267dd7cbd50a42b831b72fa14034d750c90e141d76c4bb597"
+  },
+  "哈基米USDT": {
+    "asset": "哈基米",
+    "name": "哈基米",
+    "source": "https://bin.bnbstatic.com/images/web3-data/public/token/logos/84D5D1E2F89F47EDE5F2146E1F6A6299.png",
+    "identity": "0x82ec31d69b3c289e541b50e30681fd1acad24444",
+    "file": "coin-logos/futures/u54c8-57fa-7c73.jpg",
+    "bytes": 6190,
+    "sha256": "2e1a9dd8bce9257de8f4770c8508e925ad17d38f92512c65f30d0f93fbfa3631"
+  },
+  "龙虾USDT": {
+    "asset": "龙虾",
+    "name": "龙虾",
+    "source": "https://bin.bnbstatic.com/images/web3-data/public/token/logos/9435A410DC80F6E32878F88BBA73330B.png",
+    "identity": "0xeccbb861c0dda7efd964010085488b69317e4444",
+    "file": "coin-logos/futures/u9f99-867e.png",
+    "bytes": 12437,
+    "sha256": "696b6abb6268155c3080a32095f82c8153058e6d9c72ff0f8a812fb7149ec505"
+  }
+}

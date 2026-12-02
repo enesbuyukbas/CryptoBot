@@ -20,6 +20,19 @@ from work_budget import WorkBudget
 
 @patch.dict(os.environ, {'SIGNAL_PIPELINE_MODE': 'legacy'})
 class WorkflowPersistenceTests(unittest.TestCase):
+    def test_market_run_summaries_and_watermarks_do_not_overwrite_spot(self):
+        report = dict(run_id='spot', timeframe='1h', started_at='2026-12-01T01:00:00.000Z',
+                      finished_at='2026-12-01T01:01:00.000Z', status='ok', outcomes={'status': 'ok'},
+                      timeframes={'1h': {'status': 'ok'}})
+        runner.persist_run(report)
+        spot = self.db.bot_scan_state.find_one({'_id': '1h'})
+        runner.persist_run({**report, 'market': 'usdt_perpetual', 'run_id': 'future',
+                            'started_at': '2026-12-01T02:00:00.000Z'})
+        self.assertEqual(self.db.bot_scan_state.find_one({'_id': '1h'}), spot)
+        self.assertEqual(self.db.bot_runs.find_one({'_id': '1h'})['run_id'], 'spot')
+        self.assertEqual(self.db.bot_runs.find_one({'_id': 'usdt_perpetual:1h'})['run_id'], 'future')
+        self.assertEqual(self.db.bot_scan_state.count_documents({}), 2)
+
     @classmethod
     def setUpClass(cls):
         cls.client, cls.db = connect_test_database(os.environ.get('CRYPTOBOT_TEST_MONGODB_URI'))

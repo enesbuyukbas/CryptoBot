@@ -22,7 +22,7 @@ def retry_after(value, fallback):
     return max(0., seconds) if math.isfinite(seconds) else fallback
 
 
-def get(url, *, params=None, timeout=10, attempts=3, retry_delay=2):
+def get(url, *, params=None, timeout=10, attempts=3, retry_delay=2, headers=None):
     budget = current_budget() or WorkBudget(attempts * (timeout + retry_delay) + 1)
     for attempt in range(attempts):
         budget.wait_for_provider()
@@ -33,7 +33,8 @@ def get(url, *, params=None, timeout=10, attempts=3, retry_delay=2):
             # an inactivity limit, not a hard total wall-clock cancellation.
             remaining = budget.remaining()
             request_timeout = (min(3., remaining / 2), min(timeout, remaining / 2))
-            response = requests.get(url, params=params, timeout=request_timeout)
+            response = requests.get(url, params=params, timeout=request_timeout,
+                                    **({'headers': headers} if headers else {}))
             code = response.status_code
             if code in (418, 429):
                 delay = retry_after(response.headers.get('Retry-After'), delay)

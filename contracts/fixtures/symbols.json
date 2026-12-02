@@ -1,0 +1,75 @@
+{
+  "valid": [
+    "BTCUSDT",
+    "1000SHIBUSDT",
+    "哈基米USDT",
+    "牛来USDT",
+    "龙虾USDT",
+    "币安人生USDT",
+    "我踏马来了USDT",
+    "1000龙虾USDT",
+    "㐀USDT"
+  ],
+  "invalid": [
+    "",
+    "USDT",
+    "btcusdt",
+    "BtcUSDT",
+    "BTCUSDC",
+    " BTCUSDT",
+    "BTCUSDT ",
+    "BTCUSDT\n",
+    "BTCUSDT\r\n",
+    "哈 基米USDT",
+    "哈基米usdt",
+    "BTC/USDT",
+    "BTC.USDT",
+    "BTC-USDT",
+    "哈基米​USDT",
+    "‮BTCUSDT",
+    "BTC\u0000USDT",
+    "ＢＴＣUSDT",
+    "🚀USDT",
+    "龙虾USDT/",
+    "龙虾USDT?x=1",
+    "龙虾USDT\nX"
+  ],
+  "identities": [
+    {
+      "market": "spot",
+      "symbol": "BTCUSDT",
+      "observationId": "obs_d304ef9f9835a297b0208e81a93b78f2bfb18d31b123de002083f6a48c6fcf1b",
+      "scopeKey": "e4f603e3e4006c773abf937cfc333204b517a6966a1f88c838a38152516b459a"
+    },
+    {
+      "market": "spot",
+      "symbol": "哈基米USDT",
+      "observationId": "obs_0af1e24f89417fc3a5f2875c640daa106cf244a4122416d4d89f07a0255eb82e",
+      "scopeKey": "be726732fc43939fe2f7ca9d282501e1e0346c1edfce59704e211327d888d4ec"
+    },
+    {
+      "market": "spot",
+      "symbol": "牛来USDT",
+      "observationId": "obs_08afce3d094cdbaf240dd67ae255805d3ba1896e3aa8cbf5c04b07a186e80d82",
+      "scopeKey": "15626f2e97de208c5cae34c62a4119503cc8f0146fe9ae768da5e4ddb33dbc5a"
+    },
+    {
+      "market": "usdt_perpetual",
+      "symbol": "BTCUSDT",
+      "observationId": "obs_1cbd566d98e38570030a079f3e065c3939e65449947c84efb782bd8195d7ffaa",
+      "scopeKey": "2b750969892b3f9262f8511fd12071b6621b1010d4a46dca529f2079ab1f6cbc"
+    },
+    {
+      "market": "usdt_perpetual",
+      "symbol": "哈基米USDT",
+      "observationId": "obs_305d18bebf4618eef7db6f9ff89aa996f6be6fe7981f57ad0453539247589977",
+      "scopeKey": "6cd97de53af8dbc9cf81d8c56648b40d8f9e591eb8048acfcf62854e300c28a3"
+    },
+    {
+      "market": "usdt_perpetual",
+      "symbol": "牛来USDT",
+      "observationId": "obs_b72938ed8867dae403dfd4e4e985a26108bbbb1d50d2102edf7f6f5155f5801c",
+      "scopeKey": "be4ce3deefe5aec4da3e7ded36344f437671f02d9f72ca8691ebde3d52f0d853"
+    }
+  ]
+}

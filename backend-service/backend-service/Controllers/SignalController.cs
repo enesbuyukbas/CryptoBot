@@ -27,8 +27,10 @@ public class SignalController(SignalService signalService) : ControllerBase
     public async Task<ActionResult<SignalPagedResponseDto>> GetFilteredSignals(
         [FromQuery] SignalQuery query, CancellationToken ct)
     {
-        try { query.EnsureValid(); }
+        try {
+            query.EnsureValid();
+            return Ok(await signalService.GetFilteredSignalsAsync(query, ct));
+        }
         catch (ValidationException ex) { return BadRequest(new { error = ex.Message }); }
-        return Ok(await signalService.GetFilteredSignalsAsync(query, ct));
     }
 }

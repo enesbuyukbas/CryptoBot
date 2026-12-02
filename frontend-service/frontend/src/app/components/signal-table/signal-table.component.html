@@ -1,4 +1,11 @@
 <div class="container-fluid my-4 signal-workspace">
+  <div class="market-selector" role="group" [attr.aria-label]="'Market' | translate">
+    <span class="market-label">{{ 'Market' | translate }}</span>
+    <div class="market-options">
+    <button type="button" [class.active]="selectedMarket === 'spot'" [attr.aria-pressed]="selectedMarket === 'spot'" (click)="onMarketChange('spot')">Binance Spot</button>
+    <button type="button" [class.active]="selectedMarket === 'usdt_perpetual'" [attr.aria-pressed]="selectedMarket === 'usdt_perpetual'" (click)="onMarketChange('usdt_perpetual')" [attr.title]="'USDT Perpetual' | translate">Binance Futures</button>
+    </div>
+  </div>
 
   @if (topError) {
     <div role="alert" class="alert alert-warning">{{ (topError) | translate }}</div>
@@ -54,7 +61,7 @@
   </section>
 
   <!-- FILTER SECTION -->
-  <div class="dashboard-heading"><h2 class="page-section-title">{{ 'Technical Analysis' | translate }}</h2></div>
+  <div class="dashboard-heading"><h2 class="page-section-title">{{ 'Technical Analysis' | translate }}</h2><span class="analysis-market" aria-live="polite">{{ selectedMarket === 'spot' ? 'Binance Spot' : 'Binance Futures' }}</span></div>
 
   <!-- TABS -->
   <div class="signal-tabs mb-4" role="group" [attr.aria-label]="'Signal list' | translate">

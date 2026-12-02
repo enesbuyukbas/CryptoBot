@@ -21,6 +21,8 @@ public class SignalPageQuery : IValidatableObject
 
 public sealed class SignalQuery : SignalPageQuery
 {
+    [Required, RegularExpression("^(spot|usdt_perpetual)$")]
+    public string Market { get; set; } = "spot";
     [Required, RegularExpression("^(15m|1h|4h|1d)$")]
     public string Timeframe { get; set; } = "15m";
     [StringLength(64)]

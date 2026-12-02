@@ -39,6 +39,7 @@ class History:
     market: str
     symbol: str
     intervals: tuple[Interval, ...]
+    awaiting_close_from: str | None = None
 
 
 def stamp(value):
@@ -186,6 +187,15 @@ def evaluate(contract, history, *, through, evaluated_at, replacement=None):
         if cursor == limit:
             break
     if cursor < limit:
+        # Only an explicitly identified unfinished tail may wait for closure.
+        # Any missing prefix above remains a real gap.
+        if history.awaiting_close_from is not None and cursor == utc(history.awaiting_close_from):
+            minute = cursor.replace(second=0, microsecond=0)
+            require(history.market == 'usdt_perpetual' and
+                    minute <= now < minute + timedelta(minutes=1), 'Invalid unfinished minute')
+            coverage.update(status='awaiting_close', checkedThrough=stamp(cursor), gaps=[])
+            validate_evaluation(contract, result)
+            return result
         return gap(limit)
     if cursor == deadline:
         return finish('expired', deadline, 'validity_elapsed')

@@ -29,7 +29,7 @@ class FixtureMarket:
             end = params['endTime']
             rows = []
             for t in range(start, end + 1, 60000):
-                touched = self.mode == 'sl_then_tp' and self.entry_ms // 60000 == t
+                touched = self.mode == 'sl_then_tp' and self.entry_ms // 60000 * 60000 == t
                 high = self.levels['targetPrice'] + 1 if touched else self.price + .01
                 low = self.levels['stopLoss'] - 1 if touched else self.price - .01
                 rows.append([t,str(self.price),str(high),str(low),str(self.price),'1',t+59999,'1',2 if touched else 0])

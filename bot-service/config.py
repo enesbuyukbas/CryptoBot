@@ -15,6 +15,7 @@ if not MONGODB_URI:
 BINANCE_API_KEY = os.getenv('BINANCE_API_KEY', '')
 BINANCE_API_SECRET = os.getenv('BINANCE_API_SECRET', '')
 SPOT_URL = os.getenv("SPOT_URL", "https://api.binance.com")
+FUTURES_URL = os.getenv("FUTURES_URL", "https://fapi.binance.com")
 
 # ================== TIMEFRAME VE SEMBOL AYARLARI ==================
 TIMEFRAMES = ["15m", "1h", "4h", "1d"]

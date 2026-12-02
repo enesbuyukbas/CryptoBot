@@ -122,6 +122,21 @@ describe('SignalTableComponent A08 data lifecycle', () => {
     expect(component.top3Signals).toEqual([strongest]);
   });
 
+  it('distinguishes candle closure waiting, real gaps and expired validity', () => {
+    const signal: Signal = { ...sample(), contract: {
+      status: 'open', validUntil: new Date(Date.now() + 3600000).toISOString(), endedAt: null,
+      entry: { price: 100, observedAt: new Date().toISOString() }, coverage: { status: 'awaiting_close' }
+    }};
+    expect(component.getOutcomeLabel(signal)).toBe('Open · awaiting candle close');
+    signal.contract!.coverage.status = 'gap';
+    expect(component.getOutcomeLabel(signal)).toBe('Open · data gap');
+    signal.contract!.coverage.status = 'complete';
+    expect(component.getOutcomeLabel(signal)).toBe('Open');
+    signal.contract!.coverage.status = 'awaiting_close';
+    signal.contract!.validUntil = new Date(Date.now() - 1000).toISOString();
+    expect(component.getOutcomeLabel(signal)).toBe('Awaiting result · validity ended');
+  });
+
   it('cancels obsolete requests across all lanes on timeframe change', () => {
     fixture.detectChanges();
     const old = queries();
@@ -132,6 +147,42 @@ describe('SignalTableComponent A08 data lifecycle', () => {
     expect(component.signals[0].timeframe).toBe('1h');
     expect(component.historySignals[0].timeframe).toBe('1h');
     expect(component.top3Signals[0].timeframe).toBe('1h');
+  });
+
+  it('switches every data lane and cancels old prices while preserving default Spot', () => {
+    fixture.detectChanges();
+    expect(component.selectedMarket).toBe('spot');
+    flushLists([sample()]);
+    const oldPrice = http.expectOne(r => r.url.startsWith('https://api.binance.com/'));
+    component.currentPrices.set('TESTUSDT', 100);
+    component.currentPage = 4;
+    component.historyCurrentPage = 3;
+    component.loadFilteredSignals(true);
+    component.loadHistorySignals(true);
+    component.loadMultiTimeframeData(true);
+    const old = queries();
+    component.onMarketChange('usdt_perpetual');
+    expect(oldPrice.cancelled).toBeTrue();
+    expect(old.every(r => r.cancelled)).toBeTrue();
+    expect(component.currentPrices.size).toBe(0);
+    expect(component.signals.length).toBe(0);
+    expect(component.historySignals.length).toBe(0);
+    expect(component.top3Signals.length).toBe(0);
+    expect(component.allTimeframeSignals.size).toBe(0);
+    expect(component.currentPage).toBe(1);
+    expect(component.historyCurrentPage).toBe(1);
+    for (const request of queries()) {
+      expect(new URL(request.request.urlWithParams, 'http://localhost').searchParams.get('market')).toBe('usdt_perpetual');
+      request.flush(request.request.url.endsWith('/signals/top') ? [sample()] : {items: [sample()], totalCount: 1});
+    }
+    http.expectOne('https://fapi.binance.com/fapi/v2/ticker/price').flush([{symbol: 'TESTUSDT', price: '202'}]);
+    expect(component.getCurrentPrice(sample())).toBe(202);
+    component.onMarketChange('spot');
+    expect(component.currentPrices.size).toBe(0);
+    flushLists();
+    fixture.detectChanges();
+    const active = fixture.nativeElement.querySelector('.market-selector button[aria-pressed="true"]');
+    expect(active.textContent.trim()).toBe('Binance Spot');
   });
 
   it('cancels obsolete symbol/direction/strength requests and clears old visible data', () => {

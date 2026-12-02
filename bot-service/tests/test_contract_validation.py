@@ -6,7 +6,7 @@ import unittest
 from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from signal_contract import ContractError, observation_id, validate_contract
+from signal_contract import ContractError, observation_id, scope_key, validate_contract
 from mongo_test_support import connect_test_database, validate_test_uri
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -14,6 +14,32 @@ EXAMPLES = json.loads((ROOT / "contracts/fixtures/signals.json").read_text(encod
 
 
 class ContractValidationTests(unittest.TestCase):
+    def test_unicode_identity_matches_shared_utf8_vectors(self):
+        cases = json.loads((ROOT / 'contracts/fixtures/symbols.json').read_text(encoding='utf-8'))
+        for vector in cases['identities']:
+            c = deepcopy(EXAMPLES['open'])
+            c.update(market=vector['market'], symbol=vector['symbol'])
+            self.assertEqual(observation_id(c, c['entry']['analysis']), vector['observationId'])
+            self.assertEqual(scope_key(c), vector['scopeKey'])
+        self.assertEqual(len({v['scopeKey'] for v in cases['identities']}), len(cases['identities']))
+
+    def test_chinese_and_ascii_symbols_share_strict_contract_rules(self):
+        cases = json.loads((ROOT / 'contracts/fixtures/symbols.json').read_text(encoding='utf-8'))
+        for market, source in [('spot', 'binance_spot_ticker'), ('usdt_perpetual', 'binance_usdt_perpetual_ticker')]:
+            for valid, symbols in [(True, cases['valid']), (False, cases['invalid'] + [None, 123, []])]:
+                for symbol in symbols:
+                    with self.subTest(market=market, symbol=symbol):
+                        c = deepcopy(EXAMPLES['open'])
+                        c.update(market=market, symbol=symbol)
+                        c['entry']['source'] = source
+                        for obs in (c['entry']['analysis'], c['latestObservation']):
+                            obs['observationId'] = observation_id(c, obs)
+                        if valid:
+                            validate_contract(c)
+                            self.assertEqual(c['symbol'], symbol)
+                        else:
+                            with self.assertRaisesRegex(ContractError, 'Invalid symbol'): validate_contract(c)
+
     def test_a02_examples_pass_real_python_validator(self):
         for name, contract in EXAMPLES.items():
             with self.subTest(name=name):

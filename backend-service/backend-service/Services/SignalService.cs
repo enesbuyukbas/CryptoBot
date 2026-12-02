@@ -67,6 +67,8 @@ namespace backend_service.Services
         public static BsonDocument[] BuildPipeline(SignalQuery query, DateTime utcNow)
         {
             query.EnsureValid();
+            if (query.Market != "spot")
+                throw new System.ComponentModel.DataAnnotations.ValidationException("Legacy records are spot-only");
             var age = query.Status == "closed" ? query.Timeframe switch {
                 "15m" => TimeSpan.FromDays(3), "1h" => TimeSpan.FromDays(7),
                 "4h" => TimeSpan.FromDays(15), _ => TimeSpan.FromDays(30)

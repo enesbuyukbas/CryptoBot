@@ -42,6 +42,37 @@ var collection = db.GetCollection<Signal>("signals");
 var now = new DateTime(2026,12,2,12,0,0,DateTimeKind.Utc);
 var service = new SignalService(collection, new FixedClock(new DateTimeOffset(now)));
 var passed = 0;
+await Test("v1 queries isolate markets, totals, top and history", async () => {
+    var contracts = db.GetCollection<BsonDocument>("signal_v1");
+    var fixture = JsonDocument.Parse(await File.ReadAllTextAsync("contracts/fixtures/signals.json"));
+    var spot = BsonDocument.Parse(fixture.RootElement.GetProperty("open").GetRawText());
+    spot["validUntil"] = "2026-12-03T12:00:00.000Z";
+    var future = spot.DeepClone().AsBsonDocument;
+    future["market"] = "usdt_perpetual";
+    future["entry"]["source"] = "binance_usdt_perpetual_ticker";
+    var reader = new ContractSignalService(db, new FixedClock(new DateTimeOffset(now)), true);
+    await contracts.InsertManyAsync(new[] {
+        new BsonDocument { {"_id", ObjectId.GenerateNewId()}, {"contract", spot} },
+        new BsonDocument { {"_id", ObjectId.GenerateNewId()}, {"contract", future} }
+    });
+    foreach (var top in new[] {false, true}) {
+        foreach (var market in new[] {"spot", "usdt_perpetual"}) {
+            var query = new SignalQuery {Timeframe=spot["timeframe"].AsString, Status="open"};
+            if (market != "spot") query.Market = market;
+            var result = await reader.Query(query, top: top);
+            Check(result.TotalCount == 1 && result.Items.Count == 1);
+            Check(result.Items[0].Contract!.Value.GetProperty("market").GetString() == market);
+        }
+    }
+    await contracts.UpdateManyAsync(new BsonDocument(), new BsonDocument("$set", new BsonDocument {
+        {"contract.status", "expired"}, {"contract.endedAt", "2026-12-02T11:00:00.000Z"} }));
+    foreach (var market in new[] {"spot", "usdt_perpetual"}) {
+        var result = await reader.Query(new() {Market=market, Timeframe=spot["timeframe"].AsString, Status="closed"});
+        Check(result.TotalCount == 1 && result.Items[0].Contract!.Value.GetProperty("market").GetString() == market);
+    }
+    await Reject<ValidationException>(() => reader.Query(new() {Market="unknown"}));
+    await Reject<ValidationException>(() => service.GetFilteredSignalsAsync(new() {Market="usdt_perpetual"}));
+});
 async Task Test(string name, Func<Task> test) {
     try { await test(); passed++; Console.WriteLine("PASS " + name); }
     catch (Exception ex) { Environment.ExitCode=1; Console.Error.WriteLine("FAIL " + name + ": " + ex); }
@@ -216,11 +247,25 @@ builder.Configuration.AddInMemoryCollection();
 builder.Logging.ClearProviders();
 builder.WebHost.UseUrls("http://127.0.0.1:0");
 builder.Services.AddSingleton(service);
+builder.Services.AddSingleton(new ContractSignalService(db, new FixedClock(new DateTimeOffset(now)), true));
 builder.Services.AddControllers().AddApplicationPart(typeof(SignalController).Assembly);
 await using var app=builder.Build();
 app.MapControllers(); await app.StartAsync();
 var address=app.Services.GetRequiredService<IServer>().Features.Get<IServerAddressesFeature>()!.Addresses.Single();
 using var http=new HttpClient {BaseAddress=new Uri(address)};
+await Test("HTTP market validation and explicit Futures selection", async () => {
+    foreach (var path in new[] {"/api/v1/signals", "/api/v1/signals/filtered", "/api/v1/signals/top"}) {
+        Check((await http.GetAsync(path + "?market=unknown")).StatusCode == HttpStatusCode.BadRequest);
+        Check((await http.GetAsync(path + "?market=")).StatusCode == HttpStatusCode.BadRequest);
+    }
+    Check((await http.GetAsync("/api/signals/filtered?market=usdt_perpetual")).StatusCode == HttpStatusCode.BadRequest);
+    var timeframe = (await db.GetCollection<BsonDocument>("signal_v1").Find(new BsonDocument()).FirstAsync())["contract"]["timeframe"].AsString;
+    foreach (var market in new[] {"spot", "usdt_perpetual"}) {
+        var body = await http.GetFromJsonAsync<JsonElement>($"/api/v1/signals/filtered?timeframe={timeframe}&status=closed&market={market}");
+        Check(body.GetProperty("totalCount").GetInt64() == 1);
+        Check(body.GetProperty("items")[0].GetProperty("contract").GetProperty("market").GetString() == market);
+    }
+});
 await Test("HTTP model binding rejects invalid/overflowing query fields before Mongo",async()=> {
     foreach(var query in new[]{"timeframe=no","timeframe=","direction=LONG","status=oops","minStrength=101",
         "minStrength=NaN","page=abc","page=2147483648","page=0","pageSize=1001","page=2147483647&pageSize=1000",
@@ -260,6 +305,30 @@ await Test("HTTP RequestAborted cancels a running database command",async()=> {
     var watch=Stopwatch.StartNew();
     while(failures.Count==before && watch.Elapsed<TimeSpan.FromSeconds(2)) await Task.Delay(20);
     Check(failures.Count>before);
+});
+await Test("Chinese symbol survives encoded HTTP search and response without mixing markets", async () => {
+    var contracts = db.GetCollection<BsonDocument>("signal_v1");
+    var original = await contracts.Find(new BsonDocument("contract.market", "spot")).FirstAsync();
+    var added = original.DeepClone().AsBsonDocument;
+    added["_id"] = ObjectId.GenerateNewId();
+    var c = added["contract"].AsBsonDocument;
+    c["signalId"] = added["_id"].ToString();
+    c["symbol"] = "哈基米USDT";
+    c["market"] = "usdt_perpetual";
+    c["entry"]["source"] = "binance_usdt_perpetual_ticker";
+    c["status"] = "open";
+    c["endedAt"] = BsonNull.Value;
+    await contracts.InsertOneAsync(added);
+    var filter = "?timeframe=" + c["timeframe"].AsString + "&symbol=" + Uri.EscapeDataString("哈基米USDT");
+    var result = await http.GetFromJsonAsync<JsonElement>("/api/v1/signals/filtered" + filter + "&market=usdt_perpetual");
+    Check(result.GetProperty("totalCount").GetInt64() == 1);
+    Check(result.GetProperty("items")[0].GetProperty("symbol").GetString() == "哈基米USDT");
+    Check(result.GetProperty("items")[0].GetProperty("contract").GetProperty("symbol").GetString() == "哈基米USDT");
+    var spotOnly = await http.GetFromJsonAsync<JsonElement>("/api/v1/signals/filtered" + filter);
+    Check(spotOnly.GetProperty("totalCount").GetInt64() == 0);
+    var top = await http.GetFromJsonAsync<JsonElement>("/api/v1/signals/top" + filter + "&market=usdt_perpetual");
+    Check(top.GetArrayLength() == 1 && top[0].GetProperty("symbol").GetString() == "哈基米USDT");
+    Check((await contracts.Find(new BsonDocument("_id", original["_id"])).SingleAsync()).Equals(original));
 });
 await app.StopAsync();
 Console.WriteLine($"Total: {passed} passed. Exit code: {Environment.ExitCode}");

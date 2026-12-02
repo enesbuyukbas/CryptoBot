@@ -4,6 +4,7 @@ from hashlib import sha256
 import json
 import math
 import re
+from market_contract import ENTRY_SOURCES
 
 VALIDITY = {"15m": 14400, "1h": 86400, "4h": 345600, "1d": 1209600}
 CANDLE_SECONDS = {'15m': 900, '1h': 3600, '4h': 14400, '1d': 86400}
@@ -78,8 +79,10 @@ def validate_contract(c):
     fields(c, "schemaVersion signalId venue market symbol timeframe direction scenario strategy entry latestObservation publishedAt validUntil status endedAt resolvedAt retentionUntil evaluationVersion coverage outcome")
     require(type(c["schemaVersion"]) is int and c["schemaVersion"] == 1, "Unsupported schema version")
     require(isinstance(c["signalId"], str) and re.fullmatch("[a-f0-9]{24}", c["signalId"]), "Invalid signalId")
-    require(c["venue"] == "binance" and c["market"] == "spot", "Unsupported market")
-    require(isinstance(c["symbol"], str) and re.fullmatch("[A-Z0-9]+USDT", c["symbol"]), "Invalid symbol")
+    require(c["venue"] == "binance" and isinstance(c["market"], str) and c["market"] in ENTRY_SOURCES, "Unsupported market")
+    # Preserve Binance's exact symbol for routing and identity hashing. CJK
+    # Unified Ideographs + Extension A cover its Chinese-named instruments.
+    require(isinstance(c["symbol"], str) and re.fullmatch(r"[A-Z0-9\u3400-\u4DBF\u4E00-\u9FFF]+USDT", c["symbol"]), "Invalid symbol")
     require(c["timeframe"] in VALIDITY and c["direction"] in ("BUY", "SELL"), "Invalid timeframe/direction")
     require(c["scenario"] == ("theoretical_long" if c["direction"] == "BUY" else "theoretical_short"), "Invalid scenario")
     strategy = c["strategy"]
@@ -94,7 +97,7 @@ def validate_contract(c):
     entry = c["entry"]
     fields(entry, "price observedAt source analysis levels")
     number(entry["price"], positive=True)
-    require(entry["source"] == "binance_spot_ticker", "Invalid entry source")
+    require(entry["source"] == ENTRY_SOURCES[c['market']], "Invalid entry source for market")
     for obs in (entry["analysis"], c["latestObservation"]):
         fields(obs, "observationId candleClosedAt analyzedAt candleClosePrice direction strength reasons indicators")
         require(obs["observationId"] == observation_id(c, obs), "Invalid observation identity")
@@ -126,13 +129,15 @@ def validate_contract(c):
     coverage = c["coverage"]
     fields(coverage, "status from checkedThrough gaps")
     require(coverage["from"] == entry["observedAt"], "Invalid coverage start")
-    require(coverage["status"] in ("pending", "complete", "gap") and isinstance(coverage["gaps"], list), "Invalid coverage")
+    require(coverage["status"] in ("pending", "complete", "gap", "awaiting_close") and isinstance(coverage["gaps"], list), "Invalid coverage")
     through = utc(coverage["checkedThrough"]) if coverage["checkedThrough"] else None
     require(through is None or start <= through <= deadline, "Invalid checkpoint")
     if coverage["status"] == "pending":
         require(through is None and not coverage["gaps"], "Invalid pending coverage")
-    elif coverage["status"] == "complete":
+    elif coverage["status"] in ("complete", "awaiting_close"):
         require(through is not None and not coverage["gaps"], "Incomplete history")
+        if coverage["status"] == "awaiting_close":
+            require(c['market'] == 'usdt_perpetual' and c['status'] == 'open', 'Invalid close wait')
     else:
         require(bool(coverage["gaps"]), "Missing gap intervals")
     cursor = through or start

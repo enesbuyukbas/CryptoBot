@@ -1,4 +1,4 @@
-// Exact Binance spot pair to local asset mapping. See public/coin-logos/binance/sources.json.
+// Exact Binance pair to local asset mapping. Sources: public/coin-logos/{binance,futures}/sources.json.
 export const COIN_LOGOS: Readonly<Record<string, string>> = {
   "0GUSDT": "coin-logos/binance/0g.png",
   "1000CATUSDT": "coin-logos/binance/1000cat.png",
@@ -41,6 +41,7 @@ export const COIN_LOGOS: Readonly<Record<string, string>> = {
   "APEUSDT": "coin-logos/binance/ape.png",
   "API3USDT": "coin-logos/binance/api3.png",
   "APPBUSDT": "coin-logos/binance/appb.png",
+  "APRUSDT": "coin-logos/futures/apr.png",
   "APTUSDT": "coin-logos/binance/apt.png",
   "ARBUSDT": "coin-logos/binance/arb.png",
   "ARKMUSDT": "coin-logos/binance/arkm.png",
@@ -74,6 +75,7 @@ export const COIN_LOGOS: Readonly<Record<string, string>> = {
   "BANANAUSDT": "coin-logos/binance/banana.png",
   "BANDUSDT": "coin-logos/binance/band.png",
   "BANKUSDT": "coin-logos/binance/bank.png",
+  "BANUSDT": "coin-logos/futures/ban.jpg",
   "BARDUSDT": "coin-logos/binance/bard.png",
   "BARUSDT": "coin-logos/binance/bar.png",
   "BATUSDT": "coin-logos/binance/bat.png",
@@ -132,6 +134,7 @@ export const COIN_LOGOS: Readonly<Record<string, string>> = {
   "CRWDBUSDT": "coin-logos/binance/crwdb.png",
   "CRWVBUSDT": "coin-logos/binance/crwvb.png",
   "CTKUSDT": "coin-logos/binance/ctk.png",
+  "CTRUSDT": "coin-logos/futures/ctr.png",
   "CTSIUSDT": "coin-logos/binance/ctsi.png",
   "CUSDT": "coin-logos/binance/c.png",
   "CVCUSDT": "coin-logos/binance/cvc.png",
@@ -170,6 +173,7 @@ export const COIN_LOGOS: Readonly<Record<string, string>> = {
   "EULUSDT": "coin-logos/binance/eul.png",
   "EURIUSDT": "coin-logos/binance/euri.png",
   "EURUSDT": "coin-logos/binance/eur.png",
+  "EVAAUSDT": "coin-logos/futures/evaa.png",
   "EWJBUSDT": "coin-logos/binance/ewjb.png",
   "EWTBUSDT": "coin-logos/binance/ewtb.png",
   "EWYBUSDT": "coin-logos/binance/ewyb.png",
@@ -209,6 +213,7 @@ export const COIN_LOGOS: Readonly<Record<string, string>> = {
   "GRTUSDT": "coin-logos/binance/grt.png",
   "GSBUSDT": "coin-logos/binance/gsb.png",
   "GTCUSDT": "coin-logos/binance/gtc.png",
+  "GUAUSDT": "coin-logos/futures/gua.jpg",
   "GUNUSDT": "coin-logos/binance/gun.png",
   "GUSDT": "coin-logos/binance/g.png",
   "HAEDALUSDT": "coin-logos/binance/haedal.png",
@@ -224,6 +229,7 @@ export const COIN_LOGOS: Readonly<Record<string, string>> = {
   "HOTUSDT": "coin-logos/binance/hot.png",
   "HPEBUSDT": "coin-logos/binance/hpeb.png",
   "HUMAUSDT": "coin-logos/binance/huma.png",
+  "HUSDT": "coin-logos/futures/h.jpg",
   "HYPERUSDT": "coin-logos/binance/hyper.png",
   "HYPEUSDT": "coin-logos/binance/hype.png",
   "IBITBUSDT": "coin-logos/binance/ibitb.png",
@@ -358,6 +364,7 @@ export const COIN_LOGOS: Readonly<Record<string, string>> = {
   "PNUTUSDT": "coin-logos/binance/pnut.png",
   "POLUSDT": "coin-logos/binance/pol.png",
   "POLYXUSDT": "coin-logos/binance/polyx.png",
+  "PONSUSDT": "coin-logos/futures/pons.jpg",
   "PORTALUSDT": "coin-logos/binance/portal.png",
   "PORTOUSDT": "coin-logos/binance/porto.png",
   "POWRUSDT": "coin-logos/binance/powr.png",
@@ -430,6 +437,7 @@ export const COIN_LOGOS: Readonly<Record<string, string>> = {
   "SOXLBUSDT": "coin-logos/binance/soxlb.png",
   "SOXSBUSDT": "coin-logos/binance/soxsb.png",
   "SOXXBUSDT": "coin-logos/binance/soxxb.png",
+  "SPACEUSDT": "coin-logos/futures/space.jpg",
   "SPCXBUSDT": "coin-logos/binance/spcxb.png",
   "SPELLUSDT": "coin-logos/binance/spell.png",
   "SPKUSDT": "coin-logos/binance/spk.png",
@@ -528,6 +536,8 @@ export const COIN_LOGOS: Readonly<Record<string, string>> = {
   "ZMBUSDT": "coin-logos/binance/zmb.png",
   "ZROUSDT": "coin-logos/binance/zro.png",
   "ZRXUSDT": "coin-logos/binance/zrx.png",
+  "\u54c8\u57fa\u7c73USDT": "coin-logos/futures/u54c8-57fa-7c73.jpg",
   "\u5e01\u5b89\u4eba\u751fUSDT": "coin-logos/binance/\u5e01\u5b89\u4eba\u751f.png",
-  "\u725b\u6765USDT": "coin-logos/binance/\u725b\u6765.png"
+  "\u725b\u6765USDT": "coin-logos/binance/\u725b\u6765.png",
+  "\u9f99\u867eUSDT": "coin-logos/futures/u9f99-867e.png"
 };

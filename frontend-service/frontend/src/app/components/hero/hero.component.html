@@ -125,7 +125,6 @@
                             [attr.aria-hidden]="flippedCards()['mcap'] ? 'true' : 'false'" [attr.inert]="flippedCards()['mcap'] ? '' : null">
                             <div class="card-header">
                               <span class="card-label">{{ 'Global Market Cap' | translate }}</span>
-                              @if (market()?.stale) { <span class="metric-stale" role="status">{{ 'Eski veri' | translate }}</span> }
 
                             </div>
 

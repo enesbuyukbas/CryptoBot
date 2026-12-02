@@ -30,7 +30,7 @@ def parse_arguments():
         Parsed arguments
     """
     parser = argparse.ArgumentParser(
-        description='Kripto Teknik Analiz Botu - Binance SPOT Sinyal Üretici',
+        description='Kripto Teknik Analiz Botu - Binance Spot / USDT Perpetual',
         formatter_class=argparse.RawDescriptionHelpFormatter,
         epilog="""
 Örnekler:
@@ -60,6 +60,7 @@ Not:
         help='İşlem sonunda en güçlü N sinyali göster (varsayılan: 10)'
     )
     
+    parser.add_argument('--market', choices=['spot', 'usdt_perpetual'], default='spot')
     return parser.parse_args()
 
 
@@ -94,7 +95,7 @@ def show_top_signals(limit: int = 10):
 def main():
     try:
         args = parse_arguments()
-        report = execute_run(args.timeframe, show_top=(
+        report = execute_run(args.timeframe, market=args.market, show_top=(
             lambda: show_top_signals(limit=args.show_top)) if args.show_top > 0 else None)
         return 0 if report['status'] == 'ok' else 1
     except KeyboardInterrupt:
@@ -109,7 +110,8 @@ def handler(event: dict, context) -> dict:
     seconds = DEFAULT_RUN_SECONDS
     if context is not None:
         seconds = min(seconds, max(0, context.get_remaining_time_in_millis() / 1000 - 2))
-    return execute_run(timeframe, seconds=seconds)
+    market = event.get('market', 'spot') if isinstance(event, dict) else 'spot'
+    return execute_run(timeframe, seconds=seconds, market=market)
 
 
 if __name__ == '__main__':

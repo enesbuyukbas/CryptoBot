@@ -2,7 +2,7 @@
   "$schema": "http://json-schema.org/draft-07/schema#",
   "$id": "urn:trendiepilot:signal:1",
   "title": "TrendiePilot signal contract version 1",
-  "description": "Design contract. Existing writers do not emit this structure yet. No field implies a real trade or exchange fill.",
+  "description": "Market-isolated signal contract. No field implies a real trade or exchange fill.",
   "type": "object",
   "additionalProperties": false,
   "required": ["schemaVersion", "signalId", "venue", "market", "symbol", "timeframe", "direction", "scenario", "strategy", "entry", "latestObservation", "publishedAt", "validUntil", "status", "endedAt", "resolvedAt", "retentionUntil", "evaluationVersion", "coverage", "outcome"],
@@ -10,8 +10,12 @@
     "schemaVersion": { "const": 1 },
     "signalId": { "$ref": "#/definitions/signalId" },
     "venue": { "const": "binance" },
-    "market": { "const": "spot" },
-    "symbol": { "type": "string", "pattern": "^[A-Z0-9]+USDT$" },
+    "market": { "enum": ["spot", "usdt_perpetual"] },
+    "symbol": {
+      "type": "string",
+      "description": "Exact Binance USDT symbol: uppercase ASCII letters, digits, CJK Unified Ideographs or Extension A. Never normalize or transliterate market identities.",
+      "pattern": "^[A-Z0-9\u3400-\u4DBF\u4E00-\u9FFF]+USDT(?![\\s\\S])"
+    },
     "timeframe": { "enum": ["15m", "1h", "4h", "1d"] },
     "direction": { "enum": ["BUY", "SELL"] },
     "scenario": { "enum": ["theoretical_long", "theoretical_short"] },
@@ -36,7 +40,7 @@
       "properties": {
         "price": { "$ref": "#/definitions/positive" },
         "observedAt": { "$ref": "#/definitions/utc" },
-        "source": { "const": "binance_spot_ticker" },
+        "source": { "enum": ["binance_spot_ticker", "binance_usdt_perpetual_ticker"] },
         "analysis": { "$ref": "#/definitions/observation" },
         "levels": {
           "type": "object", "additionalProperties": false,
@@ -63,7 +67,7 @@
       "type": "object", "additionalProperties": false,
       "required": ["status", "from", "checkedThrough", "gaps"],
       "properties": {
-        "status": { "enum": ["pending", "complete", "gap"] },
+        "status": { "enum": ["pending", "complete", "gap", "awaiting_close"] },
         "from": { "$ref": "#/definitions/utc" },
         "checkedThrough": { "$ref": "#/definitions/nullableUtc" },
         "gaps": { "type": "array", "items": { "$ref": "#/definitions/interval" } }
@@ -89,6 +93,11 @@
     }
   },
   "allOf": [
+    {
+      "if": { "properties": { "market": { "const": "spot" } } },
+      "then": { "properties": { "entry": { "type": "object", "properties": { "source": { "const": "binance_spot_ticker" } } } } },
+      "else": { "properties": { "entry": { "type": "object", "properties": { "source": { "const": "binance_usdt_perpetual_ticker" } } } } }
+    },
     {
       "if": { "properties": { "direction": { "const": "BUY" } } },
       "then": { "properties": { "scenario": { "const": "theoretical_long" } } },

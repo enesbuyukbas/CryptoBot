@@ -22,6 +22,76 @@ with patch.dict(os.environ, {'MONGODB_URI': 'mongodb://127.0.0.1:1/a14_no_db'}):
 
 
 class V1PipelineTests(unittest.TestCase):
+    def test_futures_http_to_shared_analysis_persistence_and_outcome_leaves_spot_unchanged(self):
+        import pandas as pd
+        from unittest.mock import Mock
+        from config import MIN_QUOTE_VOLUME
+        self.pipeline.save_analysis(self.analysis, self.calculated)
+        spot_before = self.db.signal_v1.find_one()
+        frame = self.frame.copy()
+        frame.index = pd.date_range(end=pd.Timestamp(self.now).floor('15min') - pd.Timedelta(minutes=15),
+                                    periods=2000, freq='15min', tz='UTC')
+        frame['close_time'] = frame.index + pd.Timedelta(minutes=15) - pd.Timedelta(milliseconds=1)
+        rows = [[int(t.timestamp()*1000), r.open, r.high, r.low, r.close, r.volume,
+                 int(r.close_time.timestamp()*1000), '1', 2, '1', '1', '0'] for t,r in frame.iterrows()]
+        market = FixtureMarket(float(frame.iloc[-1]['close']) * 1.01)
+        paths = []
+        def future_get(path, params):
+            paths.append(path)
+            self.assertTrue(path.startswith('/fapi/'))
+            return market.get(path, params)
+        pipeline = V1Pipeline(self.db, future_get, 'a'*40, clock=lambda: self.now, market='usdt_perpetual')
+        def http(url, *, params=None, **kwargs):
+            paths.append(url)
+            self.assertIn('/fapi/v1/', url)
+            if url.endswith('exchangeInfo'):
+                value = {'symbols': [dict(symbol='TESTUSDT', baseAsset='TEST', quoteAsset='USDT',
+                                         marginAsset='USDT', contractType='PERPETUAL', status='TRADING')]}
+            elif url.endswith('24hr'):
+                value = [dict(symbol='TESTUSDT', quoteVolume=str(MIN_QUOTE_VOLUME*2))]
+            else:
+                self.assertTrue(url.endswith('klines'))
+                value = [r for r in rows if r[0] <= params['endTime']][-params['limit']:]
+            return Mock(json=lambda: value)
+        with patch('binance_client.http_get', side_effect=http), patch('runner.get_db', return_value=self.db):
+            report = execute_run('15m', mode='v1', market='usdt_perpetual', pipeline=pipeline)
+        self.assertEqual(report['status'], 'ok')
+        self.assertEqual(report['timeframes']['15m']['signals_found'], 1)
+        future = self.db.signal_v1.find_one({'contract.market': 'usdt_perpetual'})
+        self.assertEqual(future['contract']['entry']['source'], 'binance_usdt_perpetual_ticker')
+        self.assertIsNotNone(self.db.bot_runs.find_one({'_id': 'usdt_perpetual:15m'}))
+        self.assertIsNone(self.db.bot_runs.find_one({'_id': '15m'}))
+        market.entry_ms = millis(future['contract']['entry']['observedAt'])
+        market.levels = future['contract']['entry']['levels']
+        market.mode = 'sl_then_tp'
+        self.now += timedelta(minutes=2)
+        self.assertEqual(pipeline.check_outcomes()['checked'], 1)
+        self.assertEqual(self.db.signal_v1.find_one({'_id': future['_id']})['contract']['status'], 'sl_hit')
+        self.assertEqual(self.db.signal_v1.find_one({'_id': spot_before['_id']}), spot_before)
+        self.assertTrue(any(p.endswith('/fapi/v2/ticker/price') for p in paths))
+
+    def test_spot_outcome_queue_and_delayed_counter_exclude_futures(self):
+        from copy import deepcopy
+        from test_market_isolation import futures_contract
+        from bson import ObjectId
+        self.pipeline.save_analysis(self.analysis, self.calculated)
+        spot = self.db.signal_v1.find_one()
+        future = deepcopy(spot)
+        future['_id'] = ObjectId()
+        future['contract'] = futures_contract(spot['contract'])
+        future['contract']['signalId'] = str(future['_id'])
+        future['scopeKey'] = 'isolated-future'
+        self.db.signal_v1.insert_one(future)
+        self.db.signal_v1.delete_one({'_id': spot['_id']})
+        self.now += timedelta(days=3)
+        with patch.object(self.pipeline.history, 'load') as load:
+            result = self.pipeline.check_outcomes()
+            self.assertEqual(result['checked'], 0)
+            self.assertEqual(result['delayed_over_24h'], 0)
+            load.assert_not_called()
+            with self.assertRaises(ValueError): self.pipeline.resolve(future)
+        self.assertEqual(self.db.signal_v1.find_one({'_id': future['_id']}), future)
+
     def setUp(self):
         self.client, self.db = connect_test_database(os.environ.get('CRYPTOBOT_TEST_MONGODB_URI'))
         for name in self.db.list_collection_names():
@@ -84,7 +154,7 @@ class V1PipelineTests(unittest.TestCase):
 
     def test_delayed_counter_uses_unverified_interval_not_signal_age(self):
         def record(name, age, checked, valid, status='open'):
-            return {'_id': name, 'scopeKey': name, 'contract': {'status': status,
+            return {'_id': name, 'scopeKey': name, 'contract': {'venue': 'binance', 'market': 'spot', 'status': status,
                 'entry': {'observedAt': stamp(self.now - timedelta(hours=age))},
                 'validUntil': stamp(self.now + timedelta(hours=valid)),
                 'coverage': {'checkedThrough': None if checked is None else stamp(self.now - timedelta(hours=checked))}}}

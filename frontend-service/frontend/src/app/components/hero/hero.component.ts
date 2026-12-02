@@ -135,7 +135,7 @@ export class HeroComponent implements OnDestroy {
       const data = value();
       if (!data) continue;
       if (Date.parse(data.expiresAt) <= Date.now()) {
-        value.set(null); error.set('Veri güncelliğini yitirdi');
+        value.set(null); error.set(data.key === 'marketCap' ? 'Veri alınamadı / geçerli veri yok' : 'Veri güncelliğini yitirdi');
       } else if (!data.stale && Date.parse(data.freshUntil) <= Date.now()) value.set({ ...data, stale: true });
     }
   }
