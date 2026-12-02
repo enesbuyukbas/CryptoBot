@@ -1203,3 +1203,71 @@
   }
 }
 
+
+/* Compact dashboard, scoped independently of the hero and featured cards. */
+.signal-workspace { --dashboard-surface: #101e35; --dashboard-border: #2b405c; width: min(1440px, calc(100% - 48px)); padding: 0; margin-inline: auto; }
+.dashboard-heading { margin: 32px 0 18px; }
+.dashboard-eyebrow { color: var(--accent-cyan); font-size: 11px; font-weight: 700; letter-spacing: 1.6px; }
+.dashboard-heading h2 { margin: 4px 0; font-size: 26px; letter-spacing: -.6px; }
+.dashboard-heading p, .strength-explainer { color: var(--text-secondary); font-size: 13px; }
+.signal-workspace .signal-tabs { gap: 28px; border-bottom: 1px solid var(--dashboard-border); padding: 0; background: transparent; border-radius: 0; }
+.signal-workspace .signal-tab-btn { padding: 12px 0; border: 0; border-bottom: 2px solid transparent; border-radius: 0; background: transparent; color: var(--text-secondary); box-shadow: none; }
+.signal-workspace .signal-tab-btn.active { color: var(--text-primary); border-bottom-color: var(--accent-cyan); background: transparent; box-shadow: none; }
+.signal-workspace .signal-tab-count { font-size: 11px; padding: 1px 6px; min-width: 22px; }
+.signal-filter-panel { margin-bottom: 12px; }
+.signal-filter-grid { display: grid; grid-template-columns: auto minmax(150px, 1.2fr) minmax(150px, 1fr) minmax(170px, 1fr) 110px; gap: 16px; align-items: end; }
+.signal-filter-grid > .row { display: contents; }
+.signal-filter-grid > .row > div { width: auto; padding: 0; margin: 0 !important; min-width: 0; }
+.signal-filter-grid .form-label { display: block; color: var(--text-secondary); font-size: 11px; font-weight: 500 !important; margin-bottom: 6px; }
+.signal-filter-grid .btn-group { padding: 3px; background: var(--dashboard-surface); border: 1px solid var(--dashboard-border); border-radius: 6px; }
+.signal-filter-grid .btn-group .btn { border: 0; border-radius: 4px !important; padding: 7px 10px; color: var(--text-secondary); background: transparent; font-size: 13px; white-space: nowrap; }
+.signal-filter-grid .btn-check:checked + .btn { color: #76e6ee; background: #153b48; box-shadow: none; }
+.signal-filter-grid .form-control, .signal-filter-grid .form-select { min-height: 42px; font-size: 13px; background-color: var(--dashboard-surface); border: 1px solid var(--dashboard-border); border-radius: 5px; color: var(--text-primary); }
+.signal-workspace .table-responsive { border: 1px solid var(--dashboard-border); border-radius: 6px !important; background: var(--dashboard-surface); }
+.signal-workspace .signal-data-table { margin: 0; width: 100%; text-align: left; border: 0; font-size: 13px; font-variant-numeric: tabular-nums; }
+.signal-workspace .signal-data-table thead th { padding: 14px 12px; color: #a8b9c9; background: #162b49; font-weight: 500; font-size: 10px; letter-spacing: .5px; border: 0; white-space: nowrap; }
+.signal-workspace .signal-data-table tbody tr { background: transparent; }
+.signal-workspace .signal-data-table tbody tr:nth-child(n) td { height: auto; padding: 14px 12px; vertical-align: middle; border: 0; border-top: 1px solid var(--dashboard-border); background: var(--dashboard-surface); box-shadow: none; color: var(--text-primary); font-family: inherit; white-space: nowrap; }
+.signal-workspace .signal-data-table tbody tr:nth-child(n):hover > td { background: #162b49; }
+.signal-workspace .signal-data-table tbody td.text-success { color: #65dfb3 !important; }
+.signal-workspace .signal-data-table tbody td.text-danger { color: #ff929b !important; }
+.signal-cell-secondary { display: block; margin-top: 3px; font-size: 11px; font-weight: 400; color: var(--text-secondary); }
+.signal-workspace .signal-data-table .badge-success { color: #65dfb3; background: transparent; border: 0; padding-left: 0; }
+.signal-workspace .signal-data-table .badge-danger { color: #ff929b; background: transparent; border: 0; padding-left: 0; }
+.signal-workspace .signal-data-table .outcome-badge { border-radius: 4px; padding: 3px 7px; font-size: 10px; }
+.signal-workspace .signal-data-table .reasons-cell { min-width: 90px; }
+.signal-workspace .reasons-badge { border-radius: 5px; padding: 5px 8px; }
+.signal-workspace .reasons-badge:hover { transform: none; box-shadow: none; }
+.signal-workspace .signal-mobile-card { border: 1px solid var(--dashboard-border); background: var(--dashboard-surface); border-radius: 6px; box-shadow: none; }
+.signal-workspace button:focus-visible, .signal-filter-grid .btn-check:focus-visible + .btn { outline: 2px solid var(--accent-cyan); outline-offset: 3px; }
+@media (max-width: 1200px) { .signal-filter-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 600px) {
+  .signal-workspace { width: calc(100% - 32px); }
+  .signal-filter-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+  .timeframe-filter, .signal-filter-grid > .row > div:first-child { grid-column: 1 / -1; }
+  .timeframe-filter .btn-group { display: flex; }
+  .signal-filter-grid .btn-group .btn { min-height: 38px; }
+  .signal-workspace .signal-tabs { gap: 20px; }
+  .dashboard-heading h2 { font-size: 24px; }
+}
+
+/* Compact category-colored reasons; retain the existing indicator palette. */
+.signal-workspace .direction-arrow { display: inline-block; margin-right: 4px; font-size: 15px; line-height: 1; }
+.signal-workspace .reasons-popover {
+  width: min(260px, calc(100vw - 24px)); min-width: 0; max-width: none;
+  max-height: min(220px, calc(100dvh - 24px)); overflow: auto;
+  background: #111e32; border: 1px solid #354c6b; border-radius: 9px;
+  box-shadow: 0 12px 32px #0008; white-space: normal; text-align: left;
+}
+.signal-workspace .reasons-popover-header {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  padding: 8px 12px; background: #152640; border-bottom: 1px solid #2b405c;
+  color: #eef5fc; position: sticky; top: 0;
+}
+.reasons-popover-header strong { display: block; font-size: 12px; }
+.reasons-close { display: grid; place-items: center; flex: 0 0 28px; height: 28px; padding: 0; border: 0; border-radius: 5px; background: transparent; color: #b9c8da; font-size: 20px; cursor: pointer; }
+.reasons-close:hover { background: #ffffff12; color: white; }
+.signal-workspace .reasons-popover-body { display: block; padding: 10px 12px 12px; }
+.reasons-list { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.reasons-list li { padding: 4px 7px; border: 1px solid; border-radius: 5px; font-size: 11px; font-weight: 500; line-height: 1.4; overflow-wrap: anywhere; }
+.signal-data-table time { white-space: nowrap; }

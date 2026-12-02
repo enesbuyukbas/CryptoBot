@@ -76,6 +76,29 @@ describe('SignalTable A11 history and identity', () => {
     }
   });
 
+  it('keeps the redesigned reasons panel in the viewport and restores focus on close', () => {
+    history();
+    // Karma's narrow viewport normally hides the desktop table.
+    (fixture.nativeElement.querySelector('.desktop-table') as HTMLElement).style.display = 'block';
+    const button = fixture.nativeElement.querySelector('.reasons-badge') as HTMLButtonElement;
+    spyOn(button, 'getBoundingClientRect').and.returnValue({
+      left: window.innerWidth - 40, right: window.innerWidth - 4,
+      top: window.innerHeight - 40, bottom: window.innerHeight - 4,
+      width: 36, height: 36, x: window.innerWidth - 40, y: window.innerHeight - 40,
+      toJSON: () => ({})
+    } as DOMRect);
+    button.click(); fixture.detectChanges();
+    expect(component.popoverPosition!.left).toBeGreaterThanOrEqual(12);
+    expect(component.popoverPosition!.left + 260).toBeLessThanOrEqual(window.innerWidth - 12);
+    expect(component.popoverPosition!.top + 220).toBeLessThanOrEqual(window.innerHeight - 12);
+    const panel = fixture.nativeElement.querySelector('.reasons-popover') as HTMLElement;
+    expect(panel.querySelectorAll('.reasons-list li').length).toBe(component.historySignals[0].reason.length);
+    const close = panel.querySelector('.reasons-close') as HTMLButtonElement;
+    close.focus(); close.click(); fixture.detectChanges();
+    expect(component.openPopoverId).toBeNull();
+    expect(document.activeElement).toBe(button);
+  });
+
   it('preserves history page and page size when switching tabs', () => {
     history(3); component.historyPageSize = 25;
     component.onTabChange('open'); component.onTabChange('closed');

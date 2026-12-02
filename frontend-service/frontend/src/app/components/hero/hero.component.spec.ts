@@ -57,13 +57,21 @@ describe('Hero A09 metrics', () => {
     const root: HTMLElement = fixture.nativeElement;
     expect(root.querySelector('.slide.inactive')?.hasAttribute('inert')).toBeTrue();
     component.go(1); fixture.detectChanges();
-    const button = root.querySelector('.metric-details-toggle') as HTMLButtonElement;
-    expect(button.tagName).toBe('BUTTON'); button.click(); fixture.detectChanges();
+    const button = root.querySelector('.metric-card') as HTMLElement;
+    expect(button.getAttribute('role')).toBe('button');
+    expect(button.tabIndex).toBe(0);
+    expect(root.querySelector('.metric-details-toggle')).toBeNull();
+    button.click(); fixture.detectChanges();
     expect(button.getAttribute('aria-expanded')).toBe('true');
     expect(root.querySelector('#metric-detail-fng')?.getAttribute('aria-hidden')).toBe('false');
     expect(root.querySelector('.card-face--front')?.hasAttribute('inert')).toBeTrue();
-    button.click(); fixture.detectChanges();
+    button.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+    fixture.detectChanges();
     expect(button.getAttribute('aria-expanded')).toBe('false');
+    const space = new KeyboardEvent('keydown', { key: ' ', bubbles: true, cancelable: true });
+    button.dispatchEvent(space); fixture.detectChanges();
+    expect(space.defaultPrevented).toBeTrue();
+    expect(button.getAttribute('aria-expanded')).toBe('true');
   });
 
   it('preserves unknown observation date instead of replacing it with fetch time', () => {

@@ -325,6 +325,17 @@ export class SignalTableComponent implements OnInit, OnDestroy {
     });
   }
 
+  formatCompactDateTime(dateString: string): string {
+    const date = new Date(dateString);
+    if (!Number.isFinite(date.getTime())) return '—';
+    const day = date.toLocaleDateString('en-GB', {
+      day: '2-digit', month: 'short',
+      ...(date.getFullYear() !== new Date().getFullYear() ? { year: 'numeric' as const } : {})
+    });
+    const time = date.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', hour12: false });
+    return `${day} · ${time}`;
+  }
+
   formatRiskReward(value: number): string {
     return value.toFixed(2);
   }
@@ -555,18 +566,8 @@ export class SignalTableComponent implements OnInit, OnDestroy {
   // Popover methods for reasons display
   toggleReasonPopover(popoverId: string, event?: Event): void {
     if (event && event.target && this.openPopoverId !== popoverId) {
-      const element = event.target as HTMLElement;
-      const rect = element.getBoundingClientRect();
-
-      // Position popover below the badge, centered
-      const popoverWidth = 280;
-      const centerX = rect.left + rect.width / 2 - popoverWidth / 2;
-      const topY = rect.bottom + 8; // 8px gap below button
-
-      this.popoverPosition = {
-        top: topY,
-        left: centerX
-      };
+      const element = (event.currentTarget || event.target) as HTMLElement;
+      this.popoverPosition = this.reasonPopoverPosition(element.getBoundingClientRect());
 
       // Add scroll listener to update position
       this.setupScrollListener();
@@ -576,6 +577,17 @@ export class SignalTableComponent implements OnInit, OnDestroy {
     }
   }
 
+  private reasonPopoverPosition(rect: DOMRect): { top: number; left: number } {
+    const margin = 12;
+    const width = Math.min(260, window.innerWidth - margin * 2);
+    const height = Math.min(220, window.innerHeight - margin * 2);
+    return {
+      left: Math.max(margin, Math.min(rect.left + rect.width / 2 - width / 2,
+        window.innerWidth - width - margin)),
+      top: Math.max(margin, Math.min(rect.bottom + 8, window.innerHeight - height - margin))
+    };
+  }
+
   private setupScrollListener(): void {
     if (this.scrollListener) return; // Already set up
 
@@ -583,15 +595,7 @@ export class SignalTableComponent implements OnInit, OnDestroy {
       // Update popover position on scroll
       const badge = document.querySelector(`[data-popover-id="${this.openPopoverId}"]`) as HTMLElement;
       if (badge) {
-        const rect = badge.getBoundingClientRect();
-        const popoverWidth = 280;
-        const centerX = rect.left + rect.width / 2 - popoverWidth / 2;
-        const topY = rect.bottom + 8;
-
-        if (this.popoverPosition) {
-          this.popoverPosition.top = topY;
-          this.popoverPosition.left = centerX;
-        }
+        this.popoverPosition = this.reasonPopoverPosition(badge.getBoundingClientRect());
       }
     };
 
@@ -613,6 +617,9 @@ export class SignalTableComponent implements OnInit, OnDestroy {
 
   @HostListener('document:keydown.escape')
   closeReasonPopover(): void {
+    if (document.activeElement?.closest('.reasons-popover') && this.openPopoverId) {
+      document.querySelector<HTMLElement>(`[data-popover-id="${this.openPopoverId}"]`)?.focus();
+    }
     this.openPopoverId = null;
     this.popoverPosition = null;
 
