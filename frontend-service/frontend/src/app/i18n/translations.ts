@@ -177,7 +177,7 @@ export const MESSAGE_PAIRS: readonly (readonly [string, string])[] = [
   ['Profili Ziyaret Et', 'Visit Profile'], ['Teknik sorular, ürün geri bildirimleri ve iş birliği önerileri için doğrudan ulaşabilirsiniz.', 'Contact me directly with technical questions, product feedback or collaboration ideas.'],
   ['E-posta Gönder', 'Send Email'], ['İletişim yöntemi: {name}', 'Contact method: {name}'],
   ['Sayfa bulunamadı', 'Page not found'], ['Bu adres mevcut değil.', 'This page does not exist.'], ['Ana sayfaya dön', 'Back to home'],
-  ['TrendiePilot — Sinyaller', 'TrendiePilot — Signals'], ['Rehber — TrendiePilot', 'Guide — TrendiePilot'], ['İletişim — TrendiePilot', 'Contact — TrendiePilot'], ['Sayfa bulunamadı — TrendiePilot', 'Page not found — TrendiePilot'],
+  ['Kripto Sinyalleri ve Teknik Analiz - TrendiePilot', 'Crypto Signals & Technical Analysis - TrendiePilot'], ['Kullanım Rehberi - TrendiePilot', 'User Guide - TrendiePilot'], ['İletişim - TrendiePilot', 'Contact - TrendiePilot'], ['Sayfa Bulunamadı - TrendiePilot', 'Page Not Found - TrendiePilot'],
   ['📖 Kullanım Rehberi', '📖 User Guide'], ['Kripto Sinyallerini Doğru Okumayı Öğren', 'Learn to Read Crypto Signals'],
   ['Platformumuzu nasıl kullanacağını adım adım anlattık. Sinyalleri anlayarak daha bilinçli yatırım kararları ver.', 'Learn how to use the platform step by step. Understand signals to make more informed investment decisions.'],
   ['30 sn', '30 sec'], ['Liste Yenileme', 'List Refresh'], ['Analiz Göstergesi', 'Analysis Indicators'],

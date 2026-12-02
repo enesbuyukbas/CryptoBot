@@ -70,7 +70,7 @@ describe('Language selection', () => {
 
   it('switches navigation, guide content and browser title while preserving disclosures and route', async () => {
     TestBed.configureTestingModule({imports: [AppComponent], providers: [
-      provideRouter([{path: 'guide', title: 'Rehber — TrendiePilot', component: GuideComponent}]),
+      provideRouter([{path: 'guide', title: 'Kullanım Rehberi - TrendiePilot', component: GuideComponent}]),
       {provide: TitleStrategy, useClass: LocalizedTitleStrategy}
     ]});
     const fixture = TestBed.createComponent(AppComponent);
@@ -82,10 +82,10 @@ describe('Language selection', () => {
     expect(root.querySelector('.faq-question')?.getAttribute('aria-expanded')).toBe('true');
     expect(root.querySelector('.guide-hero h1')?.textContent).toContain('Learn to Read Crypto Signals');
     expect(root.querySelector('button[lang="en"]')?.getAttribute('aria-pressed')).toBe('true');
-    expect(TestBed.inject(Title).getTitle()).toBe('Guide — TrendiePilot');
+    expect(TestBed.inject(Title).getTitle()).toBe('User Guide - TrendiePilot');
     expect(router.url).toBe('/guide');
     (root.querySelector('button[lang="tr"]') as HTMLButtonElement).click(); fixture.detectChanges();
-    expect(TestBed.inject(Title).getTitle()).toBe('Rehber — TrendiePilot');
+    expect(TestBed.inject(Title).getTitle()).toBe('Kullanım Rehberi - TrendiePilot');
     expect(root.querySelector('.guide-hero h1')?.textContent).toContain('Kripto Sinyallerini');
     fixture.destroy();
   });
