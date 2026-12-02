@@ -14,6 +14,8 @@ from repository import save_signal_if_new, get_db
 from runtime_schema import legacy_writes_blocked
 from http_client import get as http_get
 from work_budget import WorkBudget, DeadlineExceeded, checkpoint
+from market_contract import SPOT, require_market
+from binance_client import get_futures_symbols
 
 logger = logging.getLogger(__name__)
 
@@ -24,11 +26,15 @@ class SymbolResult:
     candle_closed_at: str | None = None
 
 
-def process_single_symbol(symbol, timeframe, *, writer=None):
+def process_single_symbol(symbol, timeframe, *, writer=None, market=SPOT):
+    require_market(market)
+    if market != SPOT and writer is None:
+        raise ValueError('Futures requires a market-isolated writer')
     try:
         checkpoint()
         minimum = minimum_history_bars(timeframe)
-        df = fetch_klines(symbol, timeframe, limit=CANDLE_LIMIT, raise_on_history_gap=True)
+        options = {} if market == SPOT else {'market': market}
+        df = fetch_klines(symbol, timeframe, limit=CANDLE_LIMIT, raise_on_history_gap=True, **options)
         if df is None:
             return SymbolResult('upstream_error')
         if len(df) < minimum:
@@ -57,10 +63,14 @@ def process_single_symbol(symbol, timeframe, *, writer=None):
         return SymbolResult('calculation_error')
 
 
-def run_job_for_timeframe(timeframe, *, budget=None, writer=None):
+def run_job_for_timeframe(timeframe, *, budget=None, writer=None, market=SPOT):
+    require_market(market)
+    if market != SPOT and writer is None:
+        raise ValueError('Futures requires a market-isolated writer')
+    options = {} if market == SPOT else {'market': market}
     budget = budget or WorkBudget(240)
     with budget.activate():
-        symbols = get_spot_symbols()
+        symbols = get_spot_symbols() if market == SPOT else get_futures_symbols()
     symbols = list(dict.fromkeys(symbols))
     if not symbols:
         return dict(timeframe=timeframe, status='error', total=0, successful=0,
@@ -74,7 +84,7 @@ def run_job_for_timeframe(timeframe, *, budget=None, writer=None):
     def work(symbol):
         try:
             with budget.activate():
-                return process_single_symbol(symbol, timeframe, writer=writer) if writer else process_single_symbol(symbol, timeframe)
+                return process_single_symbol(symbol, timeframe, writer=writer, **options) if writer else process_single_symbol(symbol, timeframe)
         except DeadlineExceeded:
             return SymbolResult('deadline')
 
@@ -129,7 +139,11 @@ def run_job_for_timeframe(timeframe, *, budget=None, writer=None):
                 oldest_candle_closed_at=min(candles) if candles else None)
 
 
-def run_job_for_all_timeframes(timeframes, *, budget=None, writer=None):
+def run_job_for_all_timeframes(timeframes, *, budget=None, writer=None, market=SPOT):
+    require_market(market)
+    if market != SPOT and writer is None:
+        raise ValueError('Futures requires a market-isolated writer')
+    options = {} if market == SPOT else {'market': market}
     # Outcome checking belongs to the shared entrypoint, exactly once per run.
     budget = budget or WorkBudget(240)
     results = {}
@@ -138,7 +152,7 @@ def run_job_for_all_timeframes(timeframes, *, budget=None, writer=None):
             results[timeframe] = {'status': 'error', 'reason': 'deadline', 'successful': 0}
             continue
         try:
-            results[timeframe] = run_job_for_timeframe(timeframe, budget=budget, writer=writer) if writer else run_job_for_timeframe(timeframe, budget=budget)
+            results[timeframe] = run_job_for_timeframe(timeframe, budget=budget, writer=writer, **options) if writer else run_job_for_timeframe(timeframe, budget=budget)
         except DeadlineExceeded:
             results[timeframe] = {'status': 'error', 'reason': 'deadline', 'successful': 0}
         except Exception as exc:

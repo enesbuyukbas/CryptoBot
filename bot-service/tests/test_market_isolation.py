@@ -73,8 +73,8 @@ class MarketIsolationTests(TestCase):
         import runner
         import main
         with patch('runner.get_db') as db, patch('v1_pipeline.configured_pipeline') as factory:
-            for market in ('usdt_perpetual', 'unknown', None):
+            for market in ('unknown', None):
                 result = main.handler({'timeframe': '15m', 'market': market}, None)
-                self.assertEqual(result['reason'], 'market_not_enabled')
+                self.assertEqual(result['reason'], 'invalid_market')
             db.assert_not_called()
             factory.assert_not_called()

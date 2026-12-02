@@ -189,7 +189,7 @@ class WorkflowTests(unittest.TestCase):
         scans = {'1h': {'status': 'ok', 'successful': 1}}
         with patch.object(runner, 'init_indexes'), patch.object(runner, 'check_signal_outcomes', return_value={'status': 'ok'}) as outcome, patch.object(
                 runner, 'run_job_for_all_timeframes', return_value=scans) as scan, patch.object(runner, 'persist_run'), patch.object(
-                main, 'parse_arguments', return_value=SimpleNamespace(timeframe='1h', show_top=0)):
+                main, 'parse_arguments', return_value=SimpleNamespace(timeframe='1h', show_top=0, market='spot')):
             self.assertEqual(main.main(), 0)
             self.assertEqual(main.handler({'timeframe': '1h'}, None)['status'], 'ok')
         self.assertEqual(outcome.call_count, 2)

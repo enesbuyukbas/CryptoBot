@@ -8,18 +8,19 @@ from outcome_evaluator import evaluate, stamp
 from signal_contract import require, utc, TERMINAL, require_fresh_analysis
 from runtime_schema import validate_retention_indexes
 from work_budget import checkpoint
-from market_contract import require_spot
+from market_contract import SPOT, require_market
 
 
 class V1Pipeline:
-    def __init__(self, database, get_json, revision, *, clock=None):
+    def __init__(self, database, get_json, revision, *, clock=None, market=SPOT):
+        self.market = require_market(market)
         require(isinstance(revision, str) and re.fullmatch('[a-f0-9]{40}', revision),
                 'SIGNAL_IMPLEMENTATION_REVISION must identify the deployed source commit')
         self.clock = clock or (lambda: datetime.now(timezone.utc))
         self.repo = ContractRepository(database, clock=self.clock)
-        self.history = BinanceHistoryProvider(get_json)
+        self.history = BinanceHistoryProvider(get_json, market=market, clock=self.clock)
         self.get_json = get_json
-        self.strategy = strategy_definition(revision)
+        self.strategy = strategy_definition(revision, market=market)
 
     def initialize(self):
         self.history.clear_cache()
@@ -33,9 +34,9 @@ class V1Pipeline:
 
     def resolve(self, document, *, replacement=None):
         contract = document['contract']
-        require_spot(contract)
+        require(contract['venue'] == 'binance' and contract['market'] == self.market, 'Pipeline market mismatch')
         if replacement is not None:
-            require_spot(replacement)
+            require(replacement['venue'] == 'binance' and replacement['market'] == self.market, 'Replacement market mismatch')
         cursor = utc(contract['coverage']['checkedThrough'] or contract['entry']['observedAt'])
         now = self.clock()
         through = min(now, utc(contract['validUntil']), cursor + timedelta(minutes=500))
@@ -53,7 +54,7 @@ class V1Pipeline:
         # Exclude fully covered, still-valid intervals before the queue limit.
         # Gaps, pending coverage and expiry remain eligible. This is not a
         # backoff: as soon as time advances past checkedThrough, work is due.
-        due = {'contract.venue': 'binance', 'contract.market': 'spot', 'contract.status': 'open', '$nor': [{
+        due = {'contract.venue': 'binance', 'contract.market': self.market, 'contract.status': 'open', '$nor': [{
             'contract.coverage.status': 'complete',
             'contract.coverage.gaps': {'$size': 0},
             'contract.coverage.checkedThrough': {'$gte': as_of},
@@ -92,7 +93,7 @@ class V1Pipeline:
         cutoff = now - timedelta(hours=24)
         cursor = {'$toDate': {'$ifNull': ['$contract.coverage.checkedThrough', '$contract.entry.observedAt']}}
         expiry = {'$toDate': '$contract.validUntil'}
-        return self.repo.signals.count_documents({'contract.venue': 'binance', 'contract.market': 'spot', 'contract.status': 'open', '$expr': {'$or': [
+        return self.repo.signals.count_documents({'contract.venue': 'binance', 'contract.market': self.market, 'contract.status': 'open', '$expr': {'$or': [
             {'$lt': [expiry, cutoff]},
             {'$and': [{'$lt': [cursor, cutoff]}, {'$lt': [cursor, {'$min': [expiry, now]}]}]}
         ]}})
@@ -100,11 +101,12 @@ class V1Pipeline:
     def save_analysis(self, analysis, frame):
         analyzed_at = stamp(self.clock())
         require_fresh_analysis(analysis['timeframe'], stamp(analysis['opened_at']), analyzed_at)
-        quote = self.get_json('/api/v3/ticker/price', {'symbol': analysis['symbol']})
+        quote_path = '/api/v3/ticker/price' if self.market == SPOT else '/fapi/v2/ticker/price'
+        quote = self.get_json(quote_path, {'symbol': analysis['symbol']})
         require(quote.get('symbol') == analysis['symbol'], 'Quote symbol mismatch')
         quote_at = stamp(self.clock())
         candidate = build_candidate(analysis, frame.iloc[-1], self.strategy, analyzed_at=analyzed_at,
-            quote_price=float(quote['price']), quote_at=quote_at, published_at=stamp(self.clock()))
+            quote_price=float(quote['price']), quote_at=quote_at, published_at=stamp(self.clock()), market=self.market)
         for _ in range(3):
             checkpoint()
             active = self.repo.get_active(candidate)
@@ -130,15 +132,17 @@ class V1Pipeline:
         return 'persistence_error'
 
 
-def configured_pipeline():
+def configured_pipeline(*, market=SPOT):
+    require_market(market)
     import os
-    from config import SPOT_URL, REQUEST_TIMEOUT, MAX_RETRIES, RETRY_DELAY
+    from config import SPOT_URL, FUTURES_URL, REQUEST_TIMEOUT, MAX_RETRIES, RETRY_DELAY
     from repository import get_db
     from http_client import get
     def get_json(path, params):
-        response = get(SPOT_URL + path, params=params, timeout=REQUEST_TIMEOUT,
+        base_url = SPOT_URL if market == SPOT else FUTURES_URL
+        response = get(base_url + path, params=params, timeout=REQUEST_TIMEOUT,
                        attempts=MAX_RETRIES, retry_delay=RETRY_DELAY)
         return response.json()
     revision = os.environ.get('SIGNAL_IMPLEMENTATION_REVISION', '')
     require(re.fullmatch('[a-f0-9]{40}', revision), 'Deployment revision is required before connection')
-    return V1Pipeline(get_db(), get_json, revision)
+    return V1Pipeline(get_db(), get_json, revision, market=market)

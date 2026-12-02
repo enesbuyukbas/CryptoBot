@@ -6,6 +6,9 @@ from indicator_policy import KLINE_PAGE_LIMIT
 from http_client import get as http_get
 from work_budget import DeadlineExceeded
 from datetime import datetime, timezone
+from math import isfinite
+from market_contract import SPOT, require_market
+from config import FUTURES_URL
 from typing import List, Optional
 
 from config import (
@@ -87,7 +90,36 @@ def get_spot_symbols() -> List[str]:
         return []
 
 
-def fetch_klines(symbol: str, interval: str, limit: int = CANDLE_LIMIT, *, raise_on_history_gap: bool = False) -> Optional[pd.DataFrame]:
+def get_futures_symbols() -> List[str]:
+    """Only trading USDT-margined perpetuals; never substitute spot symbols."""
+    try:
+        def read(path):
+            response = http_get(FUTURES_URL + path, timeout=REQUEST_TIMEOUT,
+                                attempts=MAX_RETRIES, retry_delay=RETRY_DELAY)
+            response.raise_for_status()
+            return response.json()
+        info = read('/fapi/v1/exchangeInfo')
+        allowed = {s['symbol'] for s in info['symbols']
+                   if s.get('status') == 'TRADING' and s.get('contractType') == 'PERPETUAL'
+                   and s.get('quoteAsset') == 'USDT' and s.get('marginAsset') == 'USDT'
+                   and s.get('baseAsset') not in STABLECOIN_BASES
+                   and s['symbol'].endswith('USDT')}
+        liquid = {}
+        for ticker in read('/fapi/v1/ticker/24hr'):
+            if ticker['symbol'] not in allowed:
+                continue
+            volume = float(ticker['quoteVolume'])
+            if isfinite(volume) and volume >= MIN_QUOTE_VOLUME:
+                liquid[ticker['symbol']] = volume
+        return sorted(liquid, key=lambda symbol: (-liquid[symbol], symbol))
+    except DeadlineExceeded:
+        raise
+    except Exception as exc:
+        logger.error('Futures symbol discovery failed: %s', type(exc).__name__)
+        return []
+
+
+def fetch_klines(symbol: str, interval: str, limit: int = CANDLE_LIMIT, *, raise_on_history_gap: bool = False, market=SPOT) -> Optional[pd.DataFrame]:
     """
     Belirtilen sembol ve timeframe için kline (mum) verilerini çeker.
     
@@ -110,7 +142,9 @@ def fetch_klines(symbol: str, interval: str, limit: int = CANDLE_LIMIT, *, raise
         - volume: İşlem hacmi
         - close_time: Mumun kapanış zamanı (datetime)
     """
-    endpoint = "/api/v3/klines"
+    require_market(market)
+    endpoint = '/api/v3/klines' if market == SPOT else '/fapi/v1/klines'
+    base_url = SPOT_URL if market == SPOT else FUTURES_URL
     durations = {'15m': 900000, '1h': 3600000, '4h': 14400000, '1d': 86400000}
     if type(limit) is not int or not 1 <= limit <= 10000 or interval not in durations:
         raise ValueError('Invalid history limit or unsupported interval')
@@ -125,7 +159,7 @@ def fetch_klines(symbol: str, interval: str, limit: int = CANDLE_LIMIT, *, raise
         closed_count = 0
         while closed_count < limit:
             page_size = min(KLINE_PAGE_LIMIT, limit - closed_count + 1)
-            response = http_get(SPOT_URL + endpoint, params={
+            response = http_get(base_url + endpoint, params={
                 'symbol': symbol, 'interval': interval, 'limit': page_size,
                 'endTime': int(end_time)}, timeout=REQUEST_TIMEOUT, attempts=MAX_RETRIES, retry_delay=RETRY_DELAY)
             response.raise_for_status()
