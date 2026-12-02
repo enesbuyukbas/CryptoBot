@@ -165,20 +165,9 @@ export class SignalTableComponent implements OnInit, OnDestroy {
       this.isLoading = false;
     }, background);
 
-    // Load top 3 from full filtered result (independent of pagination)
-    // Query page 1 with large pageSize to get all matching signals
-    const topFilter: SignalFilter = {
-      timeframe: this.selectedTimeframe,
-      symbol: this.symbolSearch || undefined,
-      direction: this.selectedDirection ? (this.selectedDirection as 'BUY' | 'SELL') : undefined,
-      minStrength: this.minStrength > 0 ? this.minStrength : undefined,
-      status: 'open',
-      page: 1,
-      pageSize: 1000 // Get many items to find true top 3
-    };
-
-    this.request('top', this.signalService.getFilteredSignals(topFilter), data => {
-      this.updateTop3Signals((data.items ?? []).filter(s => this.isActionable(s)));
+    // Server ranks the complete filtered set before applying the top-three limit.
+    this.request('top', this.signalService.getTopSignals(filter), items => {
+      this.top3Signals = items.filter(s => this.isActionable(s));
     }, () => {
       this.topError = 'Top signals could not be updated.';
     }, background);

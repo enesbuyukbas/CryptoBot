@@ -15,6 +15,7 @@ describe('SignalTable A11 history and identity', () => {
     createdAt: '2026-12-02T00:00:00Z', updatedAt: '2026-12-02T00:00:00Z', tpHit: true
   });
   function flushEmpty() {
+    for (const req of http.match(r => r.url.endsWith('/signals/top'))) req.flush([]);
     for (const req of http.match(r => r.url.includes('/api/v1/signals/filtered?'))) {
       const params = new URL(req.request.url, 'http://localhost').searchParams;
       req.flush({ items: [], page: Number(params.get('page')), pageSize: Number(params.get('pageSize')),

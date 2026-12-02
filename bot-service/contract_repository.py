@@ -15,7 +15,7 @@ from pymongo.read_concern import ReadConcern
 from pymongo.write_concern import WriteConcern
 
 from signal_contract import (ContractError, RETENTION_DAYS, TERMINAL, canonical, digest, evidence_fingerprint,
-                             require, scope_key, utc, validate_contract, validate_evaluation, validate_deferred_outcome)
+                             require, require_fresh_analysis, scope_key, utc, validate_contract, validate_evaluation, validate_deferred_outcome)
 
 
 class ObservationConflict(ContractError):
@@ -209,6 +209,7 @@ class ContractRepository:
                 result = WriteResult("ignored_stale", reservation["activeSignalId"], None)
                 self._receipt(candidate, key, result, session)
                 return result
+            require_fresh_analysis(candidate["timeframe"], observation["candleClosedAt"], candidate["publishedAt"])
             require(utc(candidate["publishedAt"]) <= now < utc(candidate["validUntil"]), "Candidate is not currently valid")
             active_id = reservation["activeSignalId"]
             active = self.signals.find_one({"_id": ObjectId(active_id)}, session=session) if active_id else None

@@ -6,6 +6,14 @@ import math
 import re
 
 VALIDITY = {"15m": 14400, "1h": 86400, "4h": 345600, "1d": 1209600}
+CANDLE_SECONDS = {'15m': 900, '1h': 3600, '4h': 14400, '1d': 86400}
+
+def require_fresh_analysis(timeframe, candle_closed_at, as_of):
+    age = utc(as_of) - utc(candle_closed_at)
+    require(timedelta(0) <= age <= timedelta(seconds=CANDLE_SECONDS[timeframe]),
+            'Analysis candle is stale or unfinished')
+
+
 RETENTION_DAYS = {"15m": 3, "1h": 7, "4h": 15, "1d": 30}
 TERMINAL = {"tp_hit", "sl_hit", "superseded", "expired", "ambiguous"}
 IMMUTABLE = ("schemaVersion", "signalId", "venue", "market", "symbol", "timeframe",

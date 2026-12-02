@@ -5,7 +5,7 @@ from contract_candidate import build_candidate, strategy_definition
 from contract_repository import ContractRepository, StaleRevision
 from history_provider import BinanceHistoryProvider
 from outcome_evaluator import evaluate, stamp
-from signal_contract import require, utc, TERMINAL
+from signal_contract import require, utc, TERMINAL, require_fresh_analysis
 from signal_migration import TTL_NAME, TTL_FILTER, RECEIPT_TTL_NAME
 from legacy_retention import is_verified_legacy_ttl
 from work_budget import checkpoint
@@ -90,6 +90,7 @@ class V1Pipeline:
 
     def save_analysis(self, analysis, frame):
         analyzed_at = stamp(self.clock())
+        require_fresh_analysis(analysis['timeframe'], stamp(analysis['opened_at']), analyzed_at)
         quote = self.get_json('/api/v3/ticker/price', {'symbol': analysis['symbol']})
         require(quote.get('symbol') == analysis['symbol'], 'Quote symbol mismatch')
         quote_at = stamp(self.clock())

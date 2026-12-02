@@ -17,8 +17,12 @@ export class SignalService {
     return this.http.get<Signal[]>(`${this.apiUrl}`);
   }
 
-  getTopSignals(): Observable<Signal[]> {
-    return this.http.get<Signal[]>(`${this.apiUrl}/top`);
+  getTopSignals(filter: SignalFilter): Observable<Signal[]> {
+    const params: Record<string, string> = { timeframe: filter.timeframe };
+    if (filter.symbol) params['symbol'] = filter.symbol;
+    if (filter.direction) params['direction'] = filter.direction;
+    if (filter.minStrength != null) params['minStrength'] = String(filter.minStrength);
+    return this.http.get<Signal[]>(`${this.apiUrl}/top`, { params });
   }
 
   getFilteredSignals(filter: SignalFilter): Observable<SignalPagedResponse> {

@@ -2,7 +2,7 @@
 from copy import deepcopy
 from datetime import timedelta
 from bson import ObjectId
-from signal_contract import VALIDITY, observation_id, utc, validate_contract
+from signal_contract import VALIDITY, observation_id, utc, validate_contract, require_fresh_analysis
 
 
 def strategy_definition(revision):
@@ -44,6 +44,7 @@ def strategy_definition(revision):
 def build_candidate(analysis, row, strategy, *, analyzed_at, quote_price, quote_at, published_at, signal_id=None):
     from signals import calculate_atr_based_levels
     from outcome_evaluator import EVALUATION_VERSION, stamp
+    require_fresh_analysis(analysis['timeframe'], stamp(analysis['opened_at']), published_at)
     levels = calculate_atr_based_levels(quote_price, analysis['atr'], analysis['direction'], analysis['timeframe'])
     indicators = {dest: float(row[source]) for dest, source in {
         'ema20': 'ema20', 'ema50': 'ema50', 'ema200': 'ema200', 'rsi': 'rsi',

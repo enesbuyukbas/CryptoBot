@@ -40,3 +40,19 @@ class CandidateTests(unittest.TestCase):
                 with self.subTest(value=value), self.assertRaises(ValueError):
                     build_candidate(self.analysis, self.row, strategy_definition('a' * 40),
                                     quote_price=value, **self.times)
+
+    def test_stale_analysis_rejected_at_publication_for_every_timeframe(self):
+        from datetime import timedelta
+        from signal_contract import CANDLE_SECONDS, ContractError, require_fresh_analysis
+        from outcome_evaluator import stamp
+        for tf, seconds in CANDLE_SECONDS.items():
+            close = utc(self.times['analyzed_at'])
+            require_fresh_analysis(tf, stamp(close), stamp(close + timedelta(seconds=seconds)))
+            with self.assertRaises(ContractError):
+                require_fresh_analysis(tf, stamp(close), stamp(close + timedelta(seconds=seconds, milliseconds=1)))
+            with self.assertRaises(ContractError):
+                require_fresh_analysis(tf, stamp(close), stamp(close - timedelta(milliseconds=1)))
+        delayed = dict(self.times)
+        delayed['published_at'] = stamp(utc(delayed['published_at']) + timedelta(days=1))
+        with self.assertRaises(ContractError):
+            build_candidate(self.analysis, self.row, EXAMPLES['open']['strategy'], quote_price=100, **delayed)

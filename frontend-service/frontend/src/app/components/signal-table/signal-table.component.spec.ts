@@ -38,6 +38,7 @@ describe('SignalTableComponent', () => {
     expect(requests.some(request => request.request.url.includes('status=closed'))).toBeTrue();
 
     for (const request of requests) {
+      if (request.request.url.endsWith('/signals/top')) { request.flush([]); continue; }
       const params = new URL(request.request.url, 'http://localhost').searchParams;
       request.flush({
         items: [],
@@ -48,6 +49,7 @@ describe('SignalTableComponent', () => {
         timeframe: params.get('timeframe')
       });
     }
+    http.expectOne(r => r.url.endsWith('/signals/top')).flush([]);
     fixture.detectChanges();
 
     expect(component.isLoading).toBeFalse();
@@ -70,9 +72,10 @@ describe('SignalTableComponent A08 data lifecycle', () => {
     rewardAmount: 10, atr: 2, openedAt: '2026-12-01T00:00:00Z',
     createdAt: '2026-12-01T00:00:00Z', updatedAt: '2026-12-01T00:00:00Z'
   });
-  const queries = () => http.match(r => r.url.includes('/api/v1/signals/filtered?'));
+  const queries = () => http.match(r => r.url.includes('/api/v1/signals/filtered?') || r.url.endsWith('/signals/top'));
   function flushLists(items: Signal[] = []) {
     for (const request of queries()) {
+      if (request.request.url.endsWith('/signals/top')) { request.flush(items); continue; }
       const params = new URL(request.request.url, 'http://localhost').searchParams;
       request.flush({ items, page: Number(params.get('page')), pageSize: Number(params.get('pageSize')),
         totalCount: items.length, totalPages: items.length ? 1 : 0 });
@@ -93,6 +96,27 @@ describe('SignalTableComponent A08 data lifecycle', () => {
   afterEach(() => {
     fixture.destroy();
     http.verify({ ignoreCancelled: true });
+  });
+
+  it('requests server-ranked top signals with every filter and preserves server order', () => {
+    fixture.detectChanges(); flushLists();
+    component.selectedTimeframe = '4h';
+    component.symbolSearch = 'BTC USDT&X';
+    component.selectedDirection = 'SELL';
+    component.minStrength = 70;
+    component.currentPage = 12;
+    component.loadFilteredSignals();
+    const top = http.expectOne(r => r.url.endsWith('/signals/top'));
+    expect(top.request.params.get('timeframe')).toBe('4h');
+    expect(top.request.params.get('symbol')).toBe('BTC USDT&X');
+    expect(top.request.params.get('direction')).toBe('SELL');
+    expect(top.request.params.get('minStrength')).toBe('70');
+    expect(top.request.params.has('page')).toBeFalse();
+    expect(top.request.params.has('pageSize')).toBeFalse();
+    const strongest = {...sample('4h'), id: 'outside-first-thousand', strength: 99};
+    top.flush([strongest]);
+    flushLists();
+    expect(component.top3Signals).toEqual([strongest]);
   });
 
   it('cancels obsolete requests across all lanes on timeframe change', () => {
@@ -144,6 +168,7 @@ describe('SignalTableComponent A08 data lifecycle', () => {
     const requests = queries();
     expect(requests.length).toBe(7);
     for (const request of requests) {
+      if (request.request.url.endsWith('/signals/top')) { request.flush([]); continue; }
       const params = new URL(request.request.url, 'http://localhost').searchParams;
       const closed = params.get('status') === 'closed';
       if (closed) expect(params.get('page')).toBe('2');

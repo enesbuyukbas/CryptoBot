@@ -71,7 +71,9 @@ class V1PipelineTests(unittest.TestCase):
         self.market.mode='missing'
         self.assertEqual(self.pipeline.check_outcomes()['status'],'partial')
         self.assertEqual(self.db.signal_v1.find_one()['contract']['status'],'open')
-        self.assertEqual(self.pipeline.save_analysis(self.analysis,self.calculated),'history_pending')
+        with patch.object(self.pipeline, 'get_json', side_effect=AssertionError('stale analysis must not request quote')):
+            with self.assertRaises(ContractError):
+                self.pipeline.save_analysis(self.analysis,self.calculated)
         self.assertEqual(self.db.signal_v1.count_documents({}),1)
 
     def test_activation_and_invalid_quote_fail_closed(self):

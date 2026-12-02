@@ -424,3 +424,16 @@ class RepositoryIntegrationTests(unittest.TestCase):
         self.now += timedelta(hours=1)
         self.assertEqual(self.repo.record_observation(old).action, 'duplicate')
         self.assertEqual(self.repo.observations.find_one({'_id': receipt['_id']})['expireAt'], receipt['expireAt'])
+
+    def test_writer_rejects_old_analysis_with_new_quote_without_any_writes(self):
+        c = candidate()
+        for field in ('observedAt',):
+            c['entry'][field] = stamp(utc(c['entry'][field]) + timedelta(hours=2))
+        for field in ('publishedAt', 'validUntil'):
+            c[field] = stamp(utc(c[field]) + timedelta(hours=2))
+        c['coverage']['from'] = c['entry']['observedAt']
+        with self.assertRaisesRegex(ContractError, 'stale'):
+            self.repo.record_observation(c)
+        self.assertEqual(self.repo.signals.count_documents({}), 0)
+        self.assertEqual(self.repo.observations.count_documents({}), 0)
+        self.assertEqual(self.repo.scopes.count_documents({}), 0)
