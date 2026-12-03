@@ -138,7 +138,18 @@ def metrics(trades):
         meanHoldingSessions=statistics.mean(t['heldSessions'] for t in trades) if trades else None)
 
 
-def run(scan, cache):
+def filter_flags(frame, flags, market_states):
+    """Exact-session context only. Unknown data never becomes a bearish state."""
+    result=list(flags); counts=Counter()
+    for i,selected in enumerate(flags):
+        if not selected: continue
+        state=market_states.get(str(frame.iloc[i]['session_date']))
+        counts['unknown' if state is None else 'allowed' if state else 'blocked'] += 1
+        result[i] = state is True
+    return result,dict(counts)
+
+
+def run(scan, cache, *, market_states=None):
     as_of = datetime.fromisoformat(scan['as_of'])
     end = as_of.astimezone(ISTANBUL).date()
     sessions = sorted(completed_sessions(date(2026,1,1), end, as_of=as_of, publication_delay=timedelta(minutes=15)))
@@ -173,10 +184,15 @@ def run(scan, cache):
             missingSessions=frame.attrs['missing_sessions'],
             sha256=hashlib.sha256(data).hexdigest(),baselineSellEvents=sells))
         for name, selected in flags.items():
+            original_count=sum(selected)
+            market_counts={}
+            if market_states is not None:
+                selected,market_counts=filter_flags(calculated,selected,market_states)
             for cost in SPEC['slippage_bps_each_side']:
                 trades, counts = simulate(calculated,selected,indices[0],cost)
                 results.append(dict(symbol=symbol,strategy=name,slippageBps=cost,
-                    candidateBars=sum(selected),failures=dict(failures.get(name,{})),trades=trades,counts=counts))
+                    candidateBars=sum(selected),unfilteredCandidateBars=original_count,
+                    marketFilterCounts=market_counts,failures=dict(failures.get(name,{})),trades=trades,counts=counts))
         print(symbol,flush=True)
     aggregates=[]
     midpoint=str(days[len(days)//2])
@@ -202,7 +218,7 @@ def run(scan, cache):
           'Signal available after daily publication; next-session open is a modeled fill, not observed execution',
           'No portfolio equity/drawdown inference: overlapping symbols have no shared capital model',
           'Chronological halves descriptive, not untouched validation; open trades excluded from closed metrics',
-          'No market/sector filter yet; baseline SELL events are not simulated'],
+          'Optional market context restricts new entries only; baseline SELL events are not simulated'],
         productionChanged=False)
 
 
