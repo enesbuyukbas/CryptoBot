@@ -69,7 +69,8 @@ def validate_observation(value):
     json.dumps(value, allow_nan=False)
 
 
-def build_observation(*, symbol, timeframe, as_of, row, signal, history, strategy, universe):
+def build_observation(*, symbol, timeframe, as_of, row, signal, history, strategy, universe,
+                      volume_average=None):
     if signal is not None and (signal['symbol'] != symbol or signal['timeframe'] != timeframe
                                or float(signal['price']) != float(row['close'])):
         raise ValueError('Signal does not match the analyzed instrument or candle price')
@@ -88,6 +89,13 @@ def build_observation(*, symbol, timeframe, as_of, row, signal, history, strateg
             'adx', 'plus_di', 'minus_di', 'macd', 'macd_signal', 'macd_hist', 'roc', 'volume')},
         history=deepcopy(history), strategy=deepcopy(strategy), universe=deepcopy(universe),
         publishable=False, outcomeEvidenceAllowed=False)
+    if volume_average is not None:
+        average = float(volume_average)
+        if not math.isfinite(average) or average < 0:
+            raise ValueError('Invalid observed average volume')
+        value['indicators']['volumeMean20'] = average
+        value['indicators']['volumeRatio'] = float(row['volume']) / average if average > 0 else None
+        value['indicatorContext'] = {'volumeMeanBars': 20, 'volumeMeanIncludesCurrentCandle': True}
     value['observationId'] = identifier(value)
     validate_observation(value)
     return value

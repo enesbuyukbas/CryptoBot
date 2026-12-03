@@ -85,7 +85,8 @@ def analyze_bist(payload, symbol, timeframe, *, universe, revision, as_of,
         'riskSettings': dict(TIMEFRAME_RISK_SETTINGS[timeframe]),
         'rocThreshold': TIMEFRAME_ROC_THRESHOLDS[timeframe]}
     return build_observation(symbol=symbol, timeframe=timeframe, as_of=as_of,
-        row=calculated.iloc[-1], signal=signal, history=history, strategy=strategy, universe=membership)
+        row=calculated.iloc[-1], signal=signal, history=history, strategy=strategy, universe=membership,
+        volume_average=calculated['volume'].tail(20).mean() if len(calculated)>=20 else None)
 
 
 def analyze_batch(jobs, **settings):
