@@ -18,6 +18,13 @@ RANGES = {'1d': '10y', '1h': '2y', '15m': '60d'}
 
 def summarize(payload, symbol, interval):
     require_bist_timeframe(interval)
+    return summarize_chart(payload, symbol, interval)
+
+
+def summarize_chart(payload, symbol, interval):
+    """Shape audit for source evidence, including 1m; not analysis capabilities."""
+    if interval not in ('1m', '15m', '1h', '1d'):
+        raise ValueError('Unsupported chart interval')
     chart = payload.get('chart', {})
     if chart.get('error') or not chart.get('result'):
         raise ValueError('Source returned no usable chart')
