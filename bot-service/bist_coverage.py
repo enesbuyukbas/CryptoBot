@@ -1,7 +1,7 @@
 """Explicit, read-only BIST100 daily research scan. Never publishes signals.
 
-Uses current KAP membership (not historical membership). Missing sessions before
-the first source row are reported separately, not assumed to be pre-IPO dates.
+Uses current KAP membership (not historical membership). Sessions before the
+first source row are excluded from the analysis window, not assumed pre-IPO.
 Run locally with --output pointing to a private research report directory.
 """
 import argparse
@@ -26,7 +26,17 @@ def evaluate(payload, symbol, *, as_of, allow_old_single_gap=False):
     timestamps = payload['chart']['result'][0].get('timestamp', [])
     first = datetime.fromtimestamp(timestamps[0], ISTANBUL).date().isoformat() if timestamps else None
     before = [day for day in audit['missing_sessions'] if first is not None and day < first]
+    # Validate the complete source first. Start at its first ROW, not first valid
+    # row: leading null candles must not be hidden by this window adjustment.
+    if first is not None:
+        available_start = max(kwargs['start'], date.fromisoformat(first))
+        if available_start <= kwargs['end'] and available_start != kwargs['start']:
+            kwargs['start'] = available_start
+            audit = audit_daily(payload, symbol, **kwargs)
     result = {**audit, 'first_source_date': first, 'missing_before_first_source_row': len(before),
+              'analysis_start': kwargs['start'].isoformat(),
+              'history_start_policy': 'first_source_row_within_reviewed_calendar',
+              'source_start_is_listing_date': False,
               'status': 'blocked', 'indicator_rows': 0}
     reasons = [key for key in ('missing_sessions', 'invalid_sessions', 'unexpected_sessions', 'adjustment_unknown')
                if audit[key]]

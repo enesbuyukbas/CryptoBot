@@ -62,3 +62,49 @@ class CoverageTests(unittest.TestCase):
             result = evaluate(fixture(), 'BIMAS', as_of=AS_OF)
         self.assertEqual(result['reasons'], ['indicator_failure'])
         self.assertEqual(result['status'], 'blocked')
+
+    def late_source(self):
+        payload = fixture()
+        source = payload['chart']['result'][0]
+        source['timestamp'] = source['timestamp'][-800:]
+        source['indicators']['quote'][0] = {k:v[-800:] for k,v in source['indicators']['quote'][0].items()}
+        source['indicators']['adjclose'][0]['adjclose'] = source['indicators']['adjclose'][0]['adjclose'][-800:]
+        return payload
+
+    def test_late_start_with_sufficient_real_history_is_analyzed(self):
+        result = evaluate(self.late_source(), 'BIMAS', as_of=AS_OF)
+        self.assertEqual(result['status'], 'indicators_ready')
+        self.assertEqual(result['indicator_rows'], 800)
+        self.assertGreater(result['missing_before_first_source_row'], 0)
+        self.assertEqual(result['missing_sessions'], [])
+        self.assertEqual(result['analysis_start'], result['first_source_date'])
+        self.assertFalse(result['source_start_is_listing_date'])
+
+    def test_leading_invalid_row_is_not_trimmed(self):
+        payload = self.late_source()
+        payload['chart']['result'][0]['indicators']['quote'][0]['close'][0] = None
+        result = evaluate(payload, 'BIMAS', as_of=AS_OF, allow_old_single_gap=True)
+        self.assertEqual(result['status'], 'blocked')
+        self.assertEqual(result['invalid_sessions'], [result['first_source_date']])
+
+    def test_internal_missing_session_still_blocks_late_source(self):
+        payload = self.late_source()
+        source = payload['chart']['result'][0]
+        source['timestamp'].pop(50)
+        for values in source['indicators']['quote'][0].values():
+            values.pop(50)
+        source['indicators']['adjclose'][0]['adjclose'].pop(50)
+        result = evaluate(payload, 'BIMAS', as_of=AS_OF, allow_old_single_gap=True)
+        self.assertEqual(result['status'], 'blocked')
+        self.assertEqual(len(result['missing_sessions']), 1)
+
+    def test_trailing_missing_session_still_blocks(self):
+        payload = self.late_source()
+        source = payload['chart']['result'][0]
+        source['timestamp'].pop()
+        for values in source['indicators']['quote'][0].values():
+            values.pop()
+        source['indicators']['adjclose'][0]['adjclose'].pop()
+        result = evaluate(payload, 'BIMAS', as_of=AS_OF)
+        self.assertEqual(result['status'], 'blocked')
+        self.assertIn('2026-12-02', result['missing_sessions'])
