@@ -9,11 +9,13 @@ import { SignalService } from '../../services/signal.service';
 import { BinancePriceService } from '../../services/binance-price.service';
 import { Signal } from '../../models/signal.model';
 import { SignalFilter, SignalPagedResponse, SignalMarket } from '../../models/signal-filter.model';
+import { environment } from '../../../environments/environment';
+import { BistPreviewComponent } from '../bist-preview/bist-preview.component';
 
 @Component({
   selector: 'app-signal-table',
   standalone: true,
-  imports: [TranslatePipe, CommonModule, FormsModule, CoinSymbolComponent],
+  imports: [TranslatePipe, CommonModule, FormsModule, CoinSymbolComponent, BistPreviewComponent],
   templateUrl: './signal-table.component.html',
   changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./signal-table.component.css', './market-selector.css']
@@ -41,6 +43,16 @@ export class SignalTableComponent implements OnInit, OnDestroy {
   allTimeframeSignals: Map<string, Signal[]> = new Map();
 
   selectedMarket: SignalMarket = 'spot';
+  readonly bistPreviewEnabled = !environment.production;
+  bistPreview = false;
+
+  showBistPreview(): void {
+    if (!this.bistPreviewEnabled) return;
+    this.bistPreview = true;
+    this.requests.forEach(request => request.unsubscribe());
+    this.requests.clear();
+    this.closeReasonPopover();
+  }
 
   // Filter state
   selectedTimeframe: '15m' | '1h' | '4h' | '1d' = '15m';
@@ -90,6 +102,7 @@ export class SignalTableComponent implements OnInit, OnDestroy {
     this.loadHistorySignals();
     this.loadMultiTimeframeData();
     this.priceRefreshInterval = setInterval(() => {
+      if (this.bistPreview) return;
       this.loadFilteredSignals(true);
       this.loadHistorySignals(true);
       this.loadMultiTimeframeData(true);
@@ -255,7 +268,8 @@ export class SignalTableComponent implements OnInit, OnDestroy {
   }
 
   onMarketChange(market: SignalMarket): void {
-    if (market === this.selectedMarket) return;
+    if (market === this.selectedMarket && !this.bistPreview) return;
+    this.bistPreview = false;
     this.requests.forEach(request => request.unsubscribe());
     this.requests.clear();
     this.selectedMarket = market;
