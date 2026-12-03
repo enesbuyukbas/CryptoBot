@@ -29,6 +29,52 @@ WINDOW = dict(start=at(10),through=at(10,15),as_of=at(11),publication_delay=time
 
 
 class SessionEvidenceTests(unittest.TestCase):
+    def test_absent_recent_bars_wait_for_publication_not_missing_data(self):
+        p = source(count=0)
+        _, report = audit_session_source(p, 'THYAO', '1m', **(WINDOW | {'as_of': at(10,15)}))
+        self.assertEqual(report['coverageStatus'], 'awaiting_publication')
+        self.assertEqual(report['missingEvidence'], [])
+        self.assertEqual(report['awaitingPublication'], report['gaps'])
+        self.assertFalse(report['rangeCoverageComplete'])
+        with self.assertRaises(ValueError):
+            prepare_session_evidence(p, 'THYAO', '1m', price_basis_verified=True,
+                                     **(WINDOW | {'as_of': at(10,15)}))
+
+    def test_mature_gap_and_pending_tail_are_separate(self):
+        _, report = audit_session_source(source(count=5), 'THYAO', '1m',
+                                         **(WINDOW | {'as_of': at(10,22)}))
+        def window(a, b):
+            return {'from': a.astimezone(timezone.utc).isoformat(),
+                    'to': b.astimezone(timezone.utc).isoformat()}
+        self.assertEqual(report['missingEvidence'], [window(at(10,5), at(10,7))])
+        self.assertEqual(report['awaitingPublication'], [window(at(10,7), at(10,15))])
+        self.assertEqual(report['coverageStatus'], 'incomplete')
+
+    def test_late_arrival_resolves_wait_without_synthetic_prices(self):
+        _, before = audit_session_source(source(count=0), 'THYAO', '1m',
+                                         **(WINDOW | {'as_of': at(10,15)}))
+        _, after = audit_session_source(source(), 'THYAO', '1m', **WINDOW)
+        self.assertEqual(before['coverageStatus'], 'awaiting_publication')
+        self.assertEqual(after['coverageStatus'], 'complete')
+        self.assertEqual(after['missingEvidence'] + after['awaitingPublication'], [])
+
+    def test_hourly_publication_uses_half_hour_grid(self):
+        p = source('1h', at(10,30), count=1)
+        args = dict(start=at(10,30), through=at(11,30), as_of=at(11,44),
+                    publication_delay=timedelta(minutes=15))
+        _, report = audit_session_source(p, 'THYAO', '1h', **args)
+        self.assertEqual(report['coverageStatus'], 'awaiting_publication')
+        _, report = audit_session_source(p, 'THYAO', '1h', **(args | {'as_of': at(11,45)}))
+        self.assertEqual(report['coverageStatus'], 'complete')
+
+    def test_order_collection_is_not_a_required_missing_bar(self):
+        args = WINDOW | {'start': at(9,40), 'through': at(10)}
+        _, report = audit_session_source(source(start=at(9,55), count=5), 'THYAO', '1m', **args)
+        self.assertTrue(report['rangeCoverageComplete'])
+        # Missing matching data from 09:55 onward must still block coverage.
+        _, report = audit_session_source(source(count=0), 'THYAO', '1m', **args)
+        self.assertEqual(report['gaps'][0]['from'], at(9,55).astimezone(timezone.utc).isoformat())
+
     def test_complete_interval_requires_separate_price_verification(self):
         p = source(); original = copy.deepcopy(p)
         ranges, report = audit_session_source(p,'THYAO','1m',**WINDOW)

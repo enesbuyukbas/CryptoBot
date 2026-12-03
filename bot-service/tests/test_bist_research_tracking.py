@@ -1,12 +1,26 @@
 import copy
 import unittest
-from datetime import timedelta
+from datetime import timedelta, timezone
 
 from bist_tracking_fixtures import local, observation, evidence, PriceRange
 from bist_research_tracking import evaluate_research, session_segments
 
 
 class BistTrackingTests(unittest.TestCase):
+    def test_opening_order_collection_requires_no_execution_bars(self):
+        start, end = local(hour=9, minute=40), local(hour=9, minute=55)
+        self.assertEqual(session_segments(start, end), [])
+        result = evaluate_research(observation(start), evidence(), through=end, evaluated_at=end)
+        self.assertEqual(result['checkedThrough'], end.astimezone(timezone.utc).isoformat())
+        self.assertEqual(result['phase'], 'market_closed')
+
+    def test_opening_matching_is_still_required(self):
+        start, end = local(hour=9, minute=40), local(hour=10)
+        result = evaluate_research(observation(start), evidence(), through=end, evaluated_at=end)
+        self.assertEqual(result['phase'], 'awaiting_evidence')
+        self.assertEqual(result['uncertainInterval']['from'],
+                         local(hour=9, minute=55).astimezone(timezone.utc).isoformat())
+
     def test_weekend_and_overnight_are_not_missing_data(self):
         # Friday close through Monday opening, no eligible trading interval.
         start, end = local(4,18,10), local(7,9,40)

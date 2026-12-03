@@ -11,7 +11,7 @@ import math
 from bist_observation import validate_observation, stamp
 from bist_reference import ISTANBUL, HALF, session_close
 
-VERSION = 'bist-session-research-ranges-v1'
+VERSION = 'bist-session-research-ranges-v2'
 
 
 @dataclass(frozen=True)
@@ -56,7 +56,10 @@ def session_segments(start, end):
     while day <= last:
         bounds = session_bounds(day)
         if bounds:
-            left, right = max(start, bounds[0]), min(end, bounds[1])
+            # 09:40-09:55 collects opening orders, not executions. Keep
+            # 09:55 onward: auction matching can execute before 10:00.
+            execution_start = datetime.combine(day, time(9, 55), ISTANBUL)
+            left, right = max(start, execution_start), min(end, bounds[1])
             if left < right:
                 result.append((left.astimezone(timezone.utc), right.astimezone(timezone.utc)))
         day += timedelta(days=1)

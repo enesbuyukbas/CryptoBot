@@ -75,10 +75,30 @@ def audit_session_source(payload, symbol, interval, *, start, through, as_of, pu
             cursor = min(right, item.end)
         if cursor < right:
             gaps.append({'from': stamp(cursor), 'to': stamp(right)})
+    # An absent bar cannot be overdue until its complete grid interval plus
+    # the caller's publication allowance has elapsed. This also covers bars
+    # missing entirely from the payload, not just rows marked unfinished.
+    duration = int(DURATIONS[interval].total_seconds())
+    offset = 1800 if interval == '1h' else 0
+    available_at = (as_of - publication_delay).timestamp()
+    mature_through = datetime.fromtimestamp(
+        math.floor((available_at - offset) / duration) * duration + offset,
+        timezone.utc)
+    missing, waiting = [], []
+    for gap in gaps:
+        left, right = datetime.fromisoformat(gap['from']), datetime.fromisoformat(gap['to'])
+        boundary = max(left, min(right, mature_through))
+        if left < boundary:
+            missing.append({'from': stamp(left), 'to': stamp(boundary)})
+        if boundary < right:
+            waiting.append({'from': stamp(boundary), 'to': stamp(right)})
     report = {'symbol': symbol, 'interval': interval, 'requestedFrom': stamp(start),
               'requestedThrough': stamp(through), 'source': 'yahoo_chart_research',
               'requiredSessionSegments': [{'from': stamp(a), 'to': stamp(b)} for a, b in required],
               'acceptedRanges': len(ranges), 'gaps': gaps, 'excluded': excluded,
+              'missingEvidence': missing, 'awaitingPublication': waiting,
+              'coverageStatus': 'incomplete' if missing else 'awaiting_publication' if waiting else 'complete',
+              'publicationDelaySeconds': publication_delay.total_seconds(),
               'rangeCoverageComplete': not gaps, 'priceBasisVerified': False,
               'outcomeEvidenceReady': False, 'productionReady': False}
     return tuple(ranges), report
