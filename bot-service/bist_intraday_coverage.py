@@ -117,6 +117,7 @@ def aggregate(rows, universe_count):
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--output',type=Path,required=True)
+    parser.add_argument('--cache-dir',type=Path,help='Optional local raw snapshots for offline verification')
     args=parser.parse_args()
     now=datetime.now(timezone.utc)
     rows=[]
@@ -125,6 +126,8 @@ def main():
         response=session.get(KAP_URL,timeout=20);response.raise_for_status()
         universe=parse_kap_bist100(response.content.decode('utf-8'),fetched_at=now)
         args.output.parent.mkdir(parents=True,exist_ok=True)
+        if args.cache_dir:
+            args.cache_dir.mkdir(parents=True,exist_ok=True)
         for symbol in universe['symbols']:
             stop=False
             for interval in ('15m','1h'):
@@ -132,7 +135,12 @@ def main():
                     response=session.get('https://query1.finance.yahoo.com/v8/finance/chart/'+symbol+'.IS',
                         params={'interval':interval,'range':RANGES[interval]},timeout=20)
                     response.raise_for_status()
-                    row=inspect_intraday(response.json(),symbol,interval,as_of=now)
+                    payload=response.json()
+                    if args.cache_dir:
+                        (args.cache_dir/f'{symbol}-{interval}.json').write_text(
+                            json.dumps({'fetched_at':datetime.now(timezone.utc).isoformat(),
+                                        'payload':payload}),encoding='utf-8')
+                    row=inspect_intraday(payload,symbol,interval,as_of=now)
                 except requests.HTTPError as exc:
                     row={'symbol':symbol,'interval':interval,'error_type':'HTTPError','http_status':exc.response.status_code}
                     stop=exc.response.status_code in (401,403,429)
