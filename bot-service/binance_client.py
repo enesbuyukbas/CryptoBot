@@ -7,7 +7,7 @@ from http_client import get as http_get
 from work_budget import DeadlineExceeded
 from datetime import datetime, timezone
 from math import isfinite
-from market_contract import SPOT, require_market
+from market_contract import SPOT, require_binance_market
 from config import FUTURES_URL
 from typing import List, Optional
 
@@ -142,7 +142,7 @@ def fetch_klines(symbol: str, interval: str, limit: int = CANDLE_LIMIT, *, raise
         - volume: İşlem hacmi
         - close_time: Mumun kapanış zamanı (datetime)
     """
-    require_market(market)
+    require_binance_market(market)
     endpoint = '/api/v3/klines' if market == SPOT else '/fapi/v1/klines'
     base_url = SPOT_URL if market == SPOT else FUTURES_URL
     durations = {'15m': 900000, '1h': 3600000, '4h': 14400000, '1d': 86400000}

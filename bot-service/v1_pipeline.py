@@ -8,12 +8,12 @@ from outcome_evaluator import evaluate, stamp
 from signal_contract import require, utc, TERMINAL, require_fresh_analysis
 from runtime_schema import validate_retention_indexes
 from work_budget import checkpoint
-from market_contract import SPOT, require_market
+from market_contract import SPOT, require_binance_market
 
 
 class V1Pipeline:
     def __init__(self, database, get_json, revision, *, clock=None, market=SPOT):
-        self.market = require_market(market)
+        self.market = require_binance_market(market)
         require(isinstance(revision, str) and re.fullmatch('[a-f0-9]{40}', revision),
                 'SIGNAL_IMPLEMENTATION_REVISION must identify the deployed source commit')
         self.clock = clock or (lambda: datetime.now(timezone.utc))
@@ -136,7 +136,7 @@ class V1Pipeline:
 
 
 def configured_pipeline(*, market=SPOT):
-    require_market(market)
+    require_binance_market(market)
     import os
     from config import SPOT_URL, FUTURES_URL, REQUEST_TIMEOUT, MAX_RETRIES, RETRY_DELAY
     from repository import get_db

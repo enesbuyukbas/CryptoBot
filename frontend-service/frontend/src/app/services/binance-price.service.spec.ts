@@ -2,6 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideHttpClient, withXhr } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { BinancePriceService } from './binance-price.service';
+import { SignalMarket } from '../models/signal-filter.model';
 
 describe('BinancePriceService refresh', () => {
   let service: BinancePriceService;
@@ -12,6 +13,17 @@ describe('BinancePriceService refresh', () => {
     http = TestBed.inject(HttpTestingController);
   });
   afterEach(() => http.verify());
+  it('rejects non-Binance markets without HTTP or an empty success', () => {
+    for (const symbols of [[], ['THYAO']]) {
+      let failed = false;
+      service.getPrices(symbols, false, 'equity' as SignalMarket).subscribe({
+        next: () => fail('Unsupported market must not produce Binance prices'),
+        error: () => failed = true
+      });
+      expect(failed).toBeTrue();
+    }
+    http.expectNone(() => true);
+  });
   it('isolates identical symbols and caches by market without a Futures symbols parameter', () => {
     service.getPrices(['BTCUSDT']).subscribe(p => expect(p.get('BTCUSDT')).toBe(100));
     const spot = http.expectOne(r => r.url.startsWith('https://api.binance.com/'));

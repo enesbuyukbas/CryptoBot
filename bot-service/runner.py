@@ -14,7 +14,7 @@ from config import TIMEFRAMES
 from jobs import check_signal_outcomes, run_job_for_all_timeframes
 from repository import init_indexes, get_db
 from work_budget import WorkBudget, DeadlineExceeded
-from market_contract import SPOT, run_slot, require_market
+from market_contract import SPOT, run_slot, require_market, require_binance_market
 
 logger = logging.getLogger(__name__)
 # Lambda already configures a root handler; basicConfig alone may leave INFO hidden.
@@ -61,7 +61,7 @@ def persist_run(report):
 
 def execute_run(timeframe, *, seconds=DEFAULT_RUN_SECONDS, show_top=None, mode=None, pipeline=None, market=SPOT):
     try:
-        require_market(market)
+        require_binance_market(market)
     except ValueError:
         return {'status': 'error', 'reason': 'invalid_market'}
     mode = mode or os.environ.get('SIGNAL_PIPELINE_MODE', 'disabled')

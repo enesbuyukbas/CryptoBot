@@ -6,7 +6,7 @@ from threading import RLock
 from outcome_evaluator import History, Interval, Trade, stamp
 from signal_contract import require, utc
 from work_budget import checkpoint, DeadlineExceeded
-from market_contract import SPOT, require_market
+from market_contract import SPOT, require_binance_market
 
 
 def millis(text):
@@ -19,7 +19,7 @@ def timestamp(ms):
 
 class BinanceHistoryProvider:
     def __init__(self, get_json, *, max_trade_pages=20, max_cached_minutes=512, max_cached_trades=10000, market=SPOT, clock=None):
-        self.market = require_market(market)
+        self.market = require_binance_market(market)
         self.clock = clock or (lambda: datetime.now(timezone.utc))
         self.prefix = "/api/v3" if market == SPOT else "/fapi/v1"
         self.get_json = get_json
