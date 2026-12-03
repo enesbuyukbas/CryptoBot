@@ -41,9 +41,10 @@ def compare_intervals(fifteen, hourly, symbol, *, as_of, publication_delay):
     if not small:
         return {'symbol': symbol, 'comparisons': [], 'interior_compared': 0,
                 'interior_mismatches': 0, 'production_ready': False}
+    first_day, last_day = min(small).date(), max(small).date()
     for stamp, hourly_row in sorted(large.items()):
         # Restrict comparisons to overlapping source dates, never invent evidence.
-        if not min(small).date() <= stamp.date() <= max(small).date():
+        if not first_day <= stamp.date() <= last_day:
             continue
         close = session_close(stamp.date())
         if close is None:
