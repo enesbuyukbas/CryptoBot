@@ -17,6 +17,7 @@ import requests
 from bist_data_probe import summarize, RANGES
 from bist_reference import ISTANBUL, KAP_URL, HALF, session_close, parse_kap_bist100
 from bist_market_policy import bist_capabilities
+from bist_intraday_history import audit_intraday
 
 
 def inspect_intraday(payload, symbol, interval, *, as_of):
@@ -79,6 +80,13 @@ def inspect_intraday(payload, symbol, interval, *, as_of):
                   four_hour_minimum=750, four_hour_ready=False,
                   full_sessions_examined=full_sessions_examined if interval=='15m' else None,
                   missing_or_invalid_15m_grid_slots=missing_15m_slots if interval=='15m' else None)
+    if source.get('timestamp'):
+        start = datetime.fromtimestamp(source['timestamp'][0], ISTANBUL).date()
+        end = as_of.astimezone(ISTANBUL).date()
+        if start <= end:
+            audit, _ = audit_intraday(payload, symbol, interval, start=start, end=end,
+                                     as_of=as_of, publication_delay=timedelta(minutes=15))
+            result['continuous_interior_audit'] = audit
     return result
 
 
@@ -93,6 +101,11 @@ def aggregate(rows, universe_count):
             'meets_1000_row_count_only':sum(r['meets_1000_row_count_only'] for r in good),
             'min_nominal_closed_rows':min(counts,default=None),'max_nominal_closed_rows':max(counts,default=None),
             'symbols_with_invalid_rows':sum(r['invalid_rows']>0 for r in good)}
+        audits = [r['continuous_interior_audit'] for r in good if 'continuous_interior_audit' in r]
+        summary[interval]['continuous_interior_audited'] = len(audits)
+        summary[interval]['continuous_interior_complete'] = sum(a['interior_grid_complete'] for a in audits)
+        summary[interval]['continuous_interior_complete_with_1000_rows'] = sum(
+            a['interior_grid_complete'] and a['accepted_rows'] >= 1000 for a in audits)
     candidates = [r['four_hour_complete_grid_candidates'] for r in rows if r['interval']=='15m' and 'error_type' not in r]
     summary['4h'] = {'status':'excluded_from_bist_scope', 'diagnostic_only':True,
         'source':'15m continuous-session grids, excludes auctions and half days',
