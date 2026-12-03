@@ -58,6 +58,23 @@ class IntradayHistoryTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 prepare_intraday_history(p, 'THYAO', '15m', minimum=1, **window())
 
+    def test_hourly_appended_closing_quote_is_excluded_not_an_hour(self):
+        p = payload('1h'); source = p['chart']['result'][0]
+        stamp = datetime(2026, 12, 2, 18, tzinfo=ISTANBUL)
+        source['timestamp'].append(int(stamp.timestamp()))
+        for values in source['indicators']['quote'][0].values():
+            values.append(None)
+        original = copy.deepcopy(p)
+        frame, report = prepare_intraday_history(p, 'THYAO', '1h', minimum=1, **window())
+        self.assertEqual(len(frame), 7)
+        self.assertEqual(report['excluded_boundary'], [stamp.isoformat()])
+        self.assertTrue(report['interior_grid_complete'])
+        self.assertEqual(p, original)
+        # An arbitrary post-session time must still fail the audit.
+        source['timestamp'][-1] += 60
+        report, _ = audit_intraday(p, 'THYAO', '1h', **window())
+        self.assertEqual(len(report['unexpected']), 1)
+
     def test_invalid_in_session_is_not_silently_dropped(self):
         p = payload(); p['chart']['result'][0]['indicators']['quote'][0]['close'][4] = None
         report, _ = audit_intraday(p, 'THYAO', '15m', **window())

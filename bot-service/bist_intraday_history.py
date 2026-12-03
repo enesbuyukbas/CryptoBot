@@ -91,7 +91,7 @@ def audit_intraday(payload, symbol, interval, *, start, end, as_of, publication_
         elif session_close(stamp.date()) is not None:
             # Only explicit auction/boundary slots are known exclusions.
             boundary = ({time(9, 30), time(9, 45), time(18)} if interval == '15m'
-                        else {time(9, 30), time(17, 30)})
+                        else {time(9, 30), time(17, 30), time(18)})
             if stamp.date() in HALF:
                 # Vendor may retain its regular afternoon grid as null slots.
                 full_grid = (stamp.second == 0 and stamp.microsecond == 0 and
