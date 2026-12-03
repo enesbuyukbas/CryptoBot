@@ -1,7 +1,8 @@
 """Offline, long-only BIST daily hypothesis comparison. Never a live strategy.
 
-Fixed hypotheses, common clean-data cohort, next-session entries, no synthetic
-bars. Adjusted Yahoo candles support exploratory simulations, NOT verified fills.
+Fixed hypotheses, observed-data coverage, next-session entries, no synthetic
+bars. Missing-session outcomes are unresolved. Adjusted Yahoo candles support
+exploratory simulations, NOT verified fills.
 No network, broker, database, production registration, or parameter optimization.
 """
 import argparse
@@ -13,15 +14,14 @@ import logging
 from pathlib import Path
 import statistics
 
-from bist_daily_history import prepare_daily_history
 from bist_reference import ISTANBUL, completed_sessions
 from bist_analysis import require_member
-from indicators import add_indicators
 from signals import generate_signal
+from bist_daily_observed import prepare_observed_history, observed_indicators, SIGNAL_HISTORY
 
 SPEC = {
-    'version': 'bist-daily-hypotheses-v1', 'direction': 'long-only',
-    'evaluation_sessions': 120, 'warmup_bars': 750,
+    'version': 'bist-daily-hypotheses-observed-v2', 'direction': 'long-only',
+    'evaluation_sessions': 120, 'warmup_bars': SIGNAL_HISTORY,
     'pullback': 'close > EMA50 > EMA200; prior close within 0.5 prior ATR of prior EMA20; close > prior high and EMA20; RSI 40..65; ADX >=20; volume >= prior 20-bar mean',
     'breakout': 'close > prior 20-bar high and EMA50 > EMA200; ADX >=20; volume >=1.2 times prior 20-bar mean',
     'entry': 'next session open; cancel if more than 1 signal ATR away from signal close or zero volume / flat bar',
@@ -34,7 +34,7 @@ SPEC = {
 
 
 def features(frame):
-    result = add_indicators(frame, '1d')
+    result = observed_indicators(frame)
     if result is None:
         raise ValueError('Indicators unavailable')
     result['prior_high20'] = result['high'].shift(1).rolling(20).max()
@@ -89,6 +89,13 @@ def simulate(frame, flags, start, slip_bps):
     position = None
     for i in range(start+1, len(frame)):
         row = frame.iloc[i]
+        if 'session_ordinal' in frame and row['session_ordinal'] != frame.iloc[i-1]['session_ordinal']+1:
+            if position is not None:
+                counts['unresolved_gap_positions'] += 1
+                position = None
+            if flags[i-1]: counts['gap_entry_skipped'] += 1
+            # Never infer an entry, stop or target through missing evidence.
+            continue
         if position is None and flags[i-1]:
             signal = frame.iloc[i-1]
             if (not executable_proxy(row) or
@@ -145,11 +152,12 @@ def run(scan, cache):
         payload = json.loads(data)['payload']
         try:
             first = datetime.fromtimestamp(payload['chart']['result'][0]['timestamp'][0], ISTANBUL).date()
-            frame = prepare_daily_history(payload,symbol,start=max(date(2023,1,1), first),end=end,
+            frame = prepare_observed_history(payload,symbol,start=max(date(2023,1,1), first),end=end,
                 as_of=as_of,publication_delay=timedelta(minutes=15))
             indices = [i for i,d in enumerate(frame['session_date']) if d in days]
-            if len(indices)!=len(days) or indices[0] < SPEC['warmup_bars']-1:
-                raise ValueError('Insufficient common-window warmup or coverage')
+            indices = [i for i in indices if i >= SPEC['warmup_bars']-1]
+            if not indices:
+                raise ValueError('Daily strategy EMA200 unavailable; partial indicator analysis remains possible')
         except (ValueError, KeyError, IndexError, TypeError) as exc:
             excluded.append(dict(symbol=symbol,reason=str(exc)))
             continue
@@ -161,7 +169,9 @@ def run(scan, cache):
             for name, selected in choices.items(): flags[name][i]=selected
             for name in failures: failures[name].update(diagnostic[name])
             sells += diagnostic['baselineSell']
-        accepted.append(dict(symbol=symbol,bars=len(frame),sha256=hashlib.sha256(data).hexdigest(),baselineSellEvents=sells))
+        accepted.append(dict(symbol=symbol,bars=len(frame),evaluatedBars=len(indices),
+            missingSessions=frame.attrs['missing_sessions'],
+            sha256=hashlib.sha256(data).hexdigest(),baselineSellEvents=sells))
         for name, selected in flags.items():
             for cost in SPEC['slippage_bps_each_side']:
                 trades, counts = simulate(calculated,selected,indices[0],cost)
@@ -185,7 +195,8 @@ def run(scan, cache):
         periodSplit=midpoint,accepted=accepted,excluded=excluded,aggregates=aggregates,details=results,
         limitations=['Exploratory adjusted-price OHLC simulation; NOT verified trading performance',
           'Current XU100 membership and vendor snapshot: survivorship and revision bias',
-          'Clean-history cohort selection bias; synthetic history is never used',
+          'Variable per-symbol coverage; indicators count observed bars; no synthetic history',
+          'Positions crossing missing sessions are unresolved, not wins or losses',
           'No real spread, historical price-band/tick-size, auction, suspension or queue evidence',
           'Daily-bar intrabar sequence unknown: stop-first convention, no inferred exact touch time',
           'Signal available after daily publication; next-session open is a modeled fill, not observed execution',

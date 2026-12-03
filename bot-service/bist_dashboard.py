@@ -34,7 +34,10 @@ def build_snapshot(results, *, generated_at, assessments=None):
                 raise ValueError('Snapshot predates analysis')
             candidate = observation['candidate']
             row = dict(symbol=observation['symbol'], timeframe=observation['timeframe'],
-                       decision=observation['decision'], observationId=observation['observationId'],
+                       decision='blocked' if observation['decision']=='partial' else observation['decision'], observationId=observation['observationId'],
+                       analysisStatus=observation['decision'],
+                       availableIndicators={k:v for k,v in observation['indicators'].items() if v is not None},
+                       history=observation['history'],
                        analyzedAt=observation['analyzedAt'], candleClosedAt=observation['candleClosedAt'],
                        referencePrice=observation['referencePrice']['value'],
                        direction=candidate['direction'] if candidate else None,

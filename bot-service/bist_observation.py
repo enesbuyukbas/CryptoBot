@@ -48,8 +48,10 @@ def validate_observation(value):
             or not isinstance(price, (int, float)) or not math.isfinite(price) or price <= 0):
         raise ValueError('Invalid reference price')
     candidate = value['candidate']
-    if value['decision'] not in ('signal', 'no_signal') or (candidate is None) != (value['decision'] == 'no_signal'):
+    if value['decision'] not in ('signal', 'no_signal', 'partial') or (candidate is None) != (value['decision'] != 'signal'):
         raise ValueError('Invalid analysis decision')
+    if value['decision']=='partial' and value['history'].get('signalEvaluationAvailable') is not False:
+        raise ValueError('Partial analysis must declare unavailable signal evaluation')
     if candidate is not None:
         if candidate['direction'] not in ('BUY', 'SELL') or type(candidate['strength']) is not int or not 0 <= candidate['strength'] <= 100:
             raise ValueError('Invalid technical direction or strength')
@@ -81,8 +83,8 @@ def build_observation(*, symbol, timeframe, as_of, row, signal, history, strateg
         timeframe=timeframe, scopeKey=f'bist:equity:TRY:{symbol}:{timeframe}',
         analyzedAt=stamp(as_of), candleClosedAt=stamp(row['close_time']),
         referencePrice={'kind': 'closed_candle', 'value': float(row['close']), 'source': 'yahoo_chart_research'},
-        decision='no_signal' if signal is None else 'signal', candidate=candidate,
-        indicators={key: float(row[key]) for key in ('ema20', 'ema50', 'ema200', 'rsi', 'atr',
+        decision=('partial' if history.get('signalEvaluationAvailable') is False else 'no_signal') if signal is None else 'signal', candidate=candidate,
+        indicators={key: float(row[key]) if math.isfinite(float(row[key])) else None for key in ('ema20', 'ema50', 'ema200', 'rsi', 'atr',
             'adx', 'plus_di', 'minus_di', 'macd', 'macd_signal', 'macd_hist', 'roc', 'volume')},
         history=deepcopy(history), strategy=deepcopy(strategy), universe=deepcopy(universe),
         publishable=False, outcomeEvidenceAllowed=False)

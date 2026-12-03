@@ -60,16 +60,18 @@ class BistAnalysisTests(unittest.TestCase):
         self.assertEqual(result['decision'], 'no_signal')
         self.assertIsNone(result['candidate'])
 
-    def test_daily_estimate_is_opt_in_and_keeps_provenance(self):
+    def test_daily_invalid_bar_is_omitted_without_estimation(self):
         p = daily_fixture(); s = p['chart']['result'][0]
         index = next(i for i, t in enumerate(s['timestamp'])
                      if datetime.fromtimestamp(t, timezone.utc).date() == date(2024, 4, 9))
         s['indicators']['quote'][0]['close'][index] = None
-        with self.assertRaises(ValueError):
-            analyze_bist(p, 'BIMAS', '1d', **SETTINGS)
+        original=copy.deepcopy(p)
+        normal=analyze_bist(p, 'BIMAS', '1d', **SETTINGS)
         result = analyze_bist(p, 'BIMAS', '1d', allow_old_daily_gap=True, **SETTINGS)
-        self.assertEqual(result['history']['syntheticPriceRows'], 1)
-        self.assertTrue(result['history']['provenance']['gap_policy']['applied'])
+        self.assertEqual(result['history']['syntheticPriceRows'], 0)
+        self.assertIn('2024-04-09',result['history']['missingSessions'])
+        self.assertEqual(normal,result)
+        self.assertEqual(p,original)
         self.assertFalse(result['outcomeEvidenceAllowed'])
 
     def test_signal_maps_levels_and_direction_without_claiming_shortability(self):

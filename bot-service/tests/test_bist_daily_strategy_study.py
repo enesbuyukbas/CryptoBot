@@ -57,7 +57,7 @@ class DailyStrategyStudyTests(unittest.TestCase):
         frame=self.frame(30)
         frame.loc[20,'high']=999
         frame.loc[20,'volume']=999
-        with patch('bist_daily_strategy_study.add_indicators',side_effect=lambda f,t:f.copy()):
+        with patch('bist_daily_strategy_study.observed_indicators',side_effect=lambda f:f.copy()):
             full=features(frame)
             prefix=features(frame.iloc[:21])
         self.assertEqual(full.loc[20,'prior_high20'],101)
