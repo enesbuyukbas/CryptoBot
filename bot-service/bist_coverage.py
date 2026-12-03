@@ -1,0 +1,109 @@
+"""Explicit, read-only BIST100 daily research scan. Never publishes signals.
+
+Uses current KAP membership (not historical membership). Missing sessions before
+the first source row are reported separately, not assumed to be pre-IPO dates.
+Run locally with --output pointing to a private research report directory.
+"""
+import argparse
+from collections import Counter
+from datetime import date, datetime, timedelta, timezone
+import json
+from pathlib import Path
+import time
+
+import requests
+
+from bist_daily_audit import audit_daily
+from bist_daily_history import prepare_daily_history
+from bist_reference import ISTANBUL, KAP_URL, parse_kap_bist100
+from indicators import add_indicators
+
+
+def evaluate(payload, symbol, *, as_of):
+    kwargs = dict(start=date(2023, 1, 1), end=as_of.astimezone(ISTANBUL).date(),
+                  as_of=as_of, publication_delay=timedelta(minutes=15))
+    audit = audit_daily(payload, symbol, **kwargs)
+    timestamps = payload['chart']['result'][0].get('timestamp', [])
+    first = datetime.fromtimestamp(timestamps[0], ISTANBUL).date().isoformat() if timestamps else None
+    before = [day for day in audit['missing_sessions'] if first is not None and day < first]
+    result = {**audit, 'first_source_date': first, 'missing_before_first_source_row': len(before),
+              'status': 'blocked', 'indicator_rows': 0}
+    reasons = [key for key in ('missing_sessions', 'invalid_sessions', 'unexpected_sessions', 'adjustment_unknown')
+               if audit[key]]
+    if audit['valid_closed_rows'] < 750:
+        reasons.append('insufficient_history')
+    result['reasons'] = reasons
+    if reasons:
+        return result
+    frame = prepare_daily_history(payload, symbol, **kwargs)
+    analyzed = add_indicators(frame, '1d')
+    if analyzed is None or analyzed.empty:
+        result['reasons'] = ['indicator_failure']
+        return result
+    # Early rows contain warm-up NaNs; require usable latest indicator values.
+    required = ['ema20', 'ema50', 'ema200', 'rsi', 'atr', 'adx', 'plus_di', 'minus_di',
+                'macd', 'macd_signal', 'macd_hist', 'roc']
+    import math
+    if any(key not in analyzed.columns or not math.isfinite(float(analyzed.iloc[-1][key])) for key in required):
+        result['reasons'] = ['indicator_failure']
+        return result
+    result.update(status='indicators_ready', indicator_rows=len(analyzed),
+                  anchor_session=frame.attrs['anchor_session'])
+    return result
+
+
+def aggregate(rows, universe_count):
+    return {'universe_count': universe_count, 'attempted': len(rows),
+            'unattempted': universe_count-len(rows),
+            'statuses': dict(Counter(row['status'] for row in rows)),
+            'reasons': dict(Counter(reason for row in rows for reason in row.get('reasons', []))),
+            'invalid_session_frequency': dict(Counter(day for row in rows for day in row.get('invalid_sessions', []))),
+            'production_ready': False}
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--output', type=Path, required=True)
+    args = parser.parse_args()
+    as_of = datetime.now(timezone.utc)
+    session = requests.Session()
+    session.headers['User-Agent'] = 'CryptoBot-local-research/1.0'
+    response = session.get(KAP_URL, timeout=20)
+    response.raise_for_status()
+    universe = parse_kap_bist100(response.content.decode('utf-8'), fetched_at=as_of)
+    rows = []
+    args.output.parent.mkdir(parents=True, exist_ok=True)
+
+    def save():
+        report = {'as_of': as_of.isoformat(), 'universe': universe,
+                  'summary': aggregate(rows, len(universe['symbols'])), 'results': rows}
+        args.output.write_text(json.dumps(report, indent=2), encoding='utf-8')
+
+    for symbol in universe['symbols']:
+        try:
+            response = session.get('https://query1.finance.yahoo.com/v8/finance/chart/' + symbol + '.IS',
+                params={'interval': '1d', 'range': '5y', 'events': 'div,splits'}, timeout=20)
+            response.raise_for_status()
+            row = evaluate(response.json(), symbol, as_of=as_of)
+        except requests.HTTPError as exc:
+            status = exc.response.status_code
+            row = {'symbol': symbol, 'status': 'request_error', 'http_status': status}
+            rows.append(row)
+            save()
+            if status in (401, 403, 429):
+                print('Stopped on access/rate limit:', status, flush=True)
+                break
+            print(symbol, row['status'], status, flush=True)
+            time.sleep(1)
+            continue
+        except (ValueError, KeyError, IndexError, TypeError, requests.RequestException) as exc:
+            row = {'symbol': symbol, 'status': 'source_error', 'error_type': type(exc).__name__}
+        rows.append(row)
+        save()
+        print(len(rows), symbol, row['status'], row.get('valid_closed_rows', 0), flush=True)
+        time.sleep(1)
+    print(json.dumps(aggregate(rows, len(universe['symbols']))), flush=True)
+
+
+if __name__ == '__main__':
+    main()
