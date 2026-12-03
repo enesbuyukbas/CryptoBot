@@ -16,6 +16,7 @@ import requests
 
 from bist_data_probe import summarize, RANGES
 from bist_reference import ISTANBUL, KAP_URL, HALF, session_close, parse_kap_bist100
+from bist_market_policy import bist_capabilities
 
 
 def inspect_intraday(payload, symbol, interval, *, as_of):
@@ -82,7 +83,8 @@ def inspect_intraday(payload, symbol, interval, *, as_of):
 
 
 def aggregate(rows, universe_count):
-    summary = {'universe_count':universe_count,'requests_completed':len(rows),'production_ready':False}
+    summary = {'universe_count':universe_count,'requests_completed':len(rows),'production_ready':False,
+               'capabilities':bist_capabilities()}
     for interval in ('15m','1h'):
         selected = [r for r in rows if r['interval']==interval]
         good = [r for r in selected if 'error_type' not in r]
@@ -92,7 +94,8 @@ def aggregate(rows, universe_count):
             'min_nominal_closed_rows':min(counts,default=None),'max_nominal_closed_rows':max(counts,default=None),
             'symbols_with_invalid_rows':sum(r['invalid_rows']>0 for r in good)}
     candidates = [r['four_hour_complete_grid_candidates'] for r in rows if r['interval']=='15m' and 'error_type' not in r]
-    summary['4h'] = {'source':'15m continuous-session grids, excludes auctions and half days',
+    summary['4h'] = {'status':'excluded_from_bist_scope', 'diagnostic_only':True,
+        'source':'15m continuous-session grids, excludes auctions and half days',
         'min_candidates':min(candidates,default=None),'max_candidates':max(candidates,default=None),
         'meets_750_candidate_count':sum(c>=750 for c in candidates),'production_ready':False}
     return summary

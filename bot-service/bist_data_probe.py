@@ -11,11 +11,13 @@ import re
 from datetime import datetime, timezone
 
 import requests
+from bist_market_policy import require_bist_timeframe
 
 RANGES = {'1d': '10y', '1h': '2y', '15m': '60d'}
 
 
 def summarize(payload, symbol, interval):
+    require_bist_timeframe(interval)
     chart = payload.get('chart', {})
     if chart.get('error') or not chart.get('result'):
         raise ValueError('Source returned no usable chart')
@@ -53,6 +55,7 @@ def summarize(payload, symbol, interval):
 
 
 def probe(symbol, interval, get=requests.get):
+    require_bist_timeframe(interval)
     if not re.fullmatch(r'[A-Z0-9]{3,12}', symbol) or interval not in RANGES:
         raise ValueError('Unsupported research symbol or interval')
     response = get('https://query1.finance.yahoo.com/v8/finance/chart/' + symbol + '.IS',

@@ -17,6 +17,7 @@ from bist_daily_audit import audit_daily
 from bist_daily_history import prepare_daily_history
 from bist_reference import ISTANBUL, KAP_URL, parse_kap_bist100
 from indicators import add_indicators
+from bist_market_policy import bist_capabilities
 
 
 def evaluate(payload, symbol, *, as_of, allow_old_single_gap=False):
@@ -99,7 +100,7 @@ def main():
     args.output.parent.mkdir(parents=True, exist_ok=True)
 
     def save():
-        report = {'as_of': as_of.isoformat(), 'universe': universe,
+        report = {'as_of': as_of.isoformat(), 'universe': universe, 'capabilities': bist_capabilities(),
                   'summary': aggregate(rows, len(universe['symbols'])), 'results': rows}
         args.output.write_text(json.dumps(report, indent=2), encoding='utf-8')
 
