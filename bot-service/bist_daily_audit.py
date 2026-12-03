@@ -3,7 +3,7 @@ import math
 from datetime import datetime
 
 from bist_data_probe import summarize
-from bist_reference import ISTANBUL_2026, completed_sessions, session_close
+from bist_reference import ISTANBUL_2026, completed_sessions, session_close, CANCELLED_SESSIONS
 
 
 def audit_daily(payload, symbol, *, start, end, as_of, publication_delay):
@@ -18,6 +18,7 @@ def audit_daily(payload, symbol, *, start, end, as_of, publication_delay):
         raise ValueError('Misaligned adjusted closes')
     seen, valid = set(), set()
     invalid, unfinished, unexpected, adjustment_required, adjustment_unknown = [], [], [], [], []
+    cancelled = []
     for i, timestamp in enumerate(result.get('timestamp', [])):
         day = datetime.fromtimestamp(timestamp, ISTANBUL_2026).date()
         if not start <= day <= end:
@@ -25,6 +26,9 @@ def audit_daily(payload, symbol, *, start, end, as_of, publication_delay):
         if day in seen:
             raise ValueError('Multiple candles for one session')
         seen.add(day)
+        if day in CANCELLED_SESSIONS:
+            cancelled.append(day.isoformat())
+            continue
         if day not in expected:
             (unexpected if session_close(day) is None else unfinished).append(day.isoformat())
             continue
@@ -46,6 +50,7 @@ def audit_daily(payload, symbol, *, start, end, as_of, publication_delay):
             'missing_sessions': sorted(day.isoformat() for day in set(expected)-seen),
             'invalid_sessions': invalid, 'unfinished_sessions': unfinished,
             'unexpected_sessions': unexpected, 'adjusted_close_differs': adjustment_required,
+            'cancelled_sessions_excluded': cancelled,
             'adjustment_unknown': adjustment_unknown,
             'price_policy': 'source_ohlc_unchanged_adjusted_close_audited_separately',
             'production_ready': False}

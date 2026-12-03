@@ -28,9 +28,16 @@ class BistReferenceTests(unittest.TestCase):
             self.assertIsNone(session_close(date.fromisoformat(day)))
 
     def test_no_calendar_guessing(self):
-        for day in (date(2025, 12, 31), date(2027, 1, 1)):
+        for day in (date(2022, 12, 31), date(2027, 1, 1)):
             with self.assertRaises(ValueError):
                 session_close(day)
+
+    def test_earthquake_closure_and_historical_half_days(self):
+        for day in (8, 9, 10, 13, 14):
+            self.assertIsNone(session_close(date(2023, 2, day)))
+        self.assertIsNotNone(session_close(date(2023, 2, 15)))
+        for day in (date(2023, 4, 20), date(2024, 4, 9), date(2025, 6, 5)):
+            self.assertEqual(session_close(day).hour, 10)
 
     def test_publication_delay_and_close_boundary(self):
         day = date(2026, 12, 3)

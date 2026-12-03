@@ -2,16 +2,17 @@
 
 Calendar source: https://www.borsaistanbul.com/resmi-tatil-gunleri
 Session source: https://www.borsaistanbul.com/piyasa-islem-saatleri
-Only the reviewed 2026 calendar is supported. Exceptional exchange closures
-must be incorporated before enabling a production feed.
+Reviewed research calendar: 2023-2026, including the February 2023 closure.
+Exceptional closure source: https://www.kap.org.tr/tr/Bildirim/1111497
 """
 import json
 import re
 from datetime import date, datetime, time, timedelta, timezone
 
 KAP_URL = 'https://www.kap.org.tr/tr/Endeksler'
-# Turkey remains UTC+3 throughout the supported year; no historical DST claim.
-ISTANBUL_2026 = timezone(timedelta(hours=3))
+# Turkey remains UTC+3 throughout the supported years; no earlier DST claim.
+ISTANBUL = timezone(timedelta(hours=3))
+ISTANBUL_2026 = ISTANBUL  # Compatibility for the initial research audit.
 CLOSED_2026 = frozenset(date.fromisoformat(d) for d in (
     '2026-01-01', '2026-03-20', '2026-03-21', '2026-03-22',
     '2026-04-23', '2026-05-01', '2026-05-19', '2026-05-27',
@@ -20,14 +21,27 @@ CLOSED_2026 = frozenset(date.fromisoformat(d) for d in (
 HALF_2026 = frozenset(date.fromisoformat(d) for d in (
     '2026-03-19', '2026-05-26', '2026-10-28'))
 
+_HISTORICAL_CLOSED = {
+    2023: '01-01 02-08 02-09 02-10 02-13 02-14 04-21 04-22 04-23 05-01 05-19 06-28 06-29 06-30 07-01 07-15 08-30 10-28 10-29',
+    2024: '01-01 04-10 04-11 04-12 04-23 05-01 05-19 06-15 06-16 06-17 06-18 06-19 07-15 08-30 10-29',
+    2025: '01-01 03-29 03-30 03-31 04-01 04-23 05-01 05-19 06-06 06-07 06-08 06-09 07-15 08-30 10-29',
+}
+_HISTORICAL_HALF = {2023: '04-20 06-27', 2024: '04-09 10-28', 2025: '06-05 10-28'}
+CLOSED = CLOSED_2026 | frozenset(date.fromisoformat(f'{year}-{day}')
+    for year, days in _HISTORICAL_CLOSED.items() for day in days.split())
+HALF = HALF_2026 | frozenset(date.fromisoformat(f'{year}-{day}')
+    for year, days in _HISTORICAL_HALF.items() for day in days.split())
+# Officially cancelled trades may remain in vendor histories; never use them.
+CANCELLED_SESSIONS = frozenset((date(2023, 2, 8),))
+
 
 def session_close(day):
     """Conservative end of trading (including closing auction), UTC timestamp."""
-    if type(day) is not date or day.year != 2026:
-        raise ValueError('BIST calendar coverage is limited to 2026')
-    if day.weekday() >= 5 or day in CLOSED_2026:
+    if type(day) is not date or not 2023 <= day.year <= 2026:
+        raise ValueError('BIST calendar coverage is limited to 2023-2026')
+    if day.weekday() >= 5 or day in CLOSED:
         return None
-    end = time(13) if day in HALF_2026 else time(18, 10)
+    end = time(13) if day in HALF else time(18, 10)
     return datetime.combine(day, end, ISTANBUL_2026).astimezone(timezone.utc)
 
 

@@ -49,3 +49,13 @@ class DailyAuditTests(unittest.TestCase):
         payload['chart']['result'][0]['meta']['dataGranularity'] = '1h'
         with self.assertRaises(ValueError):
             self.audit(payload)
+
+    def test_cancelled_trades_are_explicitly_excluded(self):
+        payload = self.sample()
+        payload['chart']['result'][0]['timestamp'] = [
+            int(datetime(2023, 2, d, 7, tzinfo=timezone.utc).timestamp()) for d in (7, 8, 15)]
+        result = audit_daily(payload, 'THYAO', start=date(2023, 2, 7), end=date(2023, 2, 15),
+                            as_of=datetime(2023, 2, 16, tzinfo=timezone.utc), publication_delay=timedelta(0))
+        self.assertEqual(result['valid_closed_rows'], 2)
+        self.assertEqual(result['cancelled_sessions_excluded'], ['2023-02-08'])
+        self.assertEqual(result['unexpected_sessions'], [])
