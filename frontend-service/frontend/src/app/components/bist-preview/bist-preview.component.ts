@@ -14,6 +14,9 @@ export interface BistRow {
   outcome: 'unverified' | 'awaiting_publication' | 'not_applicable';
   outcomeAttemptedAt?: string;
   nextRetryAt?: string;
+  analysisStatus?: string;
+  availableIndicators?: Record<string, number>;
+  history?: { latestSessionObserved?: boolean; pendingReason?: string };
 }
 export interface BistSnapshot {
   schema: string; venue: string; market: string; currency: string; live: boolean;
@@ -58,6 +61,10 @@ export class BistPreviewComponent implements OnInit, OnDestroy {
     });
   }
   get summary() { return this.snapshot?.summary[this.timeframe]; }
+  get awaitingDailyCount() {
+    return (this.snapshot?.rows ?? []).filter(r => r.timeframe === '1d' &&
+      r.history?.latestSessionObserved === false).length;
+  }
   get rows() {
     return (this.snapshot?.rows ?? []).filter(r => r.timeframe === this.timeframe &&
       r.symbol.includes(this.search.trim().toUpperCase()) && (!this.signalsOnly || r.decision === 'signal'))

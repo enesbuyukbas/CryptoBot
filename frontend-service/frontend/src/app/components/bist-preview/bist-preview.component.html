@@ -13,6 +13,11 @@
   @if (failed) { <p role="alert">{{ text('Yerel BIST verisi yüklenemedi. Analiz dosyasını oluşturduktan sonra tekrar deneyin.', 'Local BIST data unavailable. Generate the analysis snapshot and retry.') }}</p> }
   @if (snapshot) {
     <p class="stamp">{{ text('Dosya oluşturulma zamanı', 'Snapshot exported') }}: {{ date(snapshot.generatedAt) }} (İstanbul)</p>
+    @if (timeframe === '1d' && awaitingDailyCount) {
+      <p class="notice" role="status">{{ awaitingDailyCount }} {{ text('hissede son günlük kapanış bekleniyor. Son doğrulanmış mum ve hesaplanabilen göstergeler korunur; yeni sinyal yayımlanmaz.', 'stocks are awaiting the latest daily close. The last verified candle and available indicators are retained; no new signal is published.') }}
+        @if (signalsOnly) { <button type="button" (click)="signalsOnly = false">{{ text('Son doğrulanmış verileri göster', 'Show last verified data') }}</button> }
+      </p>
+    }
     @if (summary; as s) {
       <div class="summary" aria-live="polite">
         <span>{{ text('Taranan', 'Attempted') }} <strong>{{ s.attempted }}/100</strong></span>
@@ -29,14 +34,21 @@
       </tr></thead><tbody>
         @for (row of rows; track row.symbol) {
           <tr><td><strong>{{ row.symbol }}</strong>
+            @if (row.analysisStatus === 'partial' && row.availableIndicators) {
+              <details><summary>{{ text('Mevcut göstergeler', 'Available indicators') }}</summary>
+                @for (item of row.availableIndicators | keyvalue; track item.key) {
+                  <span class="reason">{{ item.key.toUpperCase() }}: {{ item.value | number:'1.0-4' }}</span>
+                }
+              </details>
+            }
             @if (row.reasons.length) { <details><summary>{{ text('Göstergeler','Indicators') }}</summary>
               @for (reason of row.reasons; track reason) { <span class="reason">{{ language.translate(reason) }}</span> }
             </details> }
           </td>
           <td [class.up]="row.direction === 'BUY'" [class.down]="row.direction === 'SELL'">
-            {{ row.direction === 'BUY' ? text('↗ Yükseliş','↗ Upward') : row.direction === 'SELL' ? text('↘ Düşüş','↘ Downward') : row.decision === 'blocked' ? text('Veri yetersiz','Blocked') : text('Sinyal yok','No signal') }}</td>
+            {{ row.direction === 'BUY' ? text('↗ Yükseliş','↗ Upward') : row.direction === 'SELL' ? text('↘ Düşüş','↘ Downward') : row.history?.latestSessionObserved === false ? text('Günlük kapanış bekleniyor','Awaiting daily close') : row.decision === 'blocked' ? text('Veri yetersiz','Blocked') : text('Sinyal yok','No signal') }}</td>
           <td>{{ row.strength ?? '—' }}</td><td>{{ price(row.referencePrice) }}</td><td>{{ price(row.targetPrice) }}</td><td>{{ price(row.stopLoss) }}</td>
-          <td><time [attr.datetime]="row.candleClosedAt">{{ date(row.candleClosedAt) }}</time></td>
+          <td>@if (row.history?.latestSessionObserved === false) { <small class="attempt">{{ text('Son doğrulanmış mum', 'Last verified candle') }}</small> }<time [attr.datetime]="row.candleClosedAt">{{ date(row.candleClosedAt) }}</time></td>
           <td>@if (row.outcome !== 'not_applicable') {
             <span class="unverified" [attr.title]="text('Analiz ve sonuç doğrulaması ayrıdır. Kaynak fiyatlarının ve takip kapsamının doğrulanması gerekir.', 'Analysis and outcome verification are separate. Source prices and tracking coverage must be verified.')">{{ row.outcome === 'awaiting_publication' ? text('Veri bekleniyor','Awaiting data') : text('Henüz doğrulanmadı','Unverified') }}</span>
             @if (row.outcomeAttemptedAt) { <small class="attempt">{{ text('Kontrol','Checked') }}: {{ date(row.outcomeAttemptedAt) }}</small> }

@@ -72,6 +72,8 @@ def analyze_bist(payload, symbol, timeframe, *, universe, revision, as_of,
             analysisStatus='complete' if ready else 'partial',
             unavailableIndicators=[k for k in ('ema20','ema50','ema200','rsi','atr','adx','macd','roc')
                                    if calculated[k].isna().iloc[-1]],
+            pendingReason=('latest_daily_candle_unavailable' if not frame.attrs['latest_session_observed']
+                           else 'indicator_history_insufficient' if len(frame)<SIGNAL_HISTORY else None),
             latestSessionObserved=frame.attrs['latest_session_observed'])
     signal = generate_signal(calculated, symbol, timeframe, strict=True) if ready else None
     import numpy

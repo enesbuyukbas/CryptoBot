@@ -17,6 +17,7 @@ import requests
 from bist_analysis import analyze_batch, require_member
 from bist_dashboard import build_snapshot
 from bist_reference import KAP_URL, parse_kap_bist100
+from bist_source_cache import fetch_cached
 
 RANGES = {'15m': '60d', '1h': '2y', '1d': '5y'}
 
@@ -93,15 +94,15 @@ def main():
         response = session.get(KAP_URL, timeout=20)
         response.raise_for_status()
         universe = parse_kap_bist100(response.content.decode('utf-8'), fetched_at=now)
-        def fetch(symbol, timeframe):
+        def request_history(symbol, timeframe, query):
             time.sleep(.5)
             response = session.get('https://query1.finance.yahoo.com/v8/finance/chart/' + symbol + '.IS',
-                params={'interval':timeframe, 'range':RANGES[timeframe], 'events':'div,splits'}, timeout=20)
+                params={'interval':timeframe, **query, 'events':'div,splits'}, timeout=20)
             response.raise_for_status()
-            payload = response.json()
-            write_json(args.cache_dir / f'{symbol}-{timeframe}.json',
-                       dict(fetched_at=datetime.now(timezone.utc).isoformat(), payload=payload))
-            return payload
+            return response.json()
+        def fetch(symbol, timeframe):
+            return fetch_cached(args.cache_dir, symbol, timeframe,
+                now=datetime.now(timezone.utc), request=request_history)
         def checkpoint(report):
             write_json(args.output, report)
             row = report['results'][-1]
