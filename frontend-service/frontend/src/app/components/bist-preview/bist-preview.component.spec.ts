@@ -18,7 +18,7 @@ const snapshot = () => ({schema:'bist-equity-snapshot-v1',venue:'bist',market:'e
 
 describe('BIST single-stock local preview', () => {
   beforeEach(() => TestBed.configureTestingModule({imports:[BistPreviewComponent],
-    providers:[provideHttpClient(), provideHttpClientTesting()]}));
+    providers:[provideHttpClient(), provideHttpClientTesting(), {provide:BIST_ANALYSIS_SOURCE,useValue:'preview'}]}));
   function setup() {
     const fixture=TestBed.createComponent(BistPreviewComponent);
     const http=TestBed.inject(HttpTestingController);
@@ -96,5 +96,37 @@ describe('BIST single-stock local preview', () => {
     expect(fixture.nativeElement.querySelector('[role="alert"]')).not.toBeNull();
     http.expectNone('/api/dev/bist-preview');
     http.verify(); fixture.destroy();
+  });
+  it('distinguishes awaiting the first scan from missing routes and storage errors', () => {
+    TestBed.overrideProvider(BIST_ANALYSIS_SOURCE,{useValue:'database'});
+    const fixture=TestBed.createComponent(BistPreviewComponent);
+    const http=TestBed.inject(HttpTestingController);
+    fixture.detectChanges();
+    http.expectOne('/api/v1/bist/analysis').flush({code:'bist_analysis_pending'}, {status:404,statusText:'Not Found'});
+    fixture.detectChanges();
+    expect(fixture.componentInstance.pending).toBeTrue();
+    expect(fixture.nativeElement.querySelector('[role="status"]')).not.toBeNull();
+    expect(fixture.nativeElement.querySelector('[role="alert"]')).toBeNull();
+    for (const status of [404,503]) {
+      fixture.componentInstance.reload();
+      http.expectOne('/api/v1/bist/analysis').flush({}, {status,statusText:'Failure'});
+      fixture.detectChanges();
+      expect(fixture.componentInstance.pending).toBeFalse();
+      expect(fixture.nativeElement.querySelector('[role="alert"]')).not.toBeNull();
+    }
+    fixture.componentInstance.reload();
+    http.expectOne('/api/v1/bist/analysis').flush(snapshot());
+    fixture.detectChanges();
+    expect(fixture.componentInstance.failed).toBeFalse();
+    expect(fixture.nativeElement.querySelectorAll('.analysis-row').length).toBe(2);
+    http.expectNone('/api/dev/bist-preview');
+    http.verify(); fixture.destroy();
+  });
+});
+
+describe('BIST default source', () => {
+  it('uses the database without requiring a production build', () => {
+    TestBed.configureTestingModule({});
+    expect(TestBed.inject(BIST_ANALYSIS_SOURCE)).toBe('database');
   });
 });

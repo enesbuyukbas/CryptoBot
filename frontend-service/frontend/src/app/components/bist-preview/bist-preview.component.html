@@ -7,6 +7,7 @@
     <label class="check"><input type="checkbox" [(ngModel)]="signalsOnly" (ngModelChange)="expandedSymbol = null" />{{ text('Yalnızca sinyal oluşanlar','Signals only') }}</label>
   </div>
   @if (loading) { <p role="status">{{ text('Yükleniyor…','Loading…') }}</p> }
+  @if (pending) { <p role="status">{{ text('Analiz bekleniyor. İlk otomatik tarama tamamlandığında sonuçlar burada görüntülenecek.', 'Awaiting analysis. Results will appear here after the first automated scan completes.') }}</p> }
   @if (failed) { <p role="alert">{{ text('Hisse analizi yüklenemedi. Lütfen tekrar deneyin.', 'Stock analysis could not be loaded. Please retry.') }}</p> }
   @if (snapshot; as data) {
     <p class="stamp">{{ text('Liste hazırlanma zamanı', 'Snapshot prepared') }}: {{ date(data.generatedAt) }} (İstanbul)</p>

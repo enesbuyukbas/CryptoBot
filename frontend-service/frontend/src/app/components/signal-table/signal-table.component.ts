@@ -43,7 +43,7 @@ export class SignalTableComponent implements OnInit, OnDestroy {
   allTimeframeSignals: Map<string, Signal[]> = new Map();
 
   selectedMarket: SignalMarket = 'spot';
-  readonly bistPreviewEnabled = !environment.production;
+  readonly bistPreviewEnabled = environment.bistAnalysisEnabled;
   bistPreview = false;
 
   showBistPreview(): void {

@@ -19,12 +19,15 @@ static class BistStorageReaderChecks
         Check(await api.Get(default) is ObjectResult { StatusCode: 503 });
         Check(reader.Calls == 0);
         // Invalid credentials must not even be parsed while the feature is disabled.
-        var disabled = new BistAnalysisReader(Options.Create(new MongoDBSettings { ConnectionString = "invalid" }));
+        Check(new MongoDBSettings().EnableBistAnalysisReads);
+        var disabled = new BistAnalysisReader(Options.Create(new MongoDBSettings { ConnectionString = "invalid", EnableBistAnalysisReads = false }));
         Check(!disabled.Enabled);
         try { await disabled.Read(default); throw new Exception("Disabled read should fail"); }
         catch (InvalidOperationException) { count++; }
         reader.Enabled = true;
-        Check(await api.Get(default) is NotFoundObjectResult);
+        var pending = await api.Get(default) as NotFoundObjectResult;
+        Check(pending is not null);
+        Check(JsonSerializer.SerializeToElement(pending!.Value).GetProperty("code").GetString() == "bist_analysis_pending");
         JsonElement Snapshot(string venue = "bist", bool live = false, int size = 100, bool duplicate = false) =>
             JsonSerializer.SerializeToElement(new {
                 schema="bist-equity-snapshot-v1",venue,market="equity",currency="TRY",basisTimeframe="1h",live,

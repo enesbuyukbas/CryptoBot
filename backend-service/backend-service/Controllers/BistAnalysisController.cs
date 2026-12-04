@@ -17,7 +17,7 @@ public sealed class BistAnalysisController(IBistAnalysisReader reader) : Control
         try
         {
             var result = await reader.Read(ct);
-            if (result is not {} data) return NotFound(new { error = "No completed BIST analysis available." });
+            if (result is not {} data) return NotFound(new { code = "bist_analysis_pending", error = "No completed BIST analysis available." });
             if (data.GetProperty("schema").GetString() != "bist-equity-snapshot-v1" ||
                 data.GetProperty("venue").GetString() != "bist" ||
                 data.GetProperty("market").GetString() != "equity" ||

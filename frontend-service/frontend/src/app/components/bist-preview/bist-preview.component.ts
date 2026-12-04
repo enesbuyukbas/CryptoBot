@@ -38,6 +38,7 @@ export class BistPreviewComponent implements OnInit, OnDestroy {
   snapshot: BistSnapshot | null = null;
   loading = false;
   failed = false;
+  pending = false;
   search = '';
   signalsOnly = true;
   expandedSymbol: string | null = null;
@@ -69,7 +70,7 @@ export class BistPreviewComponent implements OnInit, OnDestroy {
   ngOnDestroy() { this.request?.unsubscribe(); }
   reload() {
     this.request?.unsubscribe();
-    this.loading = true; this.failed = false; this.snapshot = null; this.expandedSymbol = null;
+    this.loading = true; this.failed = false; this.pending = false; this.snapshot = null; this.expandedSymbol = null;
     this.request = this.http.get<BistSnapshot>(this.url).pipe(timeout(15000)).subscribe({
       next: data => {
         if (data.schema !== 'bist-equity-snapshot-v1' || data.venue !== 'bist' ||
@@ -82,7 +83,12 @@ export class BistPreviewComponent implements OnInit, OnDestroy {
         } else this.snapshot = data;
         this.loading = false;
       },
-      error: () => { this.failed = true; this.loading = false; }
+      error: error => {
+        this.pending = this.source === 'database' && error.status === 404 &&
+          error.error?.code === 'bist_analysis_pending';
+        this.failed = !this.pending;
+        this.loading = false;
+      }
     });
   }
   toggle(row: BistRow) { this.expandedSymbol = this.expandedSymbol === row.symbol ? null : row.symbol; }
