@@ -1,0 +1,13 @@
+<section class="market-overview" [attr.aria-label]="text('Piyasa görünümü','Market overview')">
+  <div class="index-grid">
+    @for (item of definitions; track item.symbol) {
+      @let q = quote(item.symbol);
+      <article class="index-card" [class.negative]="(q?.changePercent ?? 0) < 0">
+        <div class="index-heading"><div><h3>{{ item.name }}</h3><span>{{ text(item.tr,item.en) }}</span></div><span class="index-code">{{ item.code }}</span></div>
+        <div class="index-value"><strong>{{ number(q?.value, item.symbol === 'USDTRY=X' ? 4 : 2) }}</strong><span class="change" [class.positive]="(q?.changePercent ?? 0) > 0" [class.negative]="(q?.changePercent ?? 0) < 0">{{ item.symbol === 'XAUUSD' ? 'Spot' : change(q?.changePercent) }}</span></div>
+        <div class="quote-context"><span>{{ text(item.unit,item.unitEn) }}</span><span>{{ item.symbol === 'XAUUSD' ? text('Spot ons fiyatı','Spot price per troy ounce') : text('Önceki kapanışa göre','vs. previous close') }}</span></div>
+        <div class="index-footer"><span>{{ item.source }}</span><time [attr.datetime]="q?.asOf">{{ date(q?.asOf) }}</time></div>
+      </article>
+    }
+  </div>
+</section>

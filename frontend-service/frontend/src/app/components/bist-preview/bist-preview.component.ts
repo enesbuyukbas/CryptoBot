@@ -2,10 +2,11 @@ import { CommonModule } from '@angular/common';
 import { HttpClient } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, inject, OnInit, OnDestroy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { Subscription, timeout } from 'rxjs';
+import { Subscription, timeout, timer } from 'rxjs';
 import { API_BASE_URL } from '../../api-base-url';
 import { BIST_ANALYSIS_SOURCE } from '../../bist-analysis-source';
 import { LanguageService } from '../../i18n/language.service';
+import { BistMarketComponent } from '../bist-market/bist-market.component';
 import { StockSymbolComponent } from '../stock-symbol/stock-symbol.component';
 
 export interface BistRow {
@@ -26,7 +27,7 @@ export interface BistSnapshot {
 }
 
 @Component({
-  selector: 'app-bist-preview', standalone: true, imports: [CommonModule, FormsModule, StockSymbolComponent],
+  selector: 'app-bist-preview', standalone: true, imports: [CommonModule, FormsModule, StockSymbolComponent, BistMarketComponent],
   changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './bist-preview.component.html', styleUrl: './bist-preview.component.css'
 })
@@ -36,6 +37,7 @@ export class BistPreviewComponent implements OnInit, OnDestroy {
   readonly source = inject(BIST_ANALYSIS_SOURCE);
   private readonly url = `${inject(API_BASE_URL)}${this.source === 'database' ? '/api/v1/bist/analysis' : '/api/dev/bist-preview'}`;
   private request?: Subscription;
+  private refresh?: Subscription;
   snapshot: BistSnapshot | null = null;
   loading = false;
   failed = false;
@@ -67,11 +69,12 @@ export class BistPreviewComponent implements OnInit, OnDestroy {
       values:[{key:'atr',label:'ATR (TRY)'}]}
   ];
   text(tr: string, en: string) { return this.language.language() === 'tr' ? tr : en; }
-  ngOnInit() { this.reload(); }
-  ngOnDestroy() { this.request?.unsubscribe(); }
-  reload() {
+  ngOnInit() { this.reload(); this.refresh = timer(60000,60000).subscribe(() => this.reload(true)); }
+  ngOnDestroy() { this.request?.unsubscribe(); this.refresh?.unsubscribe(); }
+  reload(preserve = false) {
     this.request?.unsubscribe();
-    this.loading = true; this.failed = false; this.pending = false; this.snapshot = null; this.expandedSymbol = null;
+    this.loading = !preserve; this.failed = false; this.pending = false;
+    if (!preserve) { this.snapshot = null; this.expandedSymbol = null; }
     this.request = this.http.get<BistSnapshot>(this.url).pipe(timeout(15000)).subscribe({
       next: data => {
         if (data.schema !== 'bist-equity-snapshot-v1' || data.venue !== 'bist' ||
@@ -105,12 +108,12 @@ export class BistPreviewComponent implements OnInit, OnDestroy {
   }
   price(value: number | null | undefined) {
     return value == null || !Number.isFinite(value) ? '—' : new Intl.NumberFormat(this.language.locale(), {
-      style: 'currency', currency: 'TRY', minimumFractionDigits: 2, maximumFractionDigits: 4
+      style: 'currency', currency: 'TRY', minimumFractionDigits: 2, maximumFractionDigits: 2
     }).format(value);
   }
   date(value: string | null) {
     return value === null ? '—' : new Intl.DateTimeFormat(this.language.locale(), {
-      timeZone: 'Europe/Istanbul', day: '2-digit', month: 'short', year: 'numeric',
+      timeZone: 'Europe/Istanbul', day: '2-digit', month: 'short',
       hour: '2-digit', minute: '2-digit', hour12: false
     }).format(new Date(value));
   }

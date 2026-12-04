@@ -56,6 +56,18 @@ builder.Services.AddHttpClient<IAltseasonClient, CoingeckoAltseasonClient>(c =>
 
 builder.Services.AddSingleton<TimeProvider>(TimeProvider.System);
 builder.Services.AddSingleton<MetricCache>();
+builder.Services.AddSingleton<BistMarketOverview>();
+builder.Services.AddHttpClient("GoldSpot", c =>
+{
+    c.BaseAddress = new Uri("https://api.gold-api.com/");
+    c.Timeout = TimeSpan.FromSeconds(12);
+});
+builder.Services.AddHttpClient("BistIndices", c =>
+{
+    c.BaseAddress = new Uri("https://query1.finance.yahoo.com/");
+    c.Timeout = TimeSpan.FromSeconds(12);
+    c.DefaultRequestHeaders.UserAgent.ParseAdd("Mozilla/5.0 (compatible; TrendiePilot/1.0)");
+});
 builder.Services.AddHttpClient<IAverageRsiClient, BinanceAverageRsiClient>(c =>
 {
     c.BaseAddress = new Uri("https://api.binance.com/");

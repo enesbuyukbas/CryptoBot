@@ -1,4 +1,6 @@
-import { TestBed } from '@angular/core/testing';
+import { Component } from '@angular/core';
+import { BistMarketComponent } from '../bist-market/bist-market.component';
+import { TestBed, fakeAsync, tick } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { BistPreviewComponent } from './bist-preview.component';
@@ -16,9 +18,12 @@ const snapshot = () => ({schema:'bist-equity-snapshot-v1',venue:'bist',market:'e
   live:false,basisTimeframe:'1h',implementedMethods:['trend_continuation'],generatedAt:'2026-12-04T00:00:00Z',
   summary:{attempted:3,signal:2,no_signal:1,unavailable:0},rows:[row('THYAO'),row('BIMAS'),row('ASELS',false)]});
 
+@Component({selector:'app-bist-market',standalone:true,template:''})
+class MarketStub {}
+
 describe('BIST single-stock local preview', () => {
   beforeEach(() => TestBed.configureTestingModule({imports:[BistPreviewComponent],
-    providers:[provideHttpClient(), provideHttpClientTesting(), {provide:BIST_ANALYSIS_SOURCE,useValue:'preview'}]}));
+    providers:[provideHttpClient(), provideHttpClientTesting(), {provide:BIST_ANALYSIS_SOURCE,useValue:'preview'}]}).overrideComponent(BistPreviewComponent, {remove:{imports:[BistMarketComponent]},add:{imports:[MarketStub]}}));
   function setup() {
     const fixture=TestBed.createComponent(BistPreviewComponent);
     const http=TestBed.inject(HttpTestingController);
@@ -27,9 +32,26 @@ describe('BIST single-stock local preview', () => {
     fixture.detectChanges();
     return {fixture,http,component:fixture.componentInstance};
   }
+  it('refreshes automatically, retains the snapshot on failure and stops on destroy', fakeAsync(() => {
+    const {fixture,http,component}=setup();
+    component.expandedSymbol='BIMAS';
+    const original=component.snapshot;
+    tick(60000);
+    expect(component.snapshot).toBe(original);
+    http.expectOne('/api/dev/bist-preview').flush({}, {status:503,statusText:'Unavailable'});
+    expect(component.failed).toBeTrue();
+    expect(component.snapshot).toBe(original);
+    expect(component.expandedSymbol).toBe('BIMAS');
+    tick(60000);
+    http.expectOne('/api/dev/bist-preview').flush(snapshot());
+    expect(component.failed).toBeFalse();
+    fixture.destroy(); tick(60000); http.verify();
+  }));
   it('uses one list and filters stocks without timeframe controls', () => {
     const {fixture,http,component}=setup();
     expect(component.rows.map(r=>r.symbol)).toEqual(['BIMAS','THYAO']);
+    expect(fixture.nativeElement.textContent).not.toContain('Görünümü yenile');
+    expect(fixture.nativeElement.textContent).not.toContain('Son tamamlanan taramanın analizleri');
     expect(fixture.nativeElement.querySelectorAll('select').length).toBe(0);
     component.signalsOnly=false; component.search='asels'; fixture.detectChanges();
     expect(component.rows.map(r=>r.symbol)).toEqual(['ASELS']);
@@ -45,7 +67,7 @@ describe('BIST single-stock local preview', () => {
     expect(fixture.nativeElement.querySelector('[data-indicator="ema20"]').textContent.trim()).toBe(component.number(98.1234));
     expect(fixture.nativeElement.querySelector('[data-indicator="volumeRatio"]').textContent.trim()).toBe('—');
     expect(fixture.nativeElement.querySelector('[data-indicator="macd_hist"]').textContent.trim()).toBe('0');
-    expect(fixture.nativeElement.querySelector('time').getAttribute('datetime')).toBe('2026-12-03T14:30:00Z');
+    expect(fixture.nativeElement.querySelector('.analysis-row time').getAttribute('datetime')).toBe('2026-12-03T14:30:00Z');
     buttons[1].click(); fixture.detectChanges();
     expect(component.expandedSymbol).toBe('THYAO');
     expect(fixture.nativeElement.querySelectorAll('.analysis-detail').length).toBe(1);
