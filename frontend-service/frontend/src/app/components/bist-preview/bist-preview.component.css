@@ -64,3 +64,22 @@ th:nth-child(7), .analysis-row td:nth-child(7) { padding-left:28px; }
 .favorite-notice { color:#e5bd74; font-size:13px; }
 .col-stock { width:21%; }.col-direction { width:11%; }.col-price { width:14%; }
 @media(max-width:640px) { .view-filter { width:100%; flex-basis:100%; }.view-filter button { white-space:nowrap; }.stock-cell { gap:4px; } }
+
+/* Keep the same stock controls and details in a labelled mobile card. */
+@media (max-width:900px) {
+ .table-scroll { overflow:visible; border:0; border-radius:0; }
+ table { display:block; min-width:0; background:transparent; }
+ colgroup { display:none; }
+ thead { position:absolute; width:1px; height:1px; padding:0; overflow:hidden; clip-path:inset(50%); }
+ tbody { display:block; }
+ .analysis-row { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px; padding:18px; margin-top:14px; background:#101e35; border:1px solid #29415e; border-radius:8px; }
+ .analysis-row td, .analysis-row td:nth-child(n) { display:block; height:auto; min-width:0; padding:0; border:0; text-align:left; white-space:normal; overflow-wrap:anywhere; }
+ .analysis-row td:first-child { grid-column:1 / -1; }
+ .analysis-row td::before { content:attr(data-label); display:block; margin-bottom:6px; font-size:11px; font-weight:500; color:#a9bdd2; }
+ .analysis-row td:first-child::before { display:none; }
+ .strength-track { margin:6px 0 0; }
+ .detail-row, .detail-row > td { display:block; width:100%; }
+ .analysis-detail { max-width:none; padding:16px; border:1px solid #29415e; border-radius:0 0 8px 8px; }
+ .analysis-row.expanded { border-radius:8px 8px 0 0; }
+ .indicator-grid { grid-template-columns:1fr; }
+}

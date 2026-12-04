@@ -39,11 +39,11 @@
             </button><button class="stock-toggle" type="button" [attr.aria-expanded]="expandedSymbol === rowKey(row)"
               [attr.aria-controls]="'bist-detail-' + rowKey(row)" (click)="$event.stopPropagation(); toggle(row)">
               <span class="chevron" aria-hidden="true">{{ expandedSymbol === rowKey(row) ? '−' : '+' }}</span><app-stock-symbol [value]="row.symbol" /></button></div></td>
-            <td><span class="direction-badge" [class.up]="row.candidate?.direction === 'BUY'" [class.down]="row.candidate?.direction === 'SELL'">
+            <td [attr.data-label]="text('Yön','Direction')"><span class="direction-badge" [class.up]="row.candidate?.direction === 'BUY'" [class.down]="row.candidate?.direction === 'SELL'">
               {{ row.candidate?.direction === 'BUY' ? text('↗ Yükseliş','↗ Upward') : row.candidate?.direction === 'SELL' ? text('↘ Düşüş','↘ Downward') : row.decision === 'unavailable' ? text('Veri bekleniyor','Data unavailable') : text('Sinyal yok','No signal') }}</span></td>
-            <td><span class="strength-value">{{ row.candidate?.strength ?? '—' }}</span>@if (row.candidate; as candidate) { <span class="strength-track" aria-hidden="true"><span [style.width.%]="candidate.strength"></span></span> }</td><td>{{ price(row.referencePrice?.value) }}</td>
-            <td>{{ price(row.candidate?.levels?.targetPrice) }}</td><td>{{ price(row.candidate?.levels?.stopLoss) }}</td>
-            <td><time [attr.datetime]="todayView ? row.firstSeenAt : row.candleClosedAt">{{ date(todayView ? row.firstSeenAt! : row.candleClosedAt) }}</time>
+            <td [attr.data-label]="text('Güç','Strength')"><span class="strength-value">{{ row.candidate?.strength ?? '—' }}</span>@if (row.candidate; as candidate) { <span class="strength-track" aria-hidden="true"><span [style.width.%]="candidate.strength"></span></span> }</td><td [attr.data-label]="text('Analiz fiyatı','Analysis price')">{{ price(row.referencePrice?.value) }}</td>
+            <td [attr.data-label]="text('Hedef','Target')">{{ price(row.candidate?.levels?.targetPrice) }}</td><td [attr.data-label]="'Stop Loss'">{{ price(row.candidate?.levels?.stopLoss) }}</td>
+            <td [attr.data-label]="todayView ? text('İlk oluşma / Durum','First seen / Status') : text('Mum kapanışı','Candle close')"><time [attr.datetime]="todayView ? row.firstSeenAt : row.candleClosedAt">{{ date(todayView ? row.firstSeenAt! : row.candleClosedAt) }}</time>
               @if (todayView) { <span class="daily-state" [class.continuing]="row.latestStatus==='continuing'" [attr.title]="text('Son kontrol: ','Last checked: ')+date(row.lastCheckedAt ?? null)">{{ status(row) }}</span> }
             </td>
           </tr>
