@@ -37,12 +37,21 @@ class BinanceHistoryProvider:
         """Invocation-local evidence only; never persisted or shared across Lambdas."""
         with self._lock:
             self._raw_requests_remaining = 6
+            self._trade_weight_remaining = 1200
             self._minutes = OrderedDict()
             self._trades = OrderedDict()
             self._trade_count = 0
 
     def _closed(self, end):
         return end <= int(self.clock().timestamp() * 1000)
+
+    def _trade_json(self, path, params):
+        if self.market != SPOT:
+            weight = 200 if path.endswith('/historicalTrades') else 20
+            with self._lock:
+                require(self._trade_weight_remaining >= weight, 'Trade history weight allowance exhausted')
+                self._trade_weight_remaining -= weight
+        return self.get_json(path, params)
 
     def _remember_minute(self, symbol, row, fetched_before):
         if not self.max_cached_minutes or row[0] + 60000 > fetched_before:
@@ -96,7 +105,7 @@ class BinanceHistoryProvider:
         count = 0
         for _ in range(self.max_trade_pages):
             checkpoint()
-            page = self.get_json(self.prefix + '/aggTrades', params)
+            page = self._trade_json(self.prefix + '/aggTrades', params)
             require(isinstance(page, list) and len(page) <= 1000, 'Invalid aggregate trade page')
             reached_end = False
             for row in page:
@@ -140,7 +149,7 @@ class BinanceHistoryProvider:
         require(self.market != SPOT, 'Raw Futures history cannot serve Spot')
         checkpoint()
         # Start before a possible 100ms aggregate crossing the left boundary.
-        seed = self.get_json(self.prefix + '/aggTrades', dict(symbol=symbol,
+        seed = self._trade_json(self.prefix + '/aggTrades', dict(symbol=symbol,
             startTime=max(0, start-1000), endTime=end-1, limit=1))
         require(isinstance(seed, list) and len(seed) == 1, 'Missing raw history starting point')
         first = seed[0]['f']
@@ -151,7 +160,7 @@ class BinanceHistoryProvider:
             with self._lock:
                 require(self._raw_requests_remaining > 0, 'Raw history request allowance exhausted')
                 self._raw_requests_remaining -= 1
-            page = self.get_json(self.prefix + '/historicalTrades', dict(symbol=symbol, fromId=first, limit=500))
+            page = self._trade_json(self.prefix + '/historicalTrades', dict(symbol=symbol, fromId=first, limit=500))
             require(isinstance(page, list) and len(page) <= 500, 'Invalid raw trade page')
             for row in page:
                 identity, at = row['id'], row['time']

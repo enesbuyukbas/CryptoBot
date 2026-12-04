@@ -50,14 +50,37 @@ class FuturesRawHistoryTests(TestCase):
                 return False
         with ThreadPoolExecutor(max_workers=4) as pool:
             results = list(pool.map(attempt, range(10)))
-        self.assertEqual(sum(results), 6)
-        self.assertEqual(sum(path.endswith('historicalTrades') for path, _ in self.paths), 6)
-        # Ordinary aggregate evidence stays available after the raw quota ends.
-        self.provider.get_json = lambda path, params: [dict(a=1, f=1, l=1, T=self.start+1, p='100')]
-        self.assertEqual(len(self.provider.trades('OTHER', self.start, self.end, 1)), 1)
+        self.assertLessEqual(sum(results), 5)
+        self.assertGreater(sum(results), 0)
+        weight = sum(200 if path.endswith('historicalTrades') else 20 for path, _ in self.paths)
+        self.assertLessEqual(weight, 1200)
+        self.assertGreaterEqual(self.provider._trade_weight_remaining, 0)
         self.provider.clear_cache()
         self.provider.get_json = self.get
         self.assertTrue(attempt(0))
+
+    def test_aggregate_pages_also_count_toward_trade_allowance(self):
+        self.provider.get_json = lambda path, params: []
+        for _ in range(60):
+            self.provider._trade_json('/fapi/v1/aggTrades', {})
+        with self.assertRaisesRegex(ValueError, 'weight allowance exhausted'):
+            self.provider._trade_json('/fapi/v1/aggTrades', {})
+        from copy import deepcopy
+        from test_contract_validation import EXAMPLES
+        from test_market_isolation import futures_contract
+        contract = futures_contract(deepcopy(EXAMPLES['open']))
+        start = __import__('history_provider').millis(contract['entry']['observedAt'])
+        contract['coverage']['checkedThrough'] = timestamp(start)
+        price = contract['entry']['price']
+        calls = []
+        def candles(path, params):
+            calls.append(path)
+            return [[start, price, price, price, price, '1', start+59999, '1', 1]]
+        self.provider.get_json = candles
+        self.provider.clock = lambda: utc(timestamp(start+60000))
+        history = self.provider.load(contract, through=timestamp(start+60000))
+        self.assertEqual(len(history.intervals), 1)
+        self.assertEqual(calls, ['/fapi/v1/klines'])
 
     def test_count_mismatch_is_not_relaxed(self):
         with self.assertRaisesRegex(ValueError, 'Kline/raw trade count mismatch'):
