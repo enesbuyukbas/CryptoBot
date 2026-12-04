@@ -1,0 +1,67 @@
+{
+  "AWSTemplateFormatVersion": "2010-09-09",
+  "Description": "Isolated BIST hourly analysis. Deploy as a NEW stack; disabled by default. Requires dedicated Mongo user scoped to bist_equity_current_v1. Existing Binance resources are not referenced.",
+  "Parameters": {
+    "ImageUri": {"Type":"String","AllowedPattern":".+@sha256:[0-9a-f]{64}","Description":"Tested ECR container image pinned by digest"},
+    "ImplementationRevision": {"Type":"String","AllowedPattern":"[0-9a-f]{40}"},
+    "MongoSecretArn": {"Type":"String","AllowedPattern":"arn:aws[a-z-]*:secretsmanager:.+","Description":"Dedicated BIST secret JSON: uri and database; use AWS-managed secret encryption key"},
+    "BistEnabled": {"Type":"String","AllowedValues":["true","false"],"Default":"false"}
+  },
+  "Conditions": {"RunBist":{"Fn::Equals":[{"Ref":"BistEnabled"},"true"]}},
+  "Resources": {
+    "BistLogs": {
+      "Type":"AWS::Logs::LogGroup",
+      "DeletionPolicy":"Retain",
+      "UpdateReplacePolicy":"Retain",
+      "Properties":{"LogGroupName":{"Fn::Sub":"/aws/lambda/${AWS::StackName}-bist"},"RetentionInDays":14}
+    },
+    "BistRole": {
+      "Type":"AWS::IAM::Role",
+      "Properties": {
+        "AssumeRolePolicyDocument":{"Version":"2012-10-17","Statement":[{"Effect":"Allow","Principal":{"Service":"lambda.amazonaws.com"},"Action":"sts:AssumeRole"}]},
+        "Policies":[{"PolicyName":"bist-only","PolicyDocument":{"Version":"2012-10-17","Statement":[
+          {"Effect":"Allow","Action":["logs:CreateLogStream","logs:PutLogEvents"],"Resource":{"Fn::GetAtt":["BistLogs","Arn"]}},
+          {"Effect":"Allow","Action":"secretsmanager:GetSecretValue","Resource":{"Ref":"MongoSecretArn"}}
+        ]}}]
+      }
+    },
+    "BistFunction": {
+      "Type":"AWS::Lambda::Function",
+      "Properties": {
+        "FunctionName":{"Fn::Sub":"${AWS::StackName}-bist"},
+        "PackageType":"Image",
+        "Code":{"ImageUri":{"Ref":"ImageUri"}},
+        "ImageConfig":{"Command":["bist_lambda.handler"]},
+        "Architectures":["x86_64"],
+        "Role":{"Fn::GetAtt":["BistRole","Arn"]},
+        "MemorySize":1024,
+        "Timeout":900,
+        "ReservedConcurrentExecutions":1,
+        "EphemeralStorage":{"Size":1024},
+        "Environment":{"Variables":{
+          "BIST_ENABLED":{"Ref":"BistEnabled"},
+          "BIST_IMPLEMENTATION_REVISION":{"Ref":"ImplementationRevision"},
+          "BIST_MONGO_SECRET_ARN":{"Ref":"MongoSecretArn"}
+        }}
+      }
+    },
+    "BistAsyncPolicy": {
+      "Type":"AWS::Lambda::EventInvokeConfig",
+      "Properties":{"FunctionName":{"Ref":"BistFunction"},"Qualifier":"$LATEST","MaximumEventAgeInSeconds":60,"MaximumRetryAttempts":0}
+    },
+    "BistSchedule": {
+      "Type":"AWS::Events::Rule",
+      "Properties": {
+        "Description":"11:45 through 17:45 Istanbul on weekdays; handler additionally gates holidays and half days. Calendar reviewed through 2026 only.",
+        "ScheduleExpression":"cron(45 8-14 ? * MON-FRI *)",
+        "State":{"Fn::If":["RunBist","ENABLED","DISABLED"]},
+        "Targets":[{"Id":"BistOnly","Arn":{"Fn::GetAtt":["BistFunction","Arn"]},"RetryPolicy":{"MaximumEventAgeInSeconds":60,"MaximumRetryAttempts":0}}]
+      }
+    },
+    "BistInvokePermission": {
+      "Type":"AWS::Lambda::Permission",
+      "Properties":{"Action":"lambda:InvokeFunction","FunctionName":{"Ref":"BistFunction"},"Principal":"events.amazonaws.com","SourceArn":{"Fn::GetAtt":["BistSchedule","Arn"]},"SourceAccount":{"Ref":"AWS::AccountId"}}
+    }
+  },
+  "Outputs": {"BistFunctionArn":{"Value":{"Fn::GetAtt":["BistFunction","Arn"]}}}
+}

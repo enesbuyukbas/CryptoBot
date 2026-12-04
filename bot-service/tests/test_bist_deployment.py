@@ -1,0 +1,23 @@
+import json
+from pathlib import Path
+import unittest
+
+
+class BistDeploymentTests(unittest.TestCase):
+    def test_disabled_isolated_function_and_bounded_execution(self):
+        root=Path(__file__).resolve().parents[1]
+        template=json.loads((root/'deployment/bist-stack.json').read_text())
+        self.assertEqual(template['Parameters']['BistEnabled']['Default'],'false')
+        resources=template['Resources']
+        function=resources['BistFunction']['Properties']
+        self.assertEqual(function['ImageConfig']['Command'],['bist_lambda.handler'])
+        self.assertEqual(function['ReservedConcurrentExecutions'],1)
+        self.assertEqual(function['Timeout'],900)
+        self.assertEqual(resources['BistLogs']['Properties']['RetentionInDays'],14)
+        self.assertEqual(resources['BistSchedule']['Properties']['ScheduleExpression'],'cron(45 8-14 ? * MON-FRI *)')
+        self.assertEqual(resources['BistAsyncPolicy']['Properties']['MaximumRetryAttempts'],0)
+        self.assertNotIn('MONGODB_URI',function['Environment']['Variables'])
+        self.assertIn('CMD ["main.handler"]',(root/'Dockerfile').read_text())
+        policies=resources['BistRole']['Properties']['Policies'][0]['PolicyDocument']['Statement']
+        self.assertEqual(policies[1]['Resource'],{'Ref':'MongoSecretArn'})
+        self.assertNotIn('*',[statement['Resource'] for statement in policies])

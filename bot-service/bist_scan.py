@@ -24,7 +24,7 @@ RANGES = {'15m': '60d', '1h': '2y', '1d': '5y'}
 
 
 def scan(universe, *, as_of, revision, fetch, checkpoint=lambda report: None,
-         allow_old_daily_gap=False, analyze=analyze_batch, equity_only=False):
+         allow_old_daily_gap=False, analyze=analyze_batch, equity_only=False, should_stop=lambda: False):
     require_member(universe, universe.get('symbols', [None])[0])
     results = []
     report = dict(as_of=as_of.isoformat(), implementationRevision=revision,
@@ -37,6 +37,9 @@ def scan(universe, *, as_of, revision, fetch, checkpoint=lambda report: None,
     for symbol in universe['symbols']:
         fifteen = None
         for timeframe in (('15m', '1h') if equity_only else RANGES):
+            if should_stop():
+                report['stopReason'] = 'execution_budget'
+                return report
             stop = False
             try:
                 payload = fetch(symbol, timeframe)

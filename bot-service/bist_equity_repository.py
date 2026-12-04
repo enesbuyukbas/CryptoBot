@@ -67,3 +67,7 @@ class BistEquityRepository:
     def get_snapshot(self):
         stored = self.records.find_one({'_id':KEY})
         return deepcopy(stored['snapshot']) if stored else None
+
+    def last_scan_at(self):
+        stored = self.records.find_one({'_id':KEY}, {'scanAt':1})
+        return datetime.fromisoformat(stored['scanAt']) if stored else None

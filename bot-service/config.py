@@ -23,38 +23,12 @@ MIN_QUOTE_VOLUME = 500_000  # Minimum 24h USDT hacmi — bu altındaki coinler l
 from indicator_policy import INDICATOR_HISTORY_BARS
 CANDLE_LIMIT = INDICATOR_HISTORY_BARS  # Closed candles, paginated for EMA warmup
 
-# ================== TEKNİK ANALİZ PARAMETRELERİ ==================
-# EMA Periyotları
-EMA_PERIODS = {
-    'EMA20': 20,
-    'EMA50': 50,
-    'EMA200': 200
-}
-
-# RSI Parametreleri
-RSI_PERIOD = 14
-RSI_OVERBOUGHT = 70
-RSI_OVERSOLD = 30
-
-# ATR Parametreleri
-ATR_PERIOD = 14
-
-# ADX Parametreleri
-ADX_PERIOD = 14
-ADX_STRONG_TREND = 25
-
-# MACD Parametreleri
-MACD_FAST = 12
-MACD_SLOW = 26
-MACD_SIGNAL = 9
-
-# ROC Parametreleri
-ROC_PERIOD = 10
-
-# ================== SİNYAL AYARLARI ==================
-# Sinyal gücü threshold'ları
-SIGNAL_STRENGTH_STRONG = 80
-SIGNAL_STRENGTH_MODERATE = 50
+# Shared calculation constants; keep legacy config imports compatible.
+from analysis_parameters import (
+    EMA_PERIODS, RSI_PERIOD, RSI_OVERBOUGHT, RSI_OVERSOLD, ATR_PERIOD,
+    ADX_PERIOD, ADX_STRONG_TREND, MACD_FAST, MACD_SLOW, MACD_SIGNAL,
+    ROC_PERIOD, SIGNAL_STRENGTH_STRONG, SIGNAL_STRENGTH_MODERATE
+)
 
 # MongoDB'de sinyal saklama süresi (saniye)
 SIGNAL_TTL_SECONDS = 30 * 24 * 60 * 60  # 30 gün

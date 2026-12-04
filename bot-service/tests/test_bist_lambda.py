@@ -1,0 +1,76 @@
+from datetime import timedelta
+from unittest.mock import Mock, patch
+import unittest
+import os
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+
+from bist_lambda import eligible, execute, handler
+from test_bist_local_refresh import at
+from test_bist_analysis import UNIVERSE, REV
+from bist_scan import scan
+
+
+class BistLambdaTests(unittest.TestCase):
+    def test_cold_import_needs_no_crypto_credentials_or_dotenv(self):
+        env={k:v for k,v in os.environ.items() if not k.startswith(('MONGO','BINANCE','BIST_'))}
+        env['PYTHONPATH']=str(Path(__file__).resolve().parents[1])
+        with tempfile.TemporaryDirectory() as folder:
+            result=subprocess.run([sys.executable,'-c',
+                "import sys; import bist_lambda; assert 'config' not in sys.modules; "
+                "assert bist_lambda.handler({},None)=={'status':'disabled'}"],
+                cwd=folder,env=env,capture_output=True,text=True,timeout=30)
+        self.assertEqual(result.returncode,0,result.stderr)
+
+    def test_disabled_closed_and_foreign_events_do_not_run(self):
+        self.assertEqual(eligible({},at(),False),'disabled')
+        self.assertEqual(eligible({'venue':'bist','market':'equity'},at(hour='03:00'),True),'outside_refresh_window')
+        with self.assertRaises(ValueError):eligible({'venue':'binance','market':'spot'},at(),True)
+        with patch.dict('os.environ',{'BIST_ENABLED':'false'}):
+            self.assertEqual(handler({},None),{'status':'disabled'})
+
+    def test_delayed_event_cannot_scan_a_different_hour(self):
+        event={'source':'aws.events','detail-type':'Scheduled Event','time':'2026-12-04T08:45:00Z'}
+        self.assertIsNone(eligible(event,at(),True))
+        self.assertEqual(eligible(event,at(hour='12:45'),True),'obsolete_event')
+
+    def test_completed_slot_does_not_fetch_or_scan(self):
+        repo=Mock(); repo.last_scan_at.return_value=at()
+        scanner=Mock(); fetch=Mock()
+        self.assertEqual(execute(at(hour='11:50'),REV,repo,UNIVERSE,fetch,lambda:900000,scanner=scanner)['status'],'already_completed')
+        scanner.assert_not_called(); fetch.assert_not_called(); repo.save_scan.assert_not_called()
+
+    def test_complete_scan_is_written_once(self):
+        repo=Mock(); repo.last_scan_at.return_value=None; repo.save_scan.return_value='created'
+        report={'complete':True}; scanner=Mock(return_value=report)
+        result=execute(at(),REV,repo,UNIVERSE,Mock(),lambda:900000,scanner=scanner)
+        self.assertEqual(result['status'],'created')
+        self.assertTrue(scanner.call_args.kwargs['equity_only'])
+        repo.save_scan.assert_called_once_with(report)
+
+    def test_incomplete_scan_never_writes(self):
+        repo=Mock(); repo.last_scan_at.return_value=None
+        for reason in ('execution_budget','source_access_or_rate_limit','repeated_connection_failure'):
+            with self.assertRaises(RuntimeError):
+                execute(at(),REV,repo,UNIVERSE,Mock(),lambda:900000,
+                        scanner=Mock(return_value={'complete':False,'stopReason':reason}))
+        repo.save_scan.assert_not_called()
+
+    def test_low_initial_budget_does_not_start_source_scan(self):
+        repo=Mock(); repo.last_scan_at.return_value=None
+        scanner=Mock()
+        with self.assertRaises(RuntimeError):
+            execute(at(),REV,repo,UNIVERSE,Mock(),lambda:59000,scanner=scanner)
+        scanner.assert_not_called(); repo.save_scan.assert_not_called()
+
+    def test_time_budget_stops_before_network_and_can_stop_between_reads(self):
+        fetch=Mock(return_value={})
+        report=scan(UNIVERSE,as_of=at(),revision=REV,fetch=fetch,equity_only=True,should_stop=lambda:True)
+        self.assertFalse(report['complete']); fetch.assert_not_called()
+        self.assertEqual(report['stopReason'],'execution_budget')
+        stop=Mock(side_effect=[False,True])
+        report=scan(UNIVERSE,as_of=at(),revision=REV,fetch=fetch,equity_only=True,should_stop=stop)
+        self.assertEqual(fetch.call_count,1)
+        self.assertFalse(report['complete'])

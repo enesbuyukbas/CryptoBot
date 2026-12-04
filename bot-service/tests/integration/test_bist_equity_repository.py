@@ -43,6 +43,7 @@ class BistEquityRepositoryTests(unittest.TestCase):
         names=('signal_v1','signal_observations_v1','signal_scopes_v1','signal_strategies_v1')
         before={name:list(self.db[name].find()) for name in names}
         self.assertEqual(self.repo.save_scan(report()),'created')
+        self.assertEqual(self.repo.last_scan_at(),local())
         snapshot=self.repo.get_snapshot()
         self.assertEqual(snapshot['summary'],dict(attempted=100,signal=1,no_signal=0,unavailable=99))
         self.assertFalse(snapshot['live'])
