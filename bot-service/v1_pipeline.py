@@ -1,9 +1,14 @@
 """Explicitly activated v1 workflow; no connection or startup work on import."""
 from datetime import datetime, timedelta, timezone
+from concurrent.futures import ThreadPoolExecutor
+from contextvars import copy_context
+from itertools import islice
+from collections import Counter
 import re
 from contract_candidate import build_candidate, strategy_definition
-from contract_repository import ContractRepository, StaleRevision
+from contract_repository import ContractRepository, StaleRevision, TerminalStateError
 from history_provider import BinanceHistoryProvider
+from futures_evidence import FuturesEvidence
 from outcome_evaluator import evaluate, stamp
 from signal_contract import require, utc, TERMINAL, require_fresh_analysis
 from runtime_schema import validate_retention_indexes
@@ -18,7 +23,8 @@ class V1Pipeline:
                 'SIGNAL_IMPLEMENTATION_REVISION must identify the deployed source commit')
         self.clock = clock or (lambda: datetime.now(timezone.utc))
         self.repo = ContractRepository(database, clock=self.clock)
-        self.history = BinanceHistoryProvider(get_json, market=market, clock=self.clock)
+        provider = BinanceHistoryProvider if market == SPOT else FuturesEvidence
+        self.history = provider(get_json, market=market, clock=self.clock)
         self.get_json = get_json
         self.strategy = strategy_definition(revision, market=market)
 
@@ -32,7 +38,7 @@ class V1Pipeline:
             ('contract.validUntil', 1)], name='v1_active_validity')
         self.repo.signals.create_index([('contract.status', 1), ('lastEvaluationAttemptAt', 1), ('_id', 1)], name='v1_evaluation_queue')
 
-    def resolve(self, document, *, replacement=None):
+    def resolve(self, document, *, replacement=None, verification=None, tracking_lane=None):
         contract = document['contract']
         require(contract['venue'] == 'binance' and contract['market'] == self.market, 'Pipeline market mismatch')
         if replacement is not None:
@@ -45,66 +51,178 @@ class V1Pipeline:
         # Known gaps can span a previous larger window. Never shorten that retry.
         if contract['coverage']['gaps']:
             through = max(through, utc(contract['coverage']['gaps'][-1]['to']))
-        if self.market != SPOT:
-            parent = current_budget()
-            # Leave time to persist the verified prefix and rotate the queue.
-            if parent:
-                parent.check(1)
-            evidence_budget = (parent.child(min(5, parent.remaining() - 1))
-                               if parent else WorkBudget(5))
-            with evidence_budget.activate():
+        parent = current_budget()
+        # Leave time to persist the verified prefix and rotate the queue.
+        if parent:
+            parent.check(1)
+        evidence_budget = (parent.child(min(5, parent.remaining() - 1))
+                           if parent else WorkBudget(5))
+        with evidence_budget.activate():
+            if verification is not None and self.market != SPOT:
+                history, state = self.history.load_resumable(contract, through=stamp(through),
+                    saved=document.get('outcomeVerification'), lane=tracking_lane)
+                verification.update(state)
+            else:
                 history = self.history.load(contract, through=stamp(through), allow_partial_on_deadline=True)
-        else:
-            history = self.history.load(contract, through=stamp(through))
         return evaluate(contract, history, through=stamp(through), evaluated_at=stamp(now), replacement=replacement)
 
-    def check_outcomes(self):
-        checked, pending, awaiting_close = 0, 0, 0
-        budget_exhausted = False
-        as_of = stamp(self.clock())
-        # Exclude fully covered, still-valid intervals before the queue limit.
-        # Gaps, pending coverage and expiry remain eligible. This is not a
-        # backoff: as soon as time advances past checkedThrough, work is due.
-        due = {'contract.venue': 'binance', 'contract.market': self.market, 'contract.status': 'open', '$nor': [{
-            'contract.coverage.status': 'complete',
-            'contract.coverage.gaps': {'$size': 0},
-            'contract.coverage.checkedThrough': {'$gte': as_of},
-            'contract.validUntil': {'$gt': as_of}}]}
-        # Oldest unchecked signals first; a bounded invocation never claims full coverage.
-        cursor = self.repo.signals.find(due).sort([
-            ('lastEvaluationAttemptAt', 1), ('_id', 1)]).limit(501)
-        for index, document in enumerate(cursor):
-            if index == 500:
-                pending += 1
-                break
+    def _check_futures_outcomes(self):
+        # At most four requests in flight. Each worker inherits the invocation
+        # deadline/provider cooldown and retains its own five-second evidence cap.
+        due = {'contract.venue': 'binance', 'contract.market': self.market, 'contract.status': 'open'}
+        # Rotate started reconciliations within their reserved lane. A busy minute
+        # must not indefinitely block other already-started records.
+        resumable = list(self.repo.signals.find({**due,
+            'outcomeVerification.progress.key': {'$exists': True}}).sort([
+            ('lastEvaluationAttemptAt', 1), ('_id', 1)]).limit(5))
+        resumable = [d for d in resumable if d.get('outcomeVerification', {}).get('progress')]
+        self.history.reserve_tracking_weight(bool(resumable))
+        # Still-valid signals retain their fresh share even after their first
+        # raw checkpoint. Only overdue started work waits in the priority FIFO.
+        documents = iter(self.repo.signals.find({**due, '$or': [
+            {'outcomeVerification.progress.key': {'$exists': False}},
+            {'contract.validUntil': {'$gt': stamp(self.clock())}}]}).sort([
+            ('lastEvaluationAttemptAt', 1), ('_id', 1)]).limit(501))
+        checked = pending = awaiting_close = 0
+        # Like the 501st ordinary row, the fifth resume row is bounded lookahead.
+        deferred_resumptions = {str(d['_id']) for d in resumable}
+        resumable = resumable[:4]
+        waiting_reasons = Counter()
+        exhausted = False
+        budget = current_budget()
+        def process(document, lane='fresh'):
             try:
                 checkpoint()
-                # Contract coverage timestamps have millisecond precision.
+                target = utc(stamp(min(self.clock(), utc(document['contract']['validUntil']))))
+                verification = {}
+                result = self.resolve(document, verification=verification, tracking_lane=lane)
+                waiting = result['coverage']['status'] == 'awaiting_close'
+                incomplete = not waiting and (result['coverage']['status'] == 'gap' or
+                    (result['status'] == 'open' and utc(result['coverage']['checkedThrough']) < target))
+                if incomplete and verification and not verification.get('reason'):
+                    verification['reason'] = 'history_window'
+                # A denied attempt did no work. Keep its queue age so successful
+                # consumers move behind it next run instead of renewing its wait.
+                quota_unchanged = (verification.get('reason') == 'request_budget' and
+                    verification == document.get('outcomeVerification') and
+                    result['status'] == 'open' and
+                    result['coverage']['checkedThrough'] == document['contract']['coverage']['checkedThrough'])
+                if quota_unchanged:
+                    return 1, int(incomplete), int(waiting), False, 'request_budget'
+                self.repo.commit_evaluation(str(document['_id']), document['revision'], result,
+                    verification=verification or None)
+                return 1, int(incomplete), int(waiting), False, verification.get('reason') if incomplete else None
+            except StaleRevision:
+                return 0, 1, 0, False, 'revision_conflict'
+            except DeadlineExceeded:
+                return 0, 1, 0, True, 'time_budget'
+        with ThreadPoolExecutor(max_workers=4) as workers:
+            submitted = 0
+            visited = set()
+            # Sequential priority prevents four workers from each retaining a
+            # fraction of the same small raw-page allowance. At most 4 * 5s,
+            # and no more than one third of the remaining outcome phase.
+            priority_budget = (budget.child(min(20, max(0, budget.remaining()/3)))
+                               if budget else WorkBudget(20))
+            for document in resumable:
+                if priority_budget.remaining() <= 1:
+                    break
+                with priority_budget.activate():
+                    done, missing, waiting, timed_out, reason = process(document, 'resume')
+                visited.add(str(document['_id']))
+                submitted += 1
+                checked += done; pending += missing; awaiting_close += waiting
+                if reason:
+                    waiting_reasons[reason] += 1
+                # A priority-lane timeout must not stop the fresh lane.
+                if timed_out:
+                    break
+            self.history.release_resume_weight()
+            documents = (d for d in documents if str(d['_id']) not in visited)
+            while submitted < 500:
+                if budget and budget.remaining() <= 1:
+                    exhausted = True
+                    break
+                batch = list(islice(documents, min(4, 500-submitted)))
+                if not batch:
+                    break
+                submitted += len(batch)
+                visited.update(str(d['_id']) for d in batch)
+                futures = [workers.submit(copy_context().run, process, doc) for doc in batch]
+                # Drain every started task, including its persistence result,
+                # before leaving the phase or reporting a deadline.
+                for future in futures:
+                    done, missing, waiting, timed_out, reason = future.result()
+                    checked += done; pending += missing; awaiting_close += waiting
+                    exhausted |= timed_out
+                    if reason:
+                        waiting_reasons[reason] += 1
+                if exhausted:
+                    break
+            if submitted == 500 and next(documents, None) is not None:
+                pending += 1
+            pending += len(deferred_resumptions - visited)
+        if exhausted:
+            pending += 1
+        delayed = None if exhausted else self.count_delayed_outcomes()
+        return {'status': 'partial' if pending or delayed or exhausted else 'ok',
+                'checked': checked, 'pending': pending, 'awaiting_close': awaiting_close,
+                'budget_exhausted': exhausted, 'delayed_over_24h': delayed,
+                'waiting_reasons': dict(waiting_reasons),
+                'method': 'chronological-intervals-v1'}
+
+    def check_outcomes(self):
+        if self.market != SPOT:
+            return self._check_futures_outcomes()
+        as_of = stamp(self.clock())
+        due = {'contract.venue': 'binance', 'contract.market': SPOT, 'contract.status': 'open', '$nor': [{
+            'contract.coverage.status': 'complete', 'contract.coverage.gaps': {'$size': 0},
+            'contract.coverage.checkedThrough': {'$gte': as_of}, 'contract.validUntil': {'$gt': as_of}}]}
+        documents = iter(self.repo.signals.find(due).sort([
+            ('lastEvaluationAttemptAt', 1), ('_id', 1)]).limit(501))
+        checked = pending = submitted = 0
+        exhausted = False
+        budget = current_budget()
+
+        def process(document):
+            try:
+                checkpoint()
                 target = utc(stamp(min(self.clock(), utc(document['contract']['validUntil']))))
                 result = self.resolve(document)
                 self.repo.commit_evaluation(str(document['_id']), document['revision'], result)
-                checked += 1
-                if result['coverage']['status'] == 'awaiting_close':
-                    awaiting_close += 1
-                elif result['coverage']['status'] == 'gap' or (result['status'] == 'open' and
-                        utc(result['coverage']['checkedThrough']) < target):
-                    pending += 1
-            except StaleRevision:
-                pending += 1
+                incomplete = result['coverage']['status'] == 'gap' or (
+                    result['status'] == 'open' and utc(result['coverage']['checkedThrough']) < target)
+                return 1, int(incomplete), False
+            except (StaleRevision, TerminalStateError):
+                return 0, 1, False
             except DeadlineExceeded:
-                if self.market == SPOT:
-                    raise
-                budget_exhausted = True
+                return 0, 1, True
+
+        with ThreadPoolExecutor(max_workers=4) as workers:
+            while submitted < 500:
+                if budget and budget.remaining() <= 1:
+                    exhausted = True
+                    break
+                batch = list(islice(documents, min(4, 500-submitted)))
+                if not batch:
+                    break
+                submitted += len(batch)
+                jobs = [workers.submit(copy_context().run, process, doc) for doc in batch]
+                for job in jobs:
+                    done, missing, timed_out = job.result()
+                    checked += done
+                    pending += missing
+                    exhausted |= timed_out
+                if exhausted:
+                    break
+            if submitted == 500 and next(documents, None) is not None:
                 pending += 1
-                break
-        budget = current_budget()
-        if self.market != SPOT and budget and budget.remaining() <= 1:
-            budget_exhausted = True
-        delayed = None if budget_exhausted else self.count_delayed_outcomes()
-        return {'status': 'partial' if pending or delayed or budget_exhausted else 'ok', 'checked': checked, 'pending': pending,
-                'awaiting_close': awaiting_close,
-                'budget_exhausted': budget_exhausted,
-                'delayed_over_24h': delayed,
+        if exhausted:
+            pending += 1
+        delayed = None if exhausted else self.count_delayed_outcomes()
+        return {'status': 'partial' if pending or delayed or exhausted else 'ok',
+                'checked': checked, 'pending': pending, 'awaiting_close': 0,
+                'budget_exhausted': exhausted, 'delayed_over_24h': delayed,
                 'method': 'chronological-intervals-v1'}
 
     def count_delayed_outcomes(self):

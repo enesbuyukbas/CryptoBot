@@ -1,6 +1,6 @@
 import { CoinSymbolComponent } from '../coin-symbol/coin-symbol.component';
 import { TranslatePipe } from '../../i18n/translate.pipe';
-import { Component, HostListener, inject, OnDestroy, OnInit, ChangeDetectionStrategy } from '@angular/core';
+import { Component, HostListener, inject, OnDestroy, OnInit, DoCheck, ChangeDetectionStrategy } from '@angular/core';
 import { Observable, Subscription, timeout } from 'rxjs';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -20,8 +20,15 @@ import { BistPreviewComponent } from '../bist-preview/bist-preview.component';
   changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./signal-table.component.css', './market-selector.css', './data-notice.css']
 })
-export class SignalTableComponent implements OnInit, OnDestroy {
+export class SignalTableComponent implements OnInit, OnDestroy, DoCheck {
   readonly language = inject(LanguageService);
+  private renderNow = Date.now();
+
+  ngDoCheck(): void {
+    // One clock snapshot for the render and its development verification pass.
+    // Template getters must not cross a minute/year/validity boundary mid-pass.
+    this.renderNow = Date.now();
+  }
   // Top signals section (now derived from filtered results)
   top3Signals: Signal[] = [];
 
@@ -393,7 +400,7 @@ export class SignalTableComponent implements OnInit, OnDestroy {
     if (!Number.isFinite(date.getTime())) return '—';
     const day = date.toLocaleDateString(this.language.locale(), {
       day: '2-digit', month: 'short',
-      ...(date.getFullYear() !== new Date().getFullYear() ? { year: 'numeric' as const } : {})
+      ...(date.getFullYear() !== new Date(this.renderNow).getFullYear() ? { year: 'numeric' as const } : {})
     });
     const time = date.toLocaleTimeString(this.language.locale(), { hour: '2-digit', minute: '2-digit', hour12: false });
     return `${day} · ${time}`;
@@ -542,8 +549,7 @@ export class SignalTableComponent implements OnInit, OnDestroy {
 
   getRelativeFreshness(dateString: string): string {
     const date = new Date(dateString);
-    const now = new Date();
-    const diffMs = now.getTime() - date.getTime();
+    const diffMs = this.renderNow - date.getTime();
     const diffMins = Math.floor(diffMs / 60000);
     const diffHours = Math.floor(diffMs / 3600000);
     const diffDays = Math.floor(diffMs / 86400000);
@@ -756,7 +762,7 @@ export class SignalTableComponent implements OnInit, OnDestroy {
 
   isActionable(signal: Signal): boolean {
     return signal.contract ? signal.contract.status === 'open' &&
-      Date.parse(signal.contract.validUntil) > Date.now() && signal.isActionable !== false
+      Date.parse(signal.contract.validUntil) > this.renderNow && signal.isActionable !== false
       : signal.recordClass !== 'legacy_unverified';
   }
 
@@ -768,7 +774,7 @@ export class SignalTableComponent implements OnInit, OnDestroy {
     if (signal.contract) {
       const status = signal.contract.status;
       if (status === 'open' && !this.isActionable(signal)) return 'Awaiting result · validity ended';
-      if (status === 'open' && signal.contract.coverage.status === 'awaiting_close') return 'Open · awaiting candle close';
+      if (status === 'open' && signal.contract.coverage.status === 'awaiting_close') return 'Open';
       if (status === 'open' && signal.contract.coverage.status === 'gap') return 'Open · data gap';
       return {open: 'Open', tp_hit: 'TP Hit', sl_hit: 'SL Hit', expired: 'Expired',
         superseded: 'Superseded', ambiguous: 'Ambiguous'}[status];

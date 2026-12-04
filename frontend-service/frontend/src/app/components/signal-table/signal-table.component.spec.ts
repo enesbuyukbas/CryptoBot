@@ -173,7 +173,7 @@ describe('SignalTableComponent A08 data lifecycle', () => {
       status: 'open', validUntil: new Date(Date.now() + 3600000).toISOString(), endedAt: null,
       entry: { price: 100, observedAt: new Date().toISOString() }, coverage: { status: 'awaiting_close' }
     }};
-    expect(component.getOutcomeLabel(signal)).toBe('Open · awaiting candle close');
+    expect(component.getOutcomeLabel(signal)).toBe('Open');
     signal.contract!.coverage.status = 'gap';
     expect(component.getOutcomeLabel(signal)).toBe('Open · data gap');
     signal.contract!.coverage.status = 'complete';

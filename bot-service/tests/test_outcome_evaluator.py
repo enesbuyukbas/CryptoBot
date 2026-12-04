@@ -61,7 +61,7 @@ class OutcomeEvaluatorTests(unittest.TestCase):
             (Trade('2026-12-01T00:01:00.000Z', 110), Trade(DEADLINE, 90))), through=DEADLINE)
         self.assertEqual(out['status'], 'expired')
         self.assertEqual(out['endedAt'], DEADLINE)
-        self.assertEqual(out['retentionUntil'], '2026-12-03T00:02:00.000Z')
+        self.assertEqual(out['retentionUntil'], '2026-12-02T00:02:00.000Z')
 
     def test_entry_timestamp_is_included(self):
         out = self.run_eval(Interval(START, END, (Trade(START, 110),)))
@@ -186,7 +186,7 @@ class OutcomeEvaluatorTests(unittest.TestCase):
 
 
 class TimeframeRetentionTests(unittest.TestCase):
-    def test_expired_retention_is_one_day_for_every_market_and_timeframe(self):
+    def test_expired_retention_is_immediate_for_every_market_and_timeframe(self):
         from datetime import timedelta
         from signal_contract import VALIDITY, utc, observation_id, validate_contract
         from outcome_evaluator import stamp
@@ -203,7 +203,7 @@ class TimeframeRetentionTests(unittest.TestCase):
                     out = evaluate(c, h, through=c['validUntil'],
                                    evaluated_at=stamp(utc(c['validUntil'])+timedelta(days=2)))
                     self.assertEqual(out['status'], 'expired')
-                    self.assertEqual(utc(out['retentionUntil']), utc(c['validUntil'])+timedelta(days=1))
+                    self.assertEqual(utc(out['retentionUntil']), utc(c['validUntil']))
                     validate_contract(out)
 
     def test_each_timeframe_retains_from_outcome_not_late_evaluation(self):

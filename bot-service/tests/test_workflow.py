@@ -76,6 +76,13 @@ class HttpBudgetTests(unittest.TestCase):
         self.assertEqual(retry_after('NaN', 2), 2)
         self.assertEqual(retry_after('bad', 2), 2)
 
+    def test_network_timeout_keeps_safe_machine_readable_reason(self):
+        with self.budget.activate(), patch('http_client.requests.get', side_effect=requests.Timeout('secret-url')):
+            with self.assertRaises(UpstreamError) as caught:
+                get('https://unit.invalid', attempts=1)
+        self.assertEqual(caught.exception.reason, 'provider_timeout')
+        self.assertNotIn('secret', str(caught.exception))
+
 
 @patch.dict(os.environ, {'SIGNAL_PIPELINE_MODE': 'legacy'})
 class WorkflowTests(unittest.TestCase):

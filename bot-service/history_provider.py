@@ -29,17 +29,32 @@ class BinanceHistoryProvider:
         self.max_cached_minutes = max_cached_minutes
         self.max_cached_trades = max_cached_trades
         self._lock = RLock()
+        # Raw Futures pages cost 200 IP weight each. Bound the expensive fallback
+        # per invocation so a backlog cannot throttle ordinary candle checks.
         self.clear_cache()
 
     def clear_cache(self):
         """Invocation-local evidence only; never persisted or shared across Lambdas."""
         with self._lock:
+            self._raw_requests_remaining = 6
+            self._trade_weight_remaining = 1200
             self._minutes = OrderedDict()
             self._trades = OrderedDict()
             self._trade_count = 0
 
     def _closed(self, end):
         return end <= int(self.clock().timestamp() * 1000)
+
+    def _on_failure(self, error):
+        pass
+
+    def _trade_json(self, path, params):
+        if self.market != SPOT:
+            weight = 200 if path.endswith('/historicalTrades') else 20
+            with self._lock:
+                require(self._trade_weight_remaining >= weight, 'Trade history weight allowance exhausted')
+                self._trade_weight_remaining -= weight
+        return self.get_json(path, params)
 
     def _remember_minute(self, symbol, row, fetched_before):
         if not self.max_cached_minutes or row[0] + 60000 > fetched_before:
@@ -93,7 +108,7 @@ class BinanceHistoryProvider:
         count = 0
         for _ in range(self.max_trade_pages):
             checkpoint()
-            page = self.get_json(self.prefix + '/aggTrades', params)
+            page = self._trade_json(self.prefix + '/aggTrades', params)
             require(isinstance(page, list) and len(page) <= 1000, 'Invalid aggregate trade page')
             reached_end = False
             for row in page:
@@ -105,6 +120,13 @@ class BinanceHistoryProvider:
                     break
                 require(start <= at and (not trades or at >= millis(trades[-1].at)), 'Regressed trade time')
                 require(previous is None or a == previous + 1, 'Missing/repeated aggregate trade')
+                if previous_last is not None and first != previous_last + 1 and self.market != SPOT and cacheable:
+                    # Futures aggregate IDs may be consecutive while their raw
+                    # execution ranges are not. Verify the full closed minute
+                    # against raw IDs/counts instead of accepting partial evidence.
+                    result = self.raw_futures_trades(symbol, start, end, expected_count)
+                    self._remember_trades(key, expected_count, result)
+                    return result
                 require(previous_last is None or first == previous_last + 1, 'Missing underlying trades')
                 price = float(row['p'])
                 require(isfinite(price) and price > 0, 'Invalid trade price')
@@ -130,7 +152,7 @@ class BinanceHistoryProvider:
         require(self.market != SPOT, 'Raw Futures history cannot serve Spot')
         checkpoint()
         # Start before a possible 100ms aggregate crossing the left boundary.
-        seed = self.get_json(self.prefix + '/aggTrades', dict(symbol=symbol,
+        seed = self._trade_json(self.prefix + '/aggTrades', dict(symbol=symbol,
             startTime=max(0, start-1000), endTime=end-1, limit=1))
         require(isinstance(seed, list) and len(seed) == 1, 'Missing raw history starting point')
         first = seed[0]['f']
@@ -138,11 +160,16 @@ class BinanceHistoryProvider:
         result, previous_time = [], None
         for _ in range(self.max_trade_pages):
             checkpoint()
-            page = self.get_json(self.prefix + '/historicalTrades', dict(symbol=symbol, fromId=first, limit=500))
+            with self._lock:
+                require(self._raw_requests_remaining > 0, 'Raw history request allowance exhausted')
+                self._raw_requests_remaining -= 1
+            page = self._trade_json(self.prefix + '/historicalTrades', dict(symbol=symbol, fromId=first, limit=500))
             require(isinstance(page, list) and len(page) <= 500, 'Invalid raw trade page')
             for row in page:
                 identity, at = row['id'], row['time']
-                require(type(identity) is int and identity == first, 'Missing/repeated raw trade')
+                # IDs can skip non-public executions. Strict forward progress plus
+                # the closed candle count establishes public-trade completeness.
+                require(type(identity) is int and identity >= first, 'Repeated/regressed raw trade')
                 require(type(at) is int and at >= 0 and (previous_time is None or at >= previous_time), 'Regressed raw trade time')
                 if at >= end:
                     require(len(result) == expected_count, 'Kline/raw trade count mismatch')
@@ -151,7 +178,9 @@ class BinanceHistoryProvider:
                 require(isfinite(price) and price > 0, 'Invalid raw trade price')
                 if at >= start: result.append(Trade(timestamp(at), price, identity))
                 first, previous_time = identity+1, at
-            if len(page) < 500:
+            # A short Futures page is not EOF: filtered IDs can reduce its size.
+            # Continue from the last returned ID until the time boundary or empty page.
+            if not page:
                 require(len(result) == expected_count, 'Kline/raw trade count mismatch')
                 return tuple(result)
         raise ValueError('Raw trade page budget exhausted; history remains pending')
@@ -170,8 +199,12 @@ class BinanceHistoryProvider:
             fetched_before = int(self.clock().timestamp() * 1000)
             rows = self._cached_minutes(contract['symbol'], start, end)
             if rows is None:
+                # Futures kline weight scales with the requested limit. Most
+                # outcome checks need only minutes, not a 1,000-row response.
+                limit = (min(1000, (end - start // 60000 * 60000 + 59999) // 60000)
+                         if self.market != SPOT else 1000)
                 rows = self.get_json(self.prefix + '/klines', dict(symbol=contract['symbol'], interval='1m',
-                    startTime=start // 60000 * 60000, endTime=end - 1, limit=1000))
+                    startTime=start // 60000 * 60000, endTime=end - 1, limit=limit))
             require(isinstance(rows, list), 'Invalid kline response')
             by_time = {}
             previous = None
@@ -225,10 +258,12 @@ class BinanceHistoryProvider:
                     if self.market != SPOT and any(t.price <= low_level or t.price >= high_level for t in trades):
                         break
                 cursor = finish
-        except DeadlineExceeded:
+        except DeadlineExceeded as exc:
+            self._on_failure(exc)
             if not allow_partial_on_deadline:
                 raise
-        except (ValueError, KeyError, TypeError, IndexError, RuntimeError):
+        except (ValueError, KeyError, TypeError, IndexError, RuntimeError) as exc:
+            self._on_failure(exc)
             # Keep only fully verified prefix intervals; the evaluator records the gap.
             pass
         return History('binance', self.market, contract['symbol'], tuple(intervals), awaiting_close_from)

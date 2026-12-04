@@ -116,7 +116,7 @@ class FuturesCloseWaitTests(TestCase):
         pipeline.repo.signals.find.return_value.sort.return_value.limit.return_value = [
             {'_id': self.c['signalId'], 'revision': 1, 'contract': self.c}]
         pipeline.repo.commit_evaluation = MagicMock()
-        pipeline.resolve = lambda document: self.run_check()
+        pipeline.resolve = lambda document, **kwargs: self.run_check()
         pipeline.count_delayed_outcomes = lambda: 0
         result = pipeline.check_outcomes()
         self.assertEqual((result['status'], result['awaiting_close'], result['pending']), ('ok', 1, 0))

@@ -1,4 +1,4 @@
-"""Shorten only verified, terminal Binance expiry records; never delete directly."""
+"""Make verified Binance expiries TTL-eligible; preserve replay receipts/scopes."""
 from copy import deepcopy
 from datetime import timedelta
 
@@ -15,7 +15,8 @@ def shorten_expired_retention(db, *, apply=False):
         current = document['contract']
         validate_contract(current)
         until = utc(current['endedAt']) + timedelta(days=EXPIRED_RETENTION_DAYS)
-        if utc(current['retentionUntil']) <= until:
+        if (utc(current['retentionUntil']) <= until and
+                document.get('retentionUntilDate') in (until, until.replace(tzinfo=None))):
             continue
         report['eligible'] += 1
         if not apply:
@@ -26,14 +27,10 @@ def shorten_expired_retention(db, *, apply=False):
 
         def write(session):
             result = db.signal_v1.update_one(
-                {'_id': document['_id'], 'revision': document['revision'],
-                 'contract.status': 'expired', 'contract.retentionUntil': current['retentionUntil']},
+                {**query, '_id': document['_id'], 'revision': document['revision'],
+                 'contract.retentionUntil': current['retentionUntil']},
                 {'$set': {'contract.retentionUntil': stamp(until), 'retentionUntilDate': until},
                  '$inc': {'revision': 1}}, session=session)
-            if result.modified_count:
-                db.signal_observations_v1.update_many(
-                    {'signalId': str(document['_id']), 'action': {'$ne': 'ignored_stale'}},
-                    {'$set': {'expireAt': until}}, session=session)
             return result.modified_count
 
         with db.client.start_session() as session:
