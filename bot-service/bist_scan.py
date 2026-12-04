@@ -24,24 +24,28 @@ RANGES = {'15m': '60d', '1h': '2y', '1d': '5y'}
 
 
 def scan(universe, *, as_of, revision, fetch, checkpoint=lambda report: None,
-         allow_old_daily_gap=False, analyze=analyze_batch):
+         allow_old_daily_gap=False, analyze=analyze_batch, equity_only=False):
     require_member(universe, universe.get('symbols', [None])[0])
     results = []
     report = dict(as_of=as_of.isoformat(), implementationRevision=revision,
                   universe=universe, complete=False, stopReason=None, results=results,
-                  publicationDelaySeconds=900, allowOldDailyGap=allow_old_daily_gap)
+                  publicationDelaySeconds=900, allowOldDailyGap=allow_old_daily_gap,
+                  analysisMode='single_stock_hourly' if equity_only else 'multi_timeframe')
     settings = dict(universe=universe, as_of=as_of, revision=revision,
                     publication_delay=timedelta(minutes=15))
     consecutive_connections = 0
     for symbol in universe['symbols']:
         fifteen = None
-        for timeframe in RANGES:
+        for timeframe in (('15m', '1h') if equity_only else RANGES):
             stop = False
             try:
                 payload = fetch(symbol, timeframe)
                 consecutive_connections = 0
                 if timeframe == '15m':
                     fifteen = payload
+                    if equity_only:
+                        # Evidence for hourly volume, not another signal decision.
+                        continue
                 job = dict(payload=payload, symbol=symbol, timeframe=timeframe,
                            allow_old_daily_gap=allow_old_daily_gap)
                 if timeframe == '1h':
@@ -88,6 +92,8 @@ def main():
     parser.add_argument('--equity-dashboard', type=Path,
                         help='Export the single-stock hourly local preview after a complete scan')
     parser.add_argument('--allow-old-daily-gap', action='store_true')
+    parser.add_argument('--equity-only', action='store_true',
+                        help='Analyze only 1h; fetch 15m solely for hourly volume evidence')
     args = parser.parse_args()
     logging.disable(logging.CRITICAL)
     revision = subprocess.check_output(['git', 'rev-parse', 'HEAD'], text=True).strip()
@@ -112,7 +118,7 @@ def main():
             item = row.get('observation', row)
             print(len(report['results']), item['symbol'], item['timeframe'], row['status'], flush=True)
         report = scan(universe, as_of=now, revision=revision, fetch=fetch, checkpoint=checkpoint,
-                      allow_old_daily_gap=args.allow_old_daily_gap)
+                      allow_old_daily_gap=args.allow_old_daily_gap, equity_only=args.equity_only)
     snapshot = build_snapshot(report['results'], generated_at=datetime.now(timezone.utc))
     if args.dashboard and report['complete']:
         write_json(args.dashboard, snapshot)

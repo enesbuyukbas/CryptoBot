@@ -13,6 +13,40 @@ def decide(jobs, **settings):
 
 
 class BistScanTests(unittest.TestCase):
+    def test_equity_mode_analyzes_each_stock_once_with_hourly_evidence(self):
+        analysis=Mock(side_effect=decide)
+        fetch=Mock(side_effect=lambda symbol, tf: {'symbol':symbol,'interval':tf})
+        report=scan(UNIVERSE,as_of=NOW,revision=REV,fetch=fetch,analyze=analysis,equity_only=True)
+        self.assertTrue(report['complete'])
+        self.assertEqual(report['analysisMode'],'single_stock_hourly')
+        self.assertEqual(len(report['results']),100)
+        self.assertEqual(fetch.call_count,200)
+        self.assertEqual(analysis.call_count,100)
+        self.assertNotIn('1d',[call.args[1] for call in fetch.call_args_list])
+        for call in analysis.call_args_list:
+            job=call.args[0][0]
+            self.assertEqual(job['timeframe'],'1h')
+            self.assertEqual(job['fifteen'],{'symbol':job['symbol'],'interval':'15m'})
+            self.assertEqual(call.kwargs['as_of'],NOW)
+
+    def test_equity_mode_missing_evidence_is_not_a_successful_no_signal(self):
+        fetch=Mock(side_effect=[requests.ConnectionError()] + [{}]*199)
+        report=scan(UNIVERSE,as_of=NOW,revision=REV,fetch=fetch,analyze=decide,equity_only=True)
+        hourly=[r for r in report['results'] if r['timeframe']=='1h']
+        self.assertTrue(report['complete'])
+        self.assertEqual(len(hourly),100)
+        self.assertEqual(hourly[0]['status'],'blocked')
+        self.assertEqual(report['results'][0]['reason'],'source_connection_error')
+
+    def test_equity_mode_stops_on_evidence_rate_limit_before_analysis(self):
+        response=requests.Response(); response.status_code=429
+        fetch=Mock(side_effect=requests.HTTPError(response=response))
+        analysis=Mock()
+        report=scan(UNIVERSE,as_of=NOW,revision=REV,fetch=fetch,analyze=analysis,equity_only=True)
+        self.assertFalse(report['complete'])
+        self.assertEqual(report['stopReason'],'source_access_or_rate_limit')
+        analysis.assert_not_called()
+
     def test_full_universe_uses_same_clock_and_hourly_volume_source(self):
         analysis = Mock(side_effect=decide)
         fetch = Mock(side_effect=lambda symbol, tf: {'symbol':symbol, 'interval':tf})
