@@ -87,12 +87,26 @@ def main():
     parser.add_argument('--output',type=Path,required=True)
     args=parser.parse_args()
     source=json.loads(args.results.read_text(encoding='utf-8-sig'))
-    snapshot=build_equity_snapshot(source['results'],generated_at=datetime.now(timezone.utc))
+    snapshot=build_scan_snapshot(source,generated_at=datetime.now(timezone.utc))
     args.output.parent.mkdir(parents=True,exist_ok=True)
     temporary=args.output.with_suffix('.tmp')
     temporary.write_text(json.dumps(snapshot,ensure_ascii=False,allow_nan=False),encoding='utf-8')
     temporary.replace(args.output)
     print(json.dumps(snapshot['summary']))
+
+
+def build_scan_snapshot(report, *, generated_at):
+    """Only a finished scan with one hourly result per member replaces the UI."""
+    from bist_analysis import require_member
+    universe = report.get('universe', {})
+    symbols = universe.get('symbols', [])
+    require_member(universe, symbols[0] if symbols else None)
+    if report.get('complete') is not True or report.get('stopReason') is not None:
+        raise ValueError('Incomplete scan cannot replace dashboard')
+    snapshot = build_equity_snapshot(report['results'], generated_at=generated_at)
+    if {r['symbol'] for r in snapshot['rows']} != set(symbols):
+        raise ValueError('Expected one hourly result for every universe member')
+    return snapshot
 
 
 if __name__=='__main__': main()

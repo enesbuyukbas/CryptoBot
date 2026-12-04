@@ -16,6 +16,7 @@ import requests
 
 from bist_analysis import analyze_batch, require_member
 from bist_dashboard import build_snapshot
+from bist_equity_analysis import build_scan_snapshot
 from bist_reference import KAP_URL, parse_kap_bist100
 from bist_source_cache import fetch_cached
 
@@ -84,6 +85,8 @@ def main():
     parser.add_argument('--output', required=True, type=Path)
     parser.add_argument('--cache-dir', required=True, type=Path)
     parser.add_argument('--dashboard', type=Path)
+    parser.add_argument('--equity-dashboard', type=Path,
+                        help='Export the single-stock hourly local preview after a complete scan')
     parser.add_argument('--allow-old-daily-gap', action='store_true')
     args = parser.parse_args()
     logging.disable(logging.CRITICAL)
@@ -113,6 +116,9 @@ def main():
     snapshot = build_snapshot(report['results'], generated_at=datetime.now(timezone.utc))
     if args.dashboard and report['complete']:
         write_json(args.dashboard, snapshot)
+    if args.equity_dashboard and report['complete']:
+        write_json(args.equity_dashboard,
+                   build_scan_snapshot(report, generated_at=datetime.now(timezone.utc)))
     print(json.dumps(dict(complete=report['complete'], stopReason=report['stopReason'], summary=snapshot['summary'])), flush=True)
     if not report['complete']:
         raise SystemExit(2)

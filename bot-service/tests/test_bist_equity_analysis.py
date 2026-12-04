@@ -4,10 +4,10 @@ import unittest
 from unittest.mock import patch
 
 from bist_analysis import analyze_bist
-from bist_equity_analysis import build_analysis, build_equity_snapshot, analysis_id
+from bist_equity_analysis import build_analysis, build_equity_snapshot, build_scan_snapshot, analysis_id
 from bist_observation import identifier
 from bist_tracking_fixtures import observation, local
-from test_bist_analysis import SETTINGS, hourly_fixture, lower_payload
+from test_bist_analysis import SETTINGS, UNIVERSE, hourly_fixture, lower_payload
 from signals import generate_signal
 
 
@@ -19,6 +19,30 @@ def hourly(**kwargs):
 
 
 class EquityAnalysisTests(unittest.TestCase):
+    def scan_report(self):
+        return dict(complete=True, stopReason=None, universe=deepcopy(UNIVERSE), results=[
+            dict(status='blocked',venue='bist',market='equity',symbol=symbol,timeframe='1h',
+                 reason='source_unavailable') for symbol in UNIVERSE['symbols']])
+
+    def test_complete_export_keeps_unavailable_stocks_instead_of_dropping_them(self):
+        snapshot=build_scan_snapshot(self.scan_report(),generated_at=local())
+        self.assertEqual(snapshot['summary']['attempted'],100)
+        self.assertEqual(snapshot['summary']['unavailable'],100)
+        self.assertEqual(snapshot['summary']['no_signal'],0)
+
+    def test_incomplete_or_interrupted_scan_cannot_replace_full_snapshot(self):
+        for changes in ({'complete':False},{'stopReason':'source_access_or_rate_limit'}):
+            with self.assertRaises(ValueError):
+                build_scan_snapshot(self.scan_report() | changes,generated_at=local())
+
+    def test_missing_duplicate_or_foreign_member_rejects_export(self):
+        for mode in ('missing','duplicate','foreign'):
+            report=self.scan_report()
+            if mode=='missing':report['results'].pop()
+            elif mode=='duplicate':report['results'].append(deepcopy(report['results'][0]))
+            else:report['results'][0]['symbol']='FOREIGN'
+            with self.assertRaises(ValueError):build_scan_snapshot(report,generated_at=local())
+
     def test_preserves_both_directions_levels_strength_and_reasons(self):
         for direction in ('BUY','SELL'):
             source=hourly(direction=direction); before=deepcopy(source)
