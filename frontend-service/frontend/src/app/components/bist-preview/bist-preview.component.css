@@ -26,7 +26,7 @@ button:focus-visible,input:focus-visible,.table-scroll:focus-visible { outline:2
 table { width:100%; border-collapse:collapse; background:#101e35; font-size:14px; }
 th { background:#192e4a; color:#a9bdd2; font-size:12px; font-weight:600; text-transform:uppercase; }
 th,td { padding:16px; text-align:left; border-bottom:1px solid #29415e; white-space:nowrap; }
-th:nth-child(n+4):nth-child(-n+6),.analysis-row td:nth-child(n+4):nth-child(-n+6) { text-align:right; font-variant-numeric:tabular-nums; }
+.analysis-row td { font-variant-numeric:tabular-nums; }
 .analysis-row { cursor:pointer; }
 .analysis-row:hover,.analysis-row.expanded { background:#182b43; }
 .stock-toggle { border:0; background:transparent; padding:5px 0; font-weight:650; display:flex; gap:10px; align-items:center; }
@@ -82,4 +82,15 @@ th:nth-child(7), .analysis-row td:nth-child(7) { padding-left:28px; }
  .analysis-detail { max-width:none; padding:16px; border:1px solid #29415e; border-radius:0 0 8px 8px; }
  .analysis-row.expanded { border-radius:8px 8px 0 0; }
  .indicator-grid { grid-template-columns:1fr; }
+}
+
+/* Shared header/value axes and balanced widths for the desktop table. */
+@media (min-width:901px) {
+ .col-stock { width:20%; }
+ .col-direction { width:12%; }
+ .col-strength { width:8%; }
+ .col-price { width:14%; }
+ .col-date { width:18%; }
+ th:nth-child(n), .analysis-row td:nth-child(n) { text-align:center; padding:17px 12px; }
+ .stock-cell { justify-content:center; }
 }
