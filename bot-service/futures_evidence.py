@@ -27,17 +27,41 @@ class FuturesEvidence(BinanceHistoryProvider):
             self._lane_remaining = {'resume': resume,
                                     'fresh': self._trade_weight_remaining - resume}
 
+    def release_resume_weight(self):
+        """The sequential old-work phase ended; lend its unused share to fresh work."""
+        with self._lock:
+            if self._lane_remaining is not None:
+                self._lane_remaining['fresh'] += self._lane_remaining['resume']
+                self._lane_remaining['resume'] = 0
+
     def _trade_json(self, path, params):
         weight = 200 if path.endswith('/historicalTrades') else 20
         state = _state.get()
         lane = state['lane'] if state else 'fresh'
+        raw = path.endswith('/historicalTrades')
         with self._lock:
+            # Lease a useful fresh quantum before aggregate probing. Concurrent
+            # readers must not each spend a seed and leave nobody a raw page.
+            if (state and lane == 'fresh' and self._lane_remaining is not None
+                    and not raw and not state.get('leased')):
+                require(self._lane_remaining[lane] >= weight + 220,
+                        'Trade history weight allowance exhausted')
+                self._lane_remaining[lane] -= 220
+                state.update(leased=True, held=220)
+            held = state.get('held', 0) if state else 0
+            from_hold = min(held, weight) if raw or params.get('limit') == 1 else 0
+            if raw and state and lane == 'resume' and self._lane_remaining is not None:
+                require(state.get('raw_pages', 0) < 2, 'Trade history weight allowance exhausted')
             require(self._trade_weight_remaining >= weight and
-                    (self._lane_remaining is None or self._lane_remaining[lane] >= weight),
+                    (self._lane_remaining is None or self._lane_remaining[lane] >= weight-from_hold),
                     'Trade history weight allowance exhausted')
             self._trade_weight_remaining -= weight
             if self._lane_remaining is not None:
-                self._lane_remaining[lane] -= weight
+                self._lane_remaining[lane] -= weight-from_hold
+            if state:
+                state['held'] = held-from_hold
+                if raw:
+                    state['raw_pages'] = state.get('raw_pages', 0)+1
         return self.get_json(path, params)
 
     def load_resumable(self, contract, *, through, saved=None, lane=None):
@@ -54,6 +78,9 @@ class FuturesEvidence(BinanceHistoryProvider):
                 state['progress'] = None
             return history, {'reason': state['reason'], 'progress': state['progress']}
         finally:
+            with self._lock:
+                if self._lane_remaining is not None:
+                    self._lane_remaining[state['lane']] += state.get('held', 0)
             _state.reset(token)
 
     def _on_failure(self, error):
@@ -98,7 +125,10 @@ class FuturesEvidence(BinanceHistoryProvider):
         try:
             return super().trades(symbol, start, end, expected_count)
         except ValueError as error:
-            if state is not None and expected_count is not None and 'Trade page budget exhausted' in str(error):
+            can_start_raw = state is not None and state.get('held', 0) >= 220
+            if state is not None and expected_count is not None and (
+                    'Trade page budget exhausted' in str(error) or
+                    (can_start_raw and 'allowance exhausted' in str(error))):
                 # Very busy aggregate minutes must also gain a durable cursor.
                 return self.raw_futures_trades(symbol, start, end, expected_count)
             raise

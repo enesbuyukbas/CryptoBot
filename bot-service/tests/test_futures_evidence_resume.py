@@ -123,6 +123,81 @@ class FuturesResumeTests(TestCase):
                                  evaluated_at=timestamp(self.end))['status'],'tp_hit')
         self.assertEqual(provider._trade_weight_remaining,0)
 
+    def test_busy_aggregate_minute_uses_reserved_raw_page_before_restarting_next_run(self):
+        raw=[dict(id=i,time=self.start+i,price=str(self.price)) for i in range(10001)]
+        def get(path,params):
+            if path.endswith('klines'):
+                return [[self.start,self.price,self.target,self.price,self.price,'1',self.end-1,'1',10001]]
+            if path.endswith('aggTrades'):
+                offset=params.get('fromId',0)
+                return [dict(a=i,f=i,l=i,T=self.start+i,p=str(self.price))
+                        for i in range(offset,min(10001,offset+params['limit']))]
+            return raw[params['fromId']:params['fromId']+500]
+        provider=FuturesEvidence(get,market='usdt_perpetual',clock=lambda:utc(timestamp(self.end)))
+        provider.reserve_tracking_weight(True)
+        history,state=provider.load_resumable(self.c,through=timestamp(self.end))
+        self.assertFalse(history.intervals)
+        self.assertEqual(state['progress']['count'],500)
+        self.assertEqual(state['reason'],'request_budget')
+        self.assertEqual(provider._lane_remaining,{'resume':800,'fresh':0})
+
+    def test_concurrent_fresh_probe_cannot_spend_another_signals_raw_lease(self):
+        other = deepcopy(self.c); other['signalId'] = 'd'*24
+        nested = []
+        provider = None
+        def get(path, params):
+            if path.endswith('aggTrades') and not nested:
+                nested.append(None)
+                nested[0] = provider.load_resumable(other, through=timestamp(self.end))[1]
+            return self.get(path, params)
+        provider = FuturesEvidence(get, market='usdt_perpetual', clock=lambda: utc(timestamp(self.end)))
+        provider.reserve_tracking_weight(True)
+        _, state = provider.load_resumable(self.c, through=timestamp(self.end))
+        self.assertEqual(state['progress']['count'], 500)
+        self.assertEqual(nested[0]['reason'], 'request_budget')
+        self.assertIsNone(nested[0]['progress'])
+        self.assertEqual(provider._lane_remaining, {'resume':800, 'fresh':160})
+
+    def test_cold_runs_complete_two_old_records_and_fresh_record_with_fixed_total_weight(self):
+        self.raw = [dict(id=i, time=self.start+i, price=str(self.target if i == 5 else self.price))
+                    for i in range(2501)] + [dict(id=2501,time=self.end,price=str(self.price))]
+        def get(path, params):
+            if path.endswith('klines'):
+                return [[self.start,self.price,self.target,self.price,self.price,'1',self.end-1,'1',2501]]
+            return self.get(path,params)
+        contracts = [deepcopy(self.c) for _ in range(3)]
+        for i,c in enumerate(contracts): c['signalId'] = str(i+1)*24
+        saved = [None]*3
+        completed = set()
+        # Seed old work with a real single-page cold run, not invented cursors.
+        for i in range(2):
+            _,saved[i] = self.run_page(get=get,contract=contracts[i])
+        fresh_counts=[]
+        for run in range(8):
+            provider=FuturesEvidence(get,market='usdt_perpetual',clock=lambda:utc(timestamp(self.end)))
+            provider.reserve_tracking_weight(any(i not in completed for i in range(2)))
+            for i in range(2):
+                if i in completed: continue
+                history,saved[i]=provider.load_resumable(contracts[i],through=timestamp(self.end),saved=saved[i],lane='resume')
+                result=evaluate(contracts[i],history,through=timestamp(self.end),evaluated_at=timestamp(self.end))
+                contracts[i]=result
+                if result['status']=='tp_hit': completed.add(i)
+            provider.release_resume_weight()
+            if 2 not in completed:
+                history,saved[2]=provider.load_resumable(contracts[2],through=timestamp(self.end),saved=saved[2],lane='fresh')
+                result=evaluate(contracts[2],history,through=timestamp(self.end),evaluated_at=timestamp(self.end))
+                contracts[2]=result
+                if result['status']=='tp_hit': completed.add(2)
+                fresh_counts.append((saved[2]['progress'] or {}).get('count',2501))
+            self.assertGreaterEqual(provider._trade_weight_remaining,0)
+            self.assertLessEqual(provider._trade_weight_remaining,1200)
+            if len(completed)==3: break
+        self.assertEqual(completed,{0,1,2})
+        self.assertGreater(fresh_counts[0],0)
+        self.assertEqual(fresh_counts,sorted(fresh_counts))
+        for c in contracts:
+            self.assertEqual(c['outcome']['touchAt'],timestamp(self.start+5))
+
     def test_bson_int64_checkpoint_resumes(self):
         from bson import BSON
         _, saved = self.run_page()
