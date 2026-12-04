@@ -10,7 +10,7 @@ header { display:flex; justify-content:space-between; align-items:center; gap:16
 .bist-heading .page-section-title { margin-bottom:0; }
 .analysis-market { display:inline-flex; align-items:center; gap:7px; padding:5px 11px; border:1px solid #23516a; border-radius:6px; background:#102b3d; color:#68dcf5; font-size:13px; font-weight:600; line-height:1.4; letter-spacing:.04em; }
 .analysis-market::before { content:''; width:5px; height:5px; border-radius:50%; background:currentColor; }
-@media(max-width:600px) { .bist-heading { flex-direction:column; align-items:flex-start; gap:10px; }.analysis-market { font-size:12px; padding:4px 9px; } }
+@media(max-width:600px) { .bist-heading { flex-direction:row; flex-wrap:nowrap; align-items:center; gap:8px; }.bist-heading .page-section-title { font-size:clamp(18px,4.7vw,26px); white-space:nowrap; }.analysis-market { flex-shrink:0; font-size:clamp(10px,2.8vw,12px); padding:4px 7px; letter-spacing:0; white-space:nowrap; } }
 button,input { font-family:inherit; border:1px solid #29415e; background:#101e35; color:#dce8f6; border-radius:6px; padding:9px 13px; }
 button { cursor:pointer; }
 button:disabled { opacity:.5; cursor:wait; }
