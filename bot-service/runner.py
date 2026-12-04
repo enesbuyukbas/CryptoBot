@@ -87,9 +87,17 @@ def execute_run(timeframe, *, seconds=DEFAULT_RUN_SECONDS, show_top=None, mode=N
         with budget.activate():
             pipeline.initialize() if pipeline else init_indexes()
             try:
-                report['outcomes'] = pipeline.check_outcomes() if pipeline else check_signal_outcomes()
+                if pipeline and market != SPOT:
+                    # Reserve most of the invocation for new analysis. A backlog
+                    # of expensive trade reconciliation must not starve scans.
+                    with budget.child(min(60, budget.remaining() / 3)).activate():
+                        report['outcomes'] = pipeline.check_outcomes()
+                else:
+                    report['outcomes'] = pipeline.check_outcomes() if pipeline else check_signal_outcomes()
             except DeadlineExceeded:
-                raise
+                if market == SPOT:
+                    raise
+                report['outcomes'] = {'status': 'partial', 'reason': 'outcome_budget', 'budget_exhausted': True}
             except Exception as exc:
                 report['outcomes'] = {'status': 'error', 'reason': type(exc).__name__}
             selected = TIMEFRAMES if timeframe == 'all' else [timeframe]

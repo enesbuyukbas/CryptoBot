@@ -156,7 +156,7 @@ class BinanceHistoryProvider:
                 return tuple(result)
         raise ValueError('Raw trade page budget exhausted; history remains pending')
 
-    def load(self, contract, *, through):
+    def load(self, contract, *, through, allow_partial_on_deadline=False):
         require(contract.get('venue') == 'binance' and contract.get('market') == self.market, 'History market mismatch')
         start = millis(contract['coverage']['checkedThrough'] or contract['entry']['observedAt'])
         end = min(millis(through), millis(contract['validUntil']))
@@ -220,9 +220,14 @@ class BinanceHistoryProvider:
                         trades = self.trades(contract['symbol'], cursor, finish,
                                              row[8] if whole else None)
                     intervals.append(Interval(timestamp(cursor), timestamp(finish), trades=trades))
+                    # Verified chronological trades already settle the outcome.
+                    # Later minutes cannot change which level was touched first.
+                    if self.market != SPOT and any(t.price <= low_level or t.price >= high_level for t in trades):
+                        break
                 cursor = finish
         except DeadlineExceeded:
-            raise
+            if not allow_partial_on_deadline:
+                raise
         except (ValueError, KeyError, TypeError, IndexError, RuntimeError):
             # Keep only fully verified prefix intervals; the evaluator records the gap.
             pass

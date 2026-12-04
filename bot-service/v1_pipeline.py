@@ -7,7 +7,7 @@ from history_provider import BinanceHistoryProvider
 from outcome_evaluator import evaluate, stamp
 from signal_contract import require, utc, TERMINAL, require_fresh_analysis
 from runtime_schema import validate_retention_indexes
-from work_budget import checkpoint
+from work_budget import checkpoint, current_budget, WorkBudget, DeadlineExceeded
 from market_contract import SPOT, require_binance_market
 
 
@@ -45,11 +45,22 @@ class V1Pipeline:
         # Known gaps can span a previous larger window. Never shorten that retry.
         if contract['coverage']['gaps']:
             through = max(through, utc(contract['coverage']['gaps'][-1]['to']))
-        history = self.history.load(contract, through=stamp(through))
+        if self.market != SPOT:
+            parent = current_budget()
+            # Leave time to persist the verified prefix and rotate the queue.
+            if parent:
+                parent.check(1)
+            evidence_budget = (parent.child(min(5, parent.remaining() - 1))
+                               if parent else WorkBudget(5))
+            with evidence_budget.activate():
+                history = self.history.load(contract, through=stamp(through), allow_partial_on_deadline=True)
+        else:
+            history = self.history.load(contract, through=stamp(through))
         return evaluate(contract, history, through=stamp(through), evaluated_at=stamp(now), replacement=replacement)
 
     def check_outcomes(self):
         checked, pending, awaiting_close = 0, 0, 0
+        budget_exhausted = False
         as_of = stamp(self.clock())
         # Exclude fully covered, still-valid intervals before the queue limit.
         # Gaps, pending coverage and expiry remain eligible. This is not a
@@ -66,8 +77,8 @@ class V1Pipeline:
             if index == 500:
                 pending += 1
                 break
-            checkpoint()
             try:
+                checkpoint()
                 # Contract coverage timestamps have millisecond precision.
                 target = utc(stamp(min(self.clock(), utc(document['contract']['validUntil']))))
                 result = self.resolve(document)
@@ -80,9 +91,19 @@ class V1Pipeline:
                     pending += 1
             except StaleRevision:
                 pending += 1
-        delayed = self.count_delayed_outcomes()
-        return {'status': 'partial' if pending or delayed else 'ok', 'checked': checked, 'pending': pending,
+            except DeadlineExceeded:
+                if self.market == SPOT:
+                    raise
+                budget_exhausted = True
+                pending += 1
+                break
+        budget = current_budget()
+        if self.market != SPOT and budget and budget.remaining() <= 1:
+            budget_exhausted = True
+        delayed = None if budget_exhausted else self.count_delayed_outcomes()
+        return {'status': 'partial' if pending or delayed or budget_exhausted else 'ok', 'checked': checked, 'pending': pending,
                 'awaiting_close': awaiting_close,
+                'budget_exhausted': budget_exhausted,
                 'delayed_over_24h': delayed,
                 'method': 'chronological-intervals-v1'}
 
