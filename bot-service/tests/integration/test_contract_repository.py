@@ -72,6 +72,55 @@ def resolution(c, status='tp_hit', replacement=None):
 
 
 class RepositoryIntegrationTests(unittest.TestCase):
+    def test_futures_resume_survives_new_pipeline_and_cas_cleans_terminal_state(self):
+        from v1_pipeline import V1Pipeline
+        from test_market_isolation import futures_contract
+        from history_provider import millis
+        from outcome_evaluator import EVALUATION_VERSION
+        spot = candidate(symbol='SPOTUSDT')
+        self.repo.record_observation(spot)
+        spot_before = self.repo.get_active(spot)
+        c = futures_contract(candidate())
+        c['evaluationVersion'] = EVALUATION_VERSION
+        self.repo.record_observation(c)
+        start = millis(c['entry']['observedAt']); end = start + 60000
+        price = c['entry']['price']; target = c['entry']['levels']['targetPrice']
+        raw = [dict(id=i, time=start+i, price=str(target if i == 5 else price)) for i in range(1001)]
+        raw.append(dict(id=1001, time=end, price=str(price)))
+        offsets = []
+        def get(path, params):
+            if path.endswith('klines'):
+                return [[start,price,target,price,price,'1',end-1,'1',1001]]
+            if path.endswith('aggTrades'):
+                return [dict(a=1,f=0,l=0,T=start,p=str(price))]
+            offsets.append(params['fromId'])
+            return [r for r in raw if r['id'] >= params['fromId']][:500]
+        saved = None
+        for expected in (500, 1000, None):
+            pipeline = V1Pipeline(self.db,get,'a'*40,clock=lambda:self.now,market='usdt_perpetual')
+            pipeline.repo.initialize()
+            pipeline.history._trade_weight_remaining = 240
+            report = pipeline.check_outcomes()
+            self.assertEqual(report['checked'],1)
+            saved = self.db.signal_v1.find_one({'_id':ObjectId(c['signalId'])})
+            if expected:
+                self.assertIsNotNone(saved['outcomeVerification']['progress'], saved['outcomeVerification'])
+                self.assertEqual(saved['outcomeVerification']['progress']['count'],expected)
+                self.assertEqual(saved['outcomeVerification']['reason'],'request_budget')
+                self.assertEqual(saved['contract']['status'],'open')
+                with self.assertRaises(StaleRevision):
+                    self.repo.commit_evaluation(c['signalId'],saved['revision']-1,saved['contract'],
+                        verification={'reason':'time_budget','progress':None})
+                self.assertEqual(self.db.signal_v1.find_one({'_id':saved['_id']}),saved)
+            else:
+                self.assertEqual(saved['contract']['status'],'tp_hit')
+                self.assertNotIn('outcomeVerification',saved)
+        self.assertEqual(offsets,[0,500,1000])
+        self.assertEqual(self.repo.get_active(spot),spot_before)
+        with self.assertRaises(ContractError):
+            self.repo.commit_evaluation(spot['signalId'],spot_before['revision'],spot_before['contract'],
+                verification={'reason':'time_budget','progress':None})
+
     def test_chinese_symbols_persist_replay_and_resolve_without_changing_spot(self):
         from test_market_isolation import futures_contract
         spot = candidate(symbol='BTCUSDT')

@@ -3,10 +3,12 @@ from datetime import datetime, timedelta, timezone
 from concurrent.futures import ThreadPoolExecutor
 from contextvars import copy_context
 from itertools import islice
+from collections import Counter
 import re
 from contract_candidate import build_candidate, strategy_definition
 from contract_repository import ContractRepository, StaleRevision
 from history_provider import BinanceHistoryProvider
+from futures_evidence import FuturesEvidence
 from outcome_evaluator import evaluate, stamp
 from signal_contract import require, utc, TERMINAL, require_fresh_analysis
 from runtime_schema import validate_retention_indexes
@@ -21,7 +23,8 @@ class V1Pipeline:
                 'SIGNAL_IMPLEMENTATION_REVISION must identify the deployed source commit')
         self.clock = clock or (lambda: datetime.now(timezone.utc))
         self.repo = ContractRepository(database, clock=self.clock)
-        self.history = BinanceHistoryProvider(get_json, market=market, clock=self.clock)
+        provider = BinanceHistoryProvider if market == SPOT else FuturesEvidence
+        self.history = provider(get_json, market=market, clock=self.clock)
         self.get_json = get_json
         self.strategy = strategy_definition(revision, market=market)
 
@@ -35,7 +38,7 @@ class V1Pipeline:
             ('contract.validUntil', 1)], name='v1_active_validity')
         self.repo.signals.create_index([('contract.status', 1), ('lastEvaluationAttemptAt', 1), ('_id', 1)], name='v1_evaluation_queue')
 
-    def resolve(self, document, *, replacement=None):
+    def resolve(self, document, *, replacement=None, verification=None):
         contract = document['contract']
         require(contract['venue'] == 'binance' and contract['market'] == self.market, 'Pipeline market mismatch')
         if replacement is not None:
@@ -56,7 +59,12 @@ class V1Pipeline:
             evidence_budget = (parent.child(min(5, parent.remaining() - 1))
                                if parent else WorkBudget(5))
             with evidence_budget.activate():
-                history = self.history.load(contract, through=stamp(through), allow_partial_on_deadline=True)
+                if verification is not None:
+                    history, state = self.history.load_resumable(contract, through=stamp(through),
+                        saved=document.get('outcomeVerification'))
+                    verification.update(state)
+                else:
+                    history = self.history.load(contract, through=stamp(through), allow_partial_on_deadline=True)
         else:
             history = self.history.load(contract, through=stamp(through))
         return evaluate(contract, history, through=stamp(through), evaluated_at=stamp(now), replacement=replacement)
@@ -68,22 +76,27 @@ class V1Pipeline:
         documents = iter(self.repo.signals.find(due).sort([
             ('lastEvaluationAttemptAt', 1), ('_id', 1)]).limit(501))
         checked = pending = awaiting_close = 0
+        waiting_reasons = Counter()
         exhausted = False
         budget = current_budget()
         def process(document):
             try:
                 checkpoint()
                 target = utc(stamp(min(self.clock(), utc(document['contract']['validUntil']))))
-                result = self.resolve(document)
-                self.repo.commit_evaluation(str(document['_id']), document['revision'], result)
+                verification = {}
+                result = self.resolve(document, verification=verification)
                 waiting = result['coverage']['status'] == 'awaiting_close'
                 incomplete = not waiting and (result['coverage']['status'] == 'gap' or
                     (result['status'] == 'open' and utc(result['coverage']['checkedThrough']) < target))
-                return 1, int(incomplete), int(waiting), False
+                if incomplete and verification and not verification.get('reason'):
+                    verification['reason'] = 'history_window'
+                self.repo.commit_evaluation(str(document['_id']), document['revision'], result,
+                    verification=verification or None)
+                return 1, int(incomplete), int(waiting), False, verification.get('reason') if incomplete else None
             except StaleRevision:
-                return 0, 1, 0, False
+                return 0, 1, 0, False, 'revision_conflict'
             except DeadlineExceeded:
-                return 0, 1, 0, True
+                return 0, 1, 0, True, 'time_budget'
         with ThreadPoolExecutor(max_workers=4) as workers:
             submitted = 0
             while submitted < 500:
@@ -98,9 +111,11 @@ class V1Pipeline:
                 # Drain every started task, including its persistence result,
                 # before leaving the phase or reporting a deadline.
                 for future in futures:
-                    done, missing, waiting, timed_out = future.result()
+                    done, missing, waiting, timed_out, reason = future.result()
                     checked += done; pending += missing; awaiting_close += waiting
                     exhausted |= timed_out
+                    if reason:
+                        waiting_reasons[reason] += 1
                 if exhausted:
                     break
             if submitted == 500 and next(documents, None) is not None:
@@ -111,6 +126,7 @@ class V1Pipeline:
         return {'status': 'partial' if pending or delayed or exhausted else 'ok',
                 'checked': checked, 'pending': pending, 'awaiting_close': awaiting_close,
                 'budget_exhausted': exhausted, 'delayed_over_24h': delayed,
+                'waiting_reasons': dict(waiting_reasons),
                 'method': 'chronological-intervals-v1'}
 
     def check_outcomes(self):

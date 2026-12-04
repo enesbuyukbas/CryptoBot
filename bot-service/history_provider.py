@@ -45,6 +45,9 @@ class BinanceHistoryProvider:
     def _closed(self, end):
         return end <= int(self.clock().timestamp() * 1000)
 
+    def _on_failure(self, error):
+        pass
+
     def _trade_json(self, path, params):
         if self.market != SPOT:
             weight = 200 if path.endswith('/historicalTrades') else 20
@@ -255,10 +258,12 @@ class BinanceHistoryProvider:
                     if self.market != SPOT and any(t.price <= low_level or t.price >= high_level for t in trades):
                         break
                 cursor = finish
-        except DeadlineExceeded:
+        except DeadlineExceeded as exc:
+            self._on_failure(exc)
             if not allow_partial_on_deadline:
                 raise
-        except (ValueError, KeyError, TypeError, IndexError, RuntimeError):
+        except (ValueError, KeyError, TypeError, IndexError, RuntimeError) as exc:
+            self._on_failure(exc)
             # Keep only fully verified prefix intervals; the evaluator records the gap.
             pass
         return History('binance', self.market, contract['symbol'], tuple(intervals), awaiting_close_from)

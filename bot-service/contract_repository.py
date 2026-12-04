@@ -137,7 +137,7 @@ class ContractRepository:
             receipt['expireAt'] = self.clock() + timedelta(days=RETENTION_DAYS[candidate['timeframe']])
         self.observations.insert_one(receipt, session=session)
 
-    def _apply_evaluation(self, current, expected_revision, updated, session, now):
+    def _apply_evaluation(self, current, expected_revision, updated, session, now, verification=None):
         require(type(expected_revision) is int and expected_revision > 0, "Expected a positive integer revision")
         if current["contract"]["status"] in TERMINAL:
             if canonical(current["contract"]) == canonical(updated):
@@ -155,6 +155,11 @@ class ContractRepository:
             change['$set']['retentionUntilDate'] = utc(updated['retentionUntil'])
         else:
             change['$unset'] = {'retentionUntilDate': ''}
+        if updated['market'] == 'usdt_perpetual':
+            if updated['status'] in TERMINAL or (verification is not None and verification.get('reason') is None):
+                change.setdefault('$unset', {})['outcomeVerification'] = ''
+            elif verification is not None:
+                change['$set']['outcomeVerification'] = deepcopy(verification)
         result = self.signals.update_one({"_id": current["_id"], "revision": expected_revision,
             "contract.status": "open"}, change, session=session)
         if result.matched_count != 1:
@@ -277,10 +282,19 @@ class ContractRepository:
                                  "revision": 1, "contract": candidate}, session=session)
         return WriteResult("created", candidate["signalId"], 1)
 
-    def commit_evaluation(self, signal_id, expected_revision, updated):
+    def commit_evaluation(self, signal_id, expected_revision, updated, *, verification=None):
         """CAS commit of coverage and outcome together; evaluator belongs to A04."""
         updated = deepcopy(updated)
         validate_contract(updated)
+        if verification is not None:
+            import json
+            require(updated['market'] == 'usdt_perpetual', 'Verification progress is Futures-only')
+            require(isinstance(verification, dict) and set(verification) == {'reason', 'progress'} and
+                    verification['reason'] in (None, 'awaiting_close', 'time_budget', 'request_budget',
+                        'page_budget', 'provider_rate_limit', 'provider_timeout', 'provider_error',
+                        'count_mismatch', 'missing_history', 'invalid_evidence', 'history_window') and
+                    len(json.dumps(verification, allow_nan=False)) <= 4096, 'Invalid verification metadata')
+            verification = deepcopy(verification)
         require(updated["signalId"] == signal_id, "Signal identity mismatch")
         # Supersession must create its replacement in the same transaction.
         require(updated["status"] != "superseded", "Use record_observation for atomic supersession")
@@ -298,7 +312,7 @@ class ContractRepository:
                             'Invalid deferred reservation')
                 else:
                     require(reservation["activeSignalId"] == signal_id, "Signal is not the active reservation")
-            result = self._apply_evaluation(current, expected_revision, updated, session, self.clock())
+            result = self._apply_evaluation(current, expected_revision, updated, session, self.clock(), verification)
             if updated["status"] in TERMINAL and reservation["activeSignalId"] == signal_id:
                 self.scopes.update_one({"_id": key}, {"$set": {
                     "activeSignalId": None, "lastEndedAt": updated["endedAt"]}}, session=session)

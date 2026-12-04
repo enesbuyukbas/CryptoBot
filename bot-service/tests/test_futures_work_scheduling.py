@@ -114,7 +114,7 @@ class FuturesWorkSchedulingTests(TestCase):
         rows = [{'_id': str(i), 'revision': 1, 'contract': self.c} for i in range(3)]
         pipeline.repo.signals.find.return_value.sort.return_value.limit.return_value = rows
         pipeline.repo.commit_evaluation = MagicMock()
-        def resolve(row):
+        def resolve(row, **kwargs):
             if row['_id'] == '1':
                 raise DeadlineExceeded()
             result = deepcopy(self.c)
@@ -167,7 +167,7 @@ class FuturesWorkSchedulingTests(TestCase):
         pipeline.count_delayed_outcomes = lambda: 0
         pipeline.repo.commit_evaluation = MagicMock()
         barrier = Barrier(4); lock = Lock(); active = [0,0]
-        def resolve(document):
+        def resolve(document, **kwargs):
             self.assertIs(current_budget(), self.budget)
             with lock:
                 active[0] += 1; active[1] = max(active)

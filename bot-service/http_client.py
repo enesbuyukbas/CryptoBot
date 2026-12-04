@@ -8,7 +8,9 @@ from work_budget import WorkBudget, current_budget, DeadlineExceeded
 
 
 class UpstreamError(RuntimeError):
-    pass
+    def __init__(self, message='', *, reason=None):
+        super().__init__(message)
+        self.reason = reason
 
 
 def retry_after(value, fallback):
@@ -24,6 +26,7 @@ def retry_after(value, fallback):
 
 def get(url, *, params=None, timeout=10, attempts=3, retry_delay=2, headers=None):
     budget = current_budget() or WorkBudget(attempts * (timeout + retry_delay) + 1)
+    failure_reason = 'provider_error'
     for attempt in range(attempts):
         budget.wait_for_provider()
         response = None
@@ -36,6 +39,7 @@ def get(url, *, params=None, timeout=10, attempts=3, retry_delay=2, headers=None
             response = requests.get(url, params=params, timeout=request_timeout,
                                     **({'headers': headers} if headers else {}))
             code = response.status_code
+            failure_reason = 'provider_error'
             if code in (418, 429):
                 delay = retry_after(response.headers.get('Retry-After'), delay)
                 budget.throttle(delay)
@@ -49,8 +53,10 @@ def get(url, *, params=None, timeout=10, attempts=3, retry_delay=2, headers=None
             if response is not None:
                 response.close()
             raise
-        except (requests.Timeout, requests.ConnectionError):
-            pass
+        except requests.Timeout:
+            failure_reason = 'provider_timeout'
+        except requests.ConnectionError:
+            failure_reason = 'provider_error'
         except requests.RequestException as exc:
             raise UpstreamError(type(exc).__name__) from exc
         finally:
@@ -60,4 +66,4 @@ def get(url, *, params=None, timeout=10, attempts=3, retry_delay=2, headers=None
             break
         if response is None or response.status_code not in (418, 429):
             budget.pause(delay)
-    raise UpstreamError('HTTP retry limit reached')
+    raise UpstreamError('HTTP retry limit reached', reason=failure_reason)
