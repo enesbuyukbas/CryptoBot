@@ -22,6 +22,8 @@ const snapshot = () => ({schema:'bist-equity-snapshot-v1',venue:'bist',market:'e
 class MarketStub {}
 
 describe('BIST single-stock local preview', () => {
+  beforeEach(() => localStorage.removeItem('trendiepilot.bist.favorites.v1'));
+  afterEach(() => localStorage.removeItem('trendiepilot.bist.favorites.v1'));
   beforeEach(() => TestBed.configureTestingModule({imports:[BistPreviewComponent],
     providers:[provideHttpClient(), provideHttpClientTesting(), {provide:BIST_ANALYSIS_SOURCE,useValue:'preview'}]}).overrideComponent(BistPreviewComponent, {remove:{imports:[BistMarketComponent]},add:{imports:[MarketStub]}}));
   function setup() {
@@ -32,6 +34,49 @@ describe('BIST single-stock local preview', () => {
     fixture.detectChanges();
     return {fixture,http,component:fixture.componentInstance};
   }
+  it('persists starred stocks across component recreation and shows non-signals with fresh analyses', () => {
+    const first=setup();
+    first.component.selectStocks('all'); first.fixture.detectChanges();
+    const star=first.fixture.nativeElement.querySelector('.favorite-toggle');
+    star.click(); first.fixture.detectChanges();
+    expect(first.component.expandedSymbol).toBeNull();
+    expect(star.getAttribute('aria-pressed')).toBe('true');
+    first.component.toggleFavorite('ASELS');
+    first.fixture.destroy(); first.http.verify();
+    const next=setup(); next.component.selectStocks('favorites');
+    expect(next.component.rows.map(r=>r.symbol)).toEqual(['BIMAS','ASELS']);
+    next.component.reload();
+    const fresh=snapshot(); fresh.rows[2].referencePrice.value=125;
+    next.http.expectOne('/api/dev/bist-preview').flush(fresh);
+    expect(next.component.rows.find(r=>r.symbol==='ASELS')?.referencePrice?.value).toBe(125);
+    next.component.search='asels'; expect(next.component.rows.length).toBe(1);
+    next.component.toggleFavorite('ASELS'); expect(next.component.rows.length).toBe(0);
+    next.fixture.destroy(); next.http.verify();
+  });
+  it('handles invalid storage and unavailable persistence without breaking analysis', () => {
+    localStorage.setItem('trendiepilot.bist.favorites.v1','broken');
+    const {component,fixture,http}=setup();
+    expect(component.favorites.size).toBe(0);
+    spyOn(Storage.prototype,'setItem').and.throwError('QuotaExceededError');
+    expect(()=>component.toggleFavorite('THYAO')).not.toThrow();
+    expect(component.isFavorite('THYAO')).toBeTrue();
+    expect(component.favoritesStorageFailed).toBeTrue();
+    component.toggleFavorite('ASELS');
+    expect(component.favorites.size).toBe(2);
+    fixture.destroy(); http.verify();
+  });
+  it('syncs other tabs and keeps favorite filtering out of daily signals', () => {
+    const {component,fixture,http}=setup();
+    localStorage.setItem('trendiepilot.bist.favorites.v1',JSON.stringify(['ASELS','ASELS',null,'bad!']));
+    component.syncFavorites(new StorageEvent('storage',{key:'trendiepilot.bist.favorites.v1'}));
+    component.selectStocks('favorites'); expect(component.rows.map(r=>r.symbol)).toEqual(['ASELS']);
+    const day=new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Istanbul',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
+    component.selectView(true);
+    http.expectOne('/api/v1/bist/today').flush({schema:'bist-equity-today-v1',venue:'bist',market:'equity',currency:'TRY',day,rows:[{...row('THYAO'),todayKey:'THYAO:BUY',firstSeenAt:day+'T10:00:00+03:00',latestStatus:'continuing'}]});
+    expect(component.rows.map(r=>r.symbol)).toEqual(['THYAO']);
+    component.selectView(false); expect(component.rows.map(r=>r.symbol)).toEqual(['ASELS']);
+    fixture.destroy(); http.verify();
+  });
   it('refreshes automatically, retains the snapshot on failure and stops on destroy', fakeAsync(() => {
     const {fixture,http,component}=setup();
     component.expandedSymbol='BIMAS';
@@ -58,6 +103,23 @@ describe('BIST single-stock local preview', () => {
     expect(component.rows[0].candidate).toBeNull();
     http.verify(); fixture.destroy();
   });
+  it('isolates daily rows and rejects duplicates and previous-day responses', fakeAsync(() => {
+    const {fixture,http,component}=setup();
+    const day=new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Istanbul',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
+    const daily={...row('THYAO'),todayKey:'THYAO:BUY',firstSeenAt:day+'T10:00:00+03:00',lastCheckedAt:day+'T11:00:00+03:00',latestStatus:'not_present'};
+    const payload={schema:'bist-equity-today-v1',venue:'bist',market:'equity',currency:'TRY',day,preview:true,rows:[daily]};
+    component.selectView(true);
+    http.expectOne('/api/v1/bist/today').flush(payload); fixture.detectChanges();
+    expect(component.rows.length).toBe(1);
+    expect(fixture.nativeElement.querySelector('.daily-state').textContent).toContain('Artık oluşmuyor');
+    expect(fixture.nativeElement.querySelector('.preview-note')).not.toBeNull();
+    component.selectView(false); expect(component.rows.length).toBe(2);
+    component.selectView(true); http.expectOne('/api/v1/bist/today').flush({...payload,rows:[daily,daily]});
+    expect(component.todayFailed).toBeTrue(); expect(component.rows.length).toBe(0);
+    component.selectView(true); http.expectOne('/api/v1/bist/today').flush({...payload,day:'2000-01-01'});
+    expect(component.rows.length).toBe(0);
+    fixture.destroy(); http.verify();
+  }));
   it('opens one accessible detail panel and preserves values and missing data', () => {
     const {fixture,http,component}=setup();
     const buttons=fixture.nativeElement.querySelectorAll('.stock-toggle');

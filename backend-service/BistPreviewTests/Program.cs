@@ -42,6 +42,7 @@ try {
     Check(await controller.Get(default) is UnprocessableEntityObjectResult);
     Console.WriteLine($"{passed} BIST preview assertions passed; no live services used.");
     await BistStorageReaderChecks.Run();
+    await BistTodayChecks.Run(content, snapshots);
 } finally {
     if (File.Exists(path)) File.Delete(path);
     Directory.Delete(snapshots); Directory.Delete(Path.GetDirectoryName(snapshots)!);

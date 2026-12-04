@@ -1,6 +1,16 @@
 :host { display:block; color:#dce8f6; }
+.bist-tabs { display:flex; gap:20px; border-bottom:1px solid #29415e; margin:0 0 24px; }
+.bist-tabs button { border:0; border-radius:0; background:transparent; border-bottom:2px solid transparent; padding:12px 2px; color:#a9bdd2; font-size:14px; font-weight:600; }
+.bist-tabs button.active { color:#68dcf5; border-bottom-color:#08b5d1; }
+.daily-state { display:block; margin-top:6px; font-size:11px; color:#a9bdd2; }
+.daily-state.continuing { color:#4ee1ae; }
+.preview-note { color:#e5bd74; font-size:13px; }
 header { display:flex; justify-content:space-between; align-items:center; gap:16px; flex-wrap:wrap; }
-h2 span { font-size:14px; color:#68dcf5; margin-left:12px; }
+ .bist-heading { display:flex; align-items:center; flex-wrap:wrap; gap:14px; }
+.bist-heading .page-section-title { margin-bottom:0; }
+.analysis-market { display:inline-flex; align-items:center; gap:7px; padding:5px 11px; border:1px solid #23516a; border-radius:6px; background:#102b3d; color:#68dcf5; font-size:13px; font-weight:600; line-height:1.4; letter-spacing:.04em; }
+.analysis-market::before { content:''; width:5px; height:5px; border-radius:50%; background:currentColor; }
+@media(max-width:600px) { .bist-heading { flex-direction:column; align-items:flex-start; gap:10px; }.analysis-market { font-size:12px; padding:4px 9px; } }
 button,input { font-family:inherit; border:1px solid #29415e; background:#101e35; color:#dce8f6; border-radius:6px; padding:9px 13px; }
 button { cursor:pointer; }
 button:disabled { opacity:.5; cursor:wait; }
@@ -44,3 +54,13 @@ header{margin-bottom:20px}.stamp{display:flex;gap:8px;align-items:center;margin-
 
 /* Separate right-aligned prices from the left-aligned timestamp. */
 th:nth-child(7), .analysis-row td:nth-child(7) { padding-left:28px; }
+
+.stock-cell { display:flex; align-items:center; gap:6px; }
+.favorite-toggle { display:inline-flex; align-items:center; justify-content:center; flex:0 0 32px; width:32px; height:36px; padding:6px; border:0; background:transparent; color:#8da6bf; }
+.favorite-toggle svg { width:19px; height:19px; fill:none; stroke:currentColor; stroke-width:1.6; stroke-linejoin:round; }
+.favorite-toggle:hover { color:#68dcf5; background:#1b354c; }
+.favorite-toggle.selected { color:#68dcf5; }
+.favorite-toggle.selected svg { fill:currentColor; }
+.favorite-notice { color:#e5bd74; font-size:13px; }
+.col-stock { width:21%; }.col-direction { width:11%; }.col-price { width:14%; }
+@media(max-width:640px) { .view-filter { width:100%; flex-basis:100%; }.view-filter button { white-space:nowrap; }.stock-cell { gap:4px; } }
