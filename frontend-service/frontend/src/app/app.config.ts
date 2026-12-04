@@ -9,7 +9,7 @@ export const appConfig: ApplicationConfig = {
   providers: [
     { provide: TitleStrategy, useClass: LocalizedTitleStrategy },
     provideZoneChangeDetection({ eventCoalescing: true }),
-    provideRouter(routes, withInMemoryScrolling({ scrollPositionRestoration: 'top' })),
+    provideRouter(routes, withInMemoryScrolling({ scrollPositionRestoration: 'enabled' })),
     provideHttpClient(withXhr())  // ✅ API çağrıları yapabilmek için eklendi
   ]
 };

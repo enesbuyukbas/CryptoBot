@@ -101,6 +101,21 @@ describe('SignalTableComponent A08 data lifecycle', () => {
     http.verify({ ignoreCancelled: true });
   });
 
+  it('keeps the selected market, tab, timeframe and rows during background updates', fakeAsync(() => {
+    fixture.detectChanges(); flushLists();
+    component.onMarketChange('usdt_perpetual'); flushLists();
+    component.onTimeframeChange('4h'); flushLists();
+    component.onTabChange('closed'); flushLists([sample('4h')]); flushPrices();
+    fixture.detectChanges();
+    const row = fixture.nativeElement.querySelector('.desktop-table tbody tr');
+    tick(30000); fixture.detectChanges();
+    expect(component.selectedMarket).toBe('usdt_perpetual');
+    expect(component.selectedTimeframe).toBe('4h'); expect(component.activeTab).toBe('closed');
+    expect(component.isLoading).toBeFalse(); expect(component.isHistoryLoading).toBeFalse();
+    expect(fixture.nativeElement.querySelector('.desktop-table tbody tr')).toBe(row);
+    flushLists([sample('4h')]); flushPrices();
+  }));
+
   it('requests server-ranked top signals with every filter and preserves server order', () => {
     fixture.detectChanges(); flushLists();
     component.selectedTimeframe = '4h';
