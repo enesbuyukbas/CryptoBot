@@ -187,8 +187,12 @@ class BinanceHistoryProvider:
             fetched_before = int(self.clock().timestamp() * 1000)
             rows = self._cached_minutes(contract['symbol'], start, end)
             if rows is None:
+                # Futures kline weight scales with the requested limit. Most
+                # outcome checks need only minutes, not a 1,000-row response.
+                limit = (min(1000, (end - start // 60000 * 60000 + 59999) // 60000)
+                         if self.market != SPOT else 1000)
                 rows = self.get_json(self.prefix + '/klines', dict(symbol=contract['symbol'], interval='1m',
-                    startTime=start // 60000 * 60000, endTime=end - 1, limit=1000))
+                    startTime=start // 60000 * 60000, endTime=end - 1, limit=limit))
             require(isinstance(rows, list), 'Invalid kline response')
             by_time = {}
             previous = None

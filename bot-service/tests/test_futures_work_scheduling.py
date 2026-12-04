@@ -71,6 +71,20 @@ class FuturesWorkSchedulingTests(TestCase):
         self.assertEqual(result['endedAt'], timestamp(self.start+1))
         self.assertEqual(len(calls), 2)
 
+    def test_futures_kline_limit_covers_window_without_spot_change(self):
+        from market_contract import SPOT
+        for market in ('usdt_perpetual', SPOT):
+            for offset, duration, expected in ((0, 180000, 3), (1000, 180000, 4), (1000, 30000000, 501)):
+                contract = deepcopy(self.c)
+                contract['market'] = market
+                contract['coverage']['checkedThrough'] = timestamp(self.start + offset)
+                contract['validUntil'] = timestamp(self.start + offset + duration)
+                get = MagicMock(return_value=[])
+                provider = BinanceHistoryProvider(get, market=market,
+                    clock=lambda: utc(timestamp(self.start + offset + duration)))
+                provider.load(contract, through=contract['validUntil'])
+                self.assertEqual(get.call_args.args[1]['limit'], expected if market != SPOT else 1000)
+
     def test_expensive_evidence_is_persisted_pending_and_next_signal_is_checked(self):
         pipeline = V1Pipeline(MagicMock(), MagicMock(), 'a'*40, market='usdt_perpetual',
                               clock=lambda: utc(timestamp(self.end)))
