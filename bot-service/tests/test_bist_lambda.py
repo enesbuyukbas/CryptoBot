@@ -14,6 +14,32 @@ from bist_scan import scan
 
 
 class BistLambdaTests(unittest.TestCase):
+    def test_handler_uses_only_dedicated_environment_connection(self):
+        uri='mongodb://bist-test-only.invalid'
+        env={'BIST_ENABLED':'true','BIST_IMPLEMENTATION_REVISION':REV,
+             'BIST_MONGODB_URI':uri,'BIST_MONGODB_DATABASE':'cryptoDB'}
+        context=Mock()
+        with patch.dict(os.environ,env,clear=True), patch('bist_lambda.datetime') as clock, \
+                patch('pymongo.MongoClient') as client, \
+                patch('bist_equity_repository.BistEquityRepository') as repository, \
+                patch('requests.Session'), patch('bist_lambda.execute',return_value={'status':'already_completed'}) as run:
+            clock.now.return_value=at()
+            self.assertEqual(handler({'venue':'bist','market':'equity'},context),{'status':'already_completed'})
+            self.assertEqual(client.call_args.args,(uri,))
+            client.return_value.__getitem__.assert_called_once_with('cryptoDB')
+            self.assertIs(run.call_args.args[2],repository.return_value)
+            client.return_value.close.assert_called_once()
+
+    def test_missing_bist_connection_never_falls_back_to_crypto(self):
+        env={'BIST_ENABLED':'true','BIST_IMPLEMENTATION_REVISION':REV,
+             'MONGODB_URI':'mongodb://crypto-must-not-be-used.invalid'}
+        with patch.dict(os.environ,env,clear=True), patch('bist_lambda.datetime') as clock, \
+                patch('pymongo.MongoClient') as client:
+            clock.now.return_value=at()
+            with self.assertRaisesRegex(RuntimeError,'BIST invocation failed'):
+                handler({'venue':'bist','market':'equity'},Mock())
+            client.assert_not_called()
+
     def test_cold_import_needs_no_crypto_credentials_or_dotenv(self):
         env={k:v for k,v in os.environ.items() if not k.startswith(('MONGO','BINANCE','BIST_'))}
         env['PYTHONPATH']=str(Path(__file__).resolve().parents[1])

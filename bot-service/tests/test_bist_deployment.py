@@ -26,5 +26,10 @@ class BistDeploymentTests(unittest.TestCase):
         self.assertNotIn('MONGODB_URI',function['Environment']['Variables'])
         self.assertIn('CMD ["main.handler"]',(root/'Dockerfile').read_text())
         policies=resources['BistRole']['Properties']['Policies'][0]['PolicyDocument']['Statement']
-        self.assertEqual(policies[1]['Resource'],{'Ref':'MongoSecretArn'})
+        self.assertEqual(len(policies),1)
+        self.assertNotIn('secretsmanager',json.dumps(template).lower())
+        self.assertTrue(template['Parameters']['MongoUri']['NoEcho'])
+        self.assertEqual(function['Environment']['Variables']['BIST_MONGODB_URI'],{'Ref':'MongoUri'})
+        self.assertEqual(function['Environment']['Variables']['BIST_MONGODB_DATABASE'],{'Ref':'MongoDatabase'})
+        self.assertNotIn('KmsKeyArn',function)
         self.assertNotIn('*',[statement['Resource'] for statement in policies])

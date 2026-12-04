@@ -58,17 +58,14 @@ def handler(event, context):
         revision = os.environ['BIST_IMPLEMENTATION_REVISION']
         if not re.fullmatch(r'[0-9a-f]{40}',revision):
             raise ValueError('Explicit implementation commit required')
-        import boto3
         import requests
         from pymongo import MongoClient
         from bist_equity_repository import BistEquityRepository
-        secret = json.loads(boto3.client('secretsmanager').get_secret_value(
-            SecretId=os.environ['BIST_MONGO_SECRET_ARN'])['SecretString'])
-        # The secret must be dedicated to BIST; deploy with a DB user restricted
-        # to bist_equity_current_v1. Never use the Spot/Futures bot environment.
-        client = MongoClient(secret['uri'], serverSelectionTimeoutMS=10000, connectTimeoutMS=10000,
+        # Dedicated BIST credentials, encrypted at rest by Lambda's default key.
+        # Never fall back to the Spot/Futures MONGODB_URI configuration.
+        client = MongoClient(os.environ['BIST_MONGODB_URI'], serverSelectionTimeoutMS=10000, connectTimeoutMS=10000,
                              socketTimeoutMS=10000, tz_aware=True)
-        repository = BistEquityRepository(client[secret['database']])
+        repository = BistEquityRepository(client[os.environ['BIST_MONGODB_DATABASE']])
         with requests.Session() as session:
             session.headers['User-Agent'] = 'TrendiePilot-BIST/1.0'
             def universe():

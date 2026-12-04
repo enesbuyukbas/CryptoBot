@@ -4,7 +4,8 @@
   "Parameters": {
     "ImageUri": {"Type":"String","AllowedPattern":".+@sha256:[0-9a-f]{64}","Description":"Tested ECR container image pinned by digest"},
     "ImplementationRevision": {"Type":"String","AllowedPattern":"[0-9a-f]{40}"},
-    "MongoSecretArn": {"Type":"String","AllowedPattern":"arn:aws[a-z-]*:secretsmanager:.+","Description":"Dedicated BIST secret JSON: uri and database; use AWS-managed secret encryption key"},
+    "MongoUri": {"Type":"String","NoEcho":true,"AllowedPattern":"mongodb(\\+srv)?://.+","Description":"Dedicated BIST Mongo URI; encrypted by the default Lambda key, never use Binance credentials"},
+    "MongoDatabase": {"Type":"String","Default":"cryptoDB","AllowedValues":["cryptoDB"]},
     "BistEnabled": {"Type":"String","AllowedValues":["true","false"],"Default":"false"},
     "ScheduleEnabled": {"Type":"String","AllowedValues":["true","false"],"Default":"false"}
   },
@@ -21,8 +22,7 @@
       "Properties": {
         "AssumeRolePolicyDocument":{"Version":"2012-10-17","Statement":[{"Effect":"Allow","Principal":{"Service":"lambda.amazonaws.com"},"Action":"sts:AssumeRole"}]},
         "Policies":[{"PolicyName":"bist-only","PolicyDocument":{"Version":"2012-10-17","Statement":[
-          {"Effect":"Allow","Action":["logs:CreateLogStream","logs:PutLogEvents"],"Resource":{"Fn::GetAtt":["BistLogs","Arn"]}},
-          {"Effect":"Allow","Action":"secretsmanager:GetSecretValue","Resource":{"Ref":"MongoSecretArn"}}
+          {"Effect":"Allow","Action":["logs:CreateLogStream","logs:PutLogEvents"],"Resource":{"Fn::GetAtt":["BistLogs","Arn"]}}
         ]}}]
       }
     },
@@ -42,7 +42,8 @@
         "Environment":{"Variables":{
           "BIST_ENABLED":{"Ref":"BistEnabled"},
           "BIST_IMPLEMENTATION_REVISION":{"Ref":"ImplementationRevision"},
-          "BIST_MONGO_SECRET_ARN":{"Ref":"MongoSecretArn"}
+          "BIST_MONGODB_URI":{"Ref":"MongoUri"},
+          "BIST_MONGODB_DATABASE":{"Ref":"MongoDatabase"}
         }}
       }
     },
