@@ -42,9 +42,12 @@ public sealed class ContractSignalService
             filter.Add("contract.schemaVersion", 1);
             if (query.Status == "open" || top) filter.Add("contract.status", "open");
             else if (query.Status == "closed") {
-                filter.Add("contract.status", new BsonDocument("$in", new BsonArray { "tp_hit", "sl_hit", "expired", "superseded", "ambiguous" }));
+                // Expired outcomes are not retained. Hide them immediately,
+                // including old records and the asynchronous TTL cleanup window.
+                filter.Add("contract.status", new BsonDocument("$in", new BsonArray { "tp_hit", "sl_hit", "superseded", "ambiguous" }));
                 filter.Add("contract.endedAt", new BsonDocument("$gte", Stamp(now.AddDays(-(query.Timeframe switch { "15m" => 3, "1h" => 7, "4h" => 15, _ => 30 })))));
             }
+            else filter.Add("contract.status", new BsonDocument("$ne", "expired"));
             if (top) filter.Add("contract.validUntil", new BsonDocument("$gt", Stamp(now)));
         }
         var sort = new BsonDocument();

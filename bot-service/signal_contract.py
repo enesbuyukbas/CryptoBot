@@ -16,7 +16,9 @@ def require_fresh_analysis(timeframe, candle_closed_at, as_of):
 
 
 RETENTION_DAYS = {"15m": 3, "1h": 7, "4h": 15, "1d": 30}
-EXPIRED_RETENTION_DAYS = 1
+EXPIRED_RETENTION_DAYS = 0
+# Small replay receipts outlive the discarded signal; keep their existing day.
+EXPIRED_REPLAY_RETENTION_DAYS = 1
 
 
 def retention_days(timeframe, status):
@@ -161,6 +163,7 @@ def validate_contract(c):
     allowed_retention = {ended + timedelta(days=retention_days(c['timeframe'], c['status']))}
     if c['status'] == 'expired':
         # Read older terminal records while the one-time retention migration runs.
+        allowed_retention.add(ended + timedelta(days=1))
         allowed_retention.add(ended + timedelta(days=RETENTION_DAYS[c['timeframe']]))
     require(utc(c["retentionUntil"]) in allowed_retention, "Invalid retention")
     out = c["outcome"]

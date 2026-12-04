@@ -14,7 +14,7 @@ from pymongo.errors import CollectionInvalid, DuplicateKeyError
 from pymongo.read_concern import ReadConcern
 from pymongo.write_concern import WriteConcern
 
-from signal_contract import (ContractError, RETENTION_DAYS, TERMINAL, canonical, digest, evidence_fingerprint,
+from signal_contract import (ContractError, RETENTION_DAYS, EXPIRED_REPLAY_RETENTION_DAYS, TERMINAL, canonical, digest, evidence_fingerprint,
                              require, require_fresh_analysis, scope_key, utc, validate_contract, validate_evaluation, validate_deferred_outcome)
 
 
@@ -166,9 +166,11 @@ class ContractRepository:
         if result.matched_count != 1:
             raise StaleRevision("Conditional signal update lost its revision")
         if updated['status'] in TERMINAL:
+            receipt_until = (utc(updated['endedAt']) + timedelta(days=EXPIRED_REPLAY_RETENTION_DAYS)
+                             if updated['status'] == 'expired' else utc(updated['retentionUntil']))
             self.observations.update_many({'signalId': str(current['_id']),
                 'action': {'$ne': 'ignored_stale'}},
-                {'$set': {'expireAt': utc(updated['retentionUntil'])}}, session=session)
+                {'$set': {'expireAt': receipt_until}}, session=session)
         return WriteResult("evaluated", str(current["_id"]), expected_revision + 1)
 
     def record_observation(self, candidate, *, resolved_active=None, expected_active_revision=None, defer_expired=False):

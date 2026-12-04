@@ -38,7 +38,7 @@ class FuturesExpiryTests(TestCase):
         self.assertEqual(result['endedAt'],self.c['validUntil'])
         self.assertNotEqual(result['endedAt'],result['resolvedAt'])
         self.assertEqual(result['coverage']['checkedThrough'],self.c['validUntil'])
-        self.assertEqual(result['retentionUntil'],timestamp(self.end+24*3600000))
+        self.assertEqual(result['retentionUntil'],timestamp(self.end))
 
     def test_overdue_signal_with_missing_or_quota_limited_touch_stays_open(self):
         for missing in (True,False):

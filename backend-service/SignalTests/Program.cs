@@ -65,13 +65,40 @@ await Test("v1 queries isolate markets, totals, top and history", async () => {
         }
     }
     await contracts.UpdateManyAsync(new BsonDocument(), new BsonDocument("$set", new BsonDocument {
-        {"contract.status", "expired"}, {"contract.endedAt", "2026-12-02T11:00:00.000Z"} }));
+        {"contract.status", "sl_hit"}, {"contract.endedAt", "2026-12-02T11:00:00.000Z"} }));
     foreach (var market in new[] {"spot", "usdt_perpetual"}) {
         var result = await reader.Query(new() {Market=market, Timeframe=spot["timeframe"].AsString, Status="closed"});
         Check(result.TotalCount == 1 && result.Items[0].Contract!.Value.GetProperty("market").GetString() == market);
     }
     await Reject<ValidationException>(() => reader.Query(new() {Market="unknown"}));
     await Reject<ValidationException>(() => service.GetFilteredSignalsAsync(new() {Market="usdt_perpetual"}));
+});
+await Test("confirmed expiry is absent from history totals and pages while overdue open signals remain", async () => {
+    var contracts=db.GetCollection<BsonDocument>("signal_v1");
+    var original=await contracts.Find(new BsonDocument()).ToListAsync();
+    await contracts.DeleteManyAsync(new BsonDocument());
+    var fixture=JsonDocument.Parse(await File.ReadAllTextAsync("contracts/fixtures/signals.json"));
+    var reader=new ContractSignalService(db,new FixedClock(new DateTimeOffset(now)),true);
+    foreach(var market in new[]{"spot","usdt_perpetual"}) foreach(var tf in new[]{"15m","1h","4h","1d"}) {
+        foreach(var status in new[]{"expired","tp_hit","sl_hit","open"}) {
+            var c=BsonDocument.Parse(fixture.RootElement.GetProperty("open").GetRawText());
+            c["market"]=market; c["timeframe"]=tf; c["status"]=status;
+            c["validUntil"]="2026-12-02T11:00:00.000Z";
+            if(status!="open") c["endedAt"]="2026-12-02T11:00:00.000Z";
+            await contracts.InsertOneAsync(new BsonDocument{{"_id",ObjectId.GenerateNewId()},{"contract",c}});
+        }
+        var history=await reader.Query(new(){Market=market,Timeframe=tf,Status="closed",PageSize=1});
+        Check(history.TotalCount==2 && history.Items.Count==1);
+        Check(history.Items[0].Contract!.Value.GetProperty("status").GetString()!="expired");
+        var page2=await reader.Query(new(){Market=market,Timeframe=tf,Status="closed",PageSize=1,Page=2});
+        Check(page2.TotalCount==2 && page2.Items.Count==1 && page2.Items[0].Id!=history.Items[0].Id);
+        var active=await reader.Query(new(){Market=market,Timeframe=tf,Status="open"});
+        Check(active.TotalCount==1 && active.Items[0].Contract!.Value.GetProperty("status").GetString()=="open");
+        var unfiltered=await reader.Query(new(){Market=market,Timeframe=tf});
+        Check(unfiltered.TotalCount==3);
+    }
+    await contracts.DeleteManyAsync(new BsonDocument());
+    await contracts.InsertManyAsync(original);
 });
 async Task Test(string name, Func<Task> test) {
     try { await test(); passed++; Console.WriteLine("PASS " + name); }

@@ -531,6 +531,33 @@ class RepositoryIntegrationTests(unittest.TestCase):
             self.repo.record_observation(c)
             self.assertEqual(self.repo.observations.find_one({'_id': receipt['_id']})['expireAt'], receipt['expireAt'])
 
+    def test_confirmed_expiry_is_due_immediately_but_replay_protection_survives(self):
+        from test_market_isolation import futures_contract
+        from outcome_evaluator import evaluate, History, Interval, EVALUATION_VERSION
+        for market in ('spot','usdt_perpetual'):
+            c=candidate(symbol='EXPIREUSDT')
+            if market=='usdt_perpetual': c=futures_contract(c)
+            c['evaluationVersion']=EVALUATION_VERSION
+            self.now=utc(c['publishedAt'])+timedelta(seconds=1)
+            self.repo.record_observation(c)
+            self.now=utc(c['validUntil'])+timedelta(seconds=1)
+            result=evaluate(c,History('binance',market,c['symbol'],
+                (Interval(c['entry']['observedAt'],c['validUntil'],trades=()),)),
+                through=c['validUntil'],evaluated_at=stamp(self.now))
+            self.repo.commit_evaluation(c['signalId'],1,result)
+            doc=self.repo.get_signal(c['signalId'])
+            self.assertEqual(doc['retentionUntilDate'],utc(c['validUntil']))
+            self.assertLess(doc['retentionUntilDate'],self.now)
+            receipt=self.repo.observations.find_one({'signalId':c['signalId']})
+            self.assertEqual(receipt['expireAt'],utc(c['validUntil'])+timedelta(days=1))
+            self.assertIsNone(self.repo.get_active(c))
+            # Simulate TTL removal, then receipt expiry: neither permits replay.
+            self.repo.signals.delete_one({'_id':ObjectId(c['signalId'])})
+            self.assertEqual(self.repo.record_observation(c).action,'duplicate')
+            self.repo.observations.delete_many({'signalId':c['signalId']})
+            self.assertEqual(self.repo.record_observation(c).action,'ignored_stale')
+            self.assertEqual(self.repo.signals.count_documents({'contract.market':market}),0)
+
     def test_deleted_receipts_and_signal_cannot_reopen_same_candle_with_fresh_quote(self):
         c = candidate()
         self.repo.record_observation(c)
