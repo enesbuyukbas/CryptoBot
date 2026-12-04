@@ -101,6 +101,14 @@ class V1Pipeline:
                     (result['status'] == 'open' and utc(result['coverage']['checkedThrough']) < target))
                 if incomplete and verification and not verification.get('reason'):
                     verification['reason'] = 'history_window'
+                # A denied attempt did no work. Keep its queue age so successful
+                # consumers move behind it next run instead of renewing its wait.
+                quota_unchanged = (verification.get('reason') == 'request_budget' and
+                    verification == document.get('outcomeVerification') and
+                    result['status'] == 'open' and
+                    result['coverage']['checkedThrough'] == document['contract']['coverage']['checkedThrough'])
+                if quota_unchanged:
+                    return 1, int(incomplete), int(waiting), False, 'request_budget'
                 self.repo.commit_evaluation(str(document['_id']), document['revision'], result,
                     verification=verification or None)
                 return 1, int(incomplete), int(waiting), False, verification.get('reason') if incomplete else None

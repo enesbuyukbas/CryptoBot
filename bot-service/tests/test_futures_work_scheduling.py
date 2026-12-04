@@ -279,6 +279,31 @@ class FuturesWorkSchedulingTests(TestCase):
         self.assertTrue(result['outcomes']['budget_exhausted'])
         self.assertEqual(result['timeframes']['15m']['successful'], 100)
 
+    def test_quota_denied_record_keeps_queue_age_until_it_can_make_progress(self):
+        pipeline=V1Pipeline(MagicMock(),MagicMock(),'a'*40,market='usdt_perpetual',
+                           clock=lambda:utc(timestamp(self.end)))
+        c=deepcopy(self.c)
+        c['coverage'].update(status='gap',checkedThrough=timestamp(self.start),
+                            gaps=[{'from':timestamp(self.start),'to':timestamp(self.end)}])
+        state={'reason':'request_budget','progress':{'key':'cursor','count':500}}
+        old={'_id':'old','revision':1,'contract':c,'outcomeVerification':state}
+        pipeline.repo.signals.find.return_value.sort.return_value.limit.return_value=[old]
+        pipeline.repo.commit_evaluation=MagicMock();pipeline.count_delayed_outcomes=lambda:1
+        def denied(doc,**kwargs):
+            kwargs['verification'].update(deepcopy(state));return deepcopy(c)
+        pipeline.resolve=denied
+        report=pipeline.check_outcomes()
+        self.assertEqual(report['pending'],1)
+        pipeline.repo.commit_evaluation.assert_not_called()
+        def advanced(doc,**kwargs):
+            kwargs['verification'].update(deepcopy(state))
+            kwargs['verification']['progress']['count']=1000
+            return deepcopy(c)
+        pipeline.resolve=advanced
+        pipeline.history.clear_cache()
+        pipeline.check_outcomes()
+        pipeline.repo.commit_evaluation.assert_called_once()
+
     def test_started_queue_rotates_and_checks_fresh_records_every_run(self):
         pipeline=V1Pipeline(MagicMock(),MagicMock(),'a'*40,market='usdt_perpetual',
                            clock=lambda:utc(timestamp(self.end)))
