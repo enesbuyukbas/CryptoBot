@@ -9,23 +9,16 @@
   </div>
 
   @if (bistPreview) { <app-bist-preview /> } @else {
-  @if (topError) {
-    <div role="alert" class="alert alert-warning">{{ (topError) | translate }}</div>
-  }
-  @if (availabilityError) {
-    <div role="alert" class="alert alert-warning">{{ (availabilityError) | translate }}</div>
-  }
-  @if (pricesError) {
-    <div role="alert" class="alert alert-warning">{{ (pricesError) | translate }}</div>
-  }
-  @if (signalsError && activeTab === 'open') {
-    <div role="alert" class="alert alert-danger">
-      {{ (signalsError) | translate }} <button class="btn btn-sm btn-outline-danger" (click)="loadFilteredSignals(true)">{{ 'Retry' | translate }}</button>
-    </div>
-  }
-  @if (historyError && activeTab === 'closed') {
-    <div role="alert" class="alert alert-danger">
-      {{ (historyError) | translate }} <button class="btn btn-sm btn-outline-danger" (click)="loadHistorySignals(true)">{{ 'Retry' | translate }}</button>
+  @if (dataNotice) {
+    <div class="data-notice" role="status" aria-live="polite" aria-atomic="true">
+      <span class="data-notice-icon" aria-hidden="true">!</span>
+      <div class="data-notice-copy">
+        <strong>{{ dataNotice | translate }}</strong>
+        <span>{{ (hasRetainedErrorData ? 'Previously loaded data remains visible.' : 'Please try again shortly.') | translate }}</span>
+      </div>
+      <button type="button" class="data-notice-retry" (click)="retryFailedData()" [disabled]="isDataRefreshing">
+        {{ (isDataRefreshing ? 'Retrying...' : 'Retry') | translate }}
+      </button>
     </div>
   }
 
