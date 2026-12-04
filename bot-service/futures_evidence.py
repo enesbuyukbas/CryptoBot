@@ -15,8 +15,35 @@ _state = ContextVar('futures_evidence_state', default=None)
 
 
 class FuturesEvidence(BinanceHistoryProvider):
-    def load_resumable(self, contract, *, through, saved=None):
-        state = {'contract': contract, 'progress': deepcopy((saved or {}).get('progress')), 'reason': None}
+    def clear_cache(self):
+        super().clear_cache()
+        self._lane_remaining = None
+
+    def reserve_tracking_weight(self, has_resumable):
+        # Keep the existing total ceiling. A single old minute must not consume
+        # the allowance needed to start tracking fresh signals.
+        with self._lock:
+            resume = min(800, self._trade_weight_remaining) if has_resumable else 0
+            self._lane_remaining = {'resume': resume,
+                                    'fresh': self._trade_weight_remaining - resume}
+
+    def _trade_json(self, path, params):
+        weight = 200 if path.endswith('/historicalTrades') else 20
+        state = _state.get()
+        lane = state['lane'] if state else 'fresh'
+        with self._lock:
+            require(self._trade_weight_remaining >= weight and
+                    (self._lane_remaining is None or self._lane_remaining[lane] >= weight),
+                    'Trade history weight allowance exhausted')
+            self._trade_weight_remaining -= weight
+            if self._lane_remaining is not None:
+                self._lane_remaining[lane] -= weight
+        return self.get_json(path, params)
+
+    def load_resumable(self, contract, *, through, saved=None, lane=None):
+        require(lane in (None, 'resume', 'fresh'), 'Invalid tracking lane')
+        state = {'contract': contract, 'progress': deepcopy((saved or {}).get('progress')),
+                 'reason': None, 'lane': lane or ('resume' if (saved or {}).get('progress') else 'fresh')}
         token = _state.set(state)
         try:
             history = self.load(contract, through=through, allow_partial_on_deadline=True)

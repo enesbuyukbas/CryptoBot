@@ -68,6 +68,61 @@ class FuturesResumeTests(TestCase):
         self.assertEqual(saved['progress']['nextId'], 500)
         self.assertFalse(history.intervals)
 
+    def test_reserved_weight_finishes_started_minute_and_still_tracks_fresh_signal(self):
+        _, saved = self.run_page()  # First 500 trades already persisted.
+        provider = FuturesEvidence(self.get, market='usdt_perpetual',
+                                   clock=lambda: utc(timestamp(self.end)))
+        provider.reserve_tracking_weight(True)
+        history, state = provider.load_resumable(self.c, through=timestamp(self.end), saved=saved)
+        self.assertIsNone(state['progress'])
+        self.assertEqual(evaluate(self.c, history, through=timestamp(self.end),
+                                 evaluated_at=timestamp(self.end))['status'], 'tp_hit')
+        # A second old signal consumes the remaining resume share.
+        provider.load_resumable(self.c, through=timestamp(self.end), saved=saved)
+        self.assertEqual(provider._lane_remaining['resume'], 0)
+        other = deepcopy(self.c); other['signalId'] = 'd'*24
+        _, fresh = provider.load_resumable(other, through=timestamp(self.end))
+        self.assertEqual(fresh['progress']['count'], 500)
+        self.assertEqual(fresh['reason'], 'request_budget')
+        self.assertEqual(provider._trade_weight_remaining, 160)
+
+    def test_fresh_requests_cannot_steal_resume_reservation(self):
+        _, saved = self.run_page()
+        provider = FuturesEvidence(self.get, market='usdt_perpetual',
+                                   clock=lambda: utc(timestamp(self.end)))
+        provider.reserve_tracking_weight(True)
+        for _ in range(4):
+            provider.load_resumable(self.c, through=timestamp(self.end))
+        self.assertEqual(provider._lane_remaining['resume'], 800)
+        history, state = provider.load_resumable(self.c, through=timestamp(self.end), saved=saved)
+        self.assertIsNone(state['progress'])
+        self.assertTrue(history.intervals)
+
+    def test_no_backlog_uses_whole_allowance_and_clear_resets_lanes(self):
+        provider = FuturesEvidence(self.get, market='usdt_perpetual',
+                                   clock=lambda: utc(timestamp(self.end)))
+        provider.reserve_tracking_weight(False)
+        _, state = provider.load_resumable(self.c, through=timestamp(self.end))
+        self.assertIsNone(state['reason'])
+        provider.clear_cache()
+        self.assertEqual(provider._trade_weight_remaining, 1200)
+        self.assertIsNone(provider._lane_remaining)
+
+    def test_current_signal_can_resume_using_fresh_share_after_old_share_is_spent(self):
+        _, saved = self.run_page()
+        provider = FuturesEvidence(self.get, market='usdt_perpetual',
+                                   clock=lambda: utc(timestamp(self.end)))
+        provider.reserve_tracking_weight(True)
+        for _ in range(2):
+            provider.load_resumable(self.c, through=timestamp(self.end), saved=saved)
+        self.assertEqual(provider._lane_remaining['resume'], 0)
+        history, state = provider.load_resumable(self.c, through=timestamp(self.end),
+                                                saved=saved, lane='fresh')
+        self.assertIsNone(state['progress'])
+        self.assertEqual(evaluate(self.c,history,through=timestamp(self.end),
+                                 evaluated_at=timestamp(self.end))['status'],'tp_hit')
+        self.assertEqual(provider._trade_weight_remaining,0)
+
     def test_bson_int64_checkpoint_resumes(self):
         from bson import BSON
         _, saved = self.run_page()

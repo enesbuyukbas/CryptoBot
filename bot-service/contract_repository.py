@@ -156,7 +156,8 @@ class ContractRepository:
         else:
             change['$unset'] = {'retentionUntilDate': ''}
         if updated['market'] == 'usdt_perpetual':
-            if updated['status'] in TERMINAL or (verification is not None and verification.get('reason') is None):
+            if updated['status'] in TERMINAL or (verification is not None and
+                    verification.get('reason') in (None, 'awaiting_close')):
                 change.setdefault('$unset', {})['outcomeVerification'] = ''
             elif verification is not None:
                 change['$set']['outcomeVerification'] = deepcopy(verification)

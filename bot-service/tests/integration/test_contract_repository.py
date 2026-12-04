@@ -121,6 +121,68 @@ class RepositoryIntegrationTests(unittest.TestCase):
             self.repo.commit_evaluation(spot['signalId'],spot_before['revision'],spot_before['contract'],
                 verification={'reason':'time_budget','progress':None})
 
+    def test_futures_quota_finishes_checkpoint_and_advances_new_signal_in_same_run(self):
+        from v1_pipeline import V1Pipeline
+        from test_market_isolation import futures_contract
+        from history_provider import millis
+        from outcome_evaluator import EVALUATION_VERSION
+        spot = candidate(symbol='SPOTUSDT')
+        self.repo.record_observation(spot)
+        before = self.repo.get_active(spot)
+        old = futures_contract(candidate(symbol='OLDUSDT'))
+        old['evaluationVersion'] = EVALUATION_VERSION
+        self.repo.record_observation(old)
+        start = millis(old['entry']['observedAt']); end = start+60000
+        price = old['entry']['price']; target = old['entry']['levels']['targetPrice']
+        raw = [dict(id=i,time=start+i,price=str(target if i==5 else price)) for i in range(1001)]
+        raw.append(dict(id=1001,time=end,price=str(price)))
+        offsets=[]
+        def get(path, params):
+            if path.endswith('klines'):
+                return [[start,price,target,price,price,'1',end-1,'1',1001]]
+            if path.endswith('aggTrades'):
+                return [dict(a=1,f=0,l=0,T=start,p=str(price))]
+            offsets.append((params['symbol'],params['fromId']))
+            return [r for r in raw if r['id']>=params['fromId']][:500]
+        def pipeline():
+            value=V1Pipeline(self.db,get,'a'*40,clock=lambda:self.now,market='usdt_perpetual')
+            value.repo.initialize()
+            return value
+        first=pipeline(); first.history._trade_weight_remaining=240
+        first.check_outcomes()
+        fresh=futures_contract(candidate(symbol='FRESHUSDT'))
+        fresh['evaluationVersion']=EVALUATION_VERSION
+        self.repo.record_observation(fresh)
+        second=pipeline(); report=second.check_outcomes()
+        self.assertEqual(report['checked'],2)
+        finished=self.repo.get_signal(old['signalId'])
+        self.assertEqual(finished['contract']['status'],'tp_hit')
+        self.assertNotIn('outcomeVerification',finished)
+        pending=self.repo.get_signal(fresh['signalId'])
+        self.assertEqual(pending['outcomeVerification']['progress']['count'],500)
+        self.assertEqual(pending['contract']['status'],'open')
+        pipeline().check_outcomes()
+        self.assertEqual(self.repo.get_signal(fresh['signalId'])['contract']['status'],'tp_hit')
+        self.assertEqual(offsets,[('OLDUSDT',0),('OLDUSDT',500),('OLDUSDT',1000),
+                                  ('FRESHUSDT',0),('FRESHUSDT',500),('FRESHUSDT',1000)])
+        self.assertEqual(self.repo.get_active(spot),before)
+        self.assertEqual(self.repo.signals.count_documents({}),3)
+
+    def test_futures_healthy_close_wait_removes_redundant_metadata(self):
+        from test_market_isolation import futures_contract
+        c=futures_contract(candidate())
+        self.repo.record_observation(c)
+        self.repo.commit_evaluation(c['signalId'],1,c,
+            verification={'reason':'request_budget','progress':None})
+        self.assertIn('outcomeVerification',self.repo.get_signal(c['signalId']))
+        waiting=deepcopy(c)
+        waiting['coverage'].update(status='awaiting_close',checkedThrough=stamp(self.now),gaps=[])
+        self.repo.commit_evaluation(c['signalId'],2,waiting,
+            verification={'reason':'awaiting_close','progress':None})
+        saved=self.repo.get_signal(c['signalId'])
+        self.assertNotIn('outcomeVerification',saved)
+        self.assertEqual(saved['contract']['coverage']['status'],'awaiting_close')
+
     def test_chinese_symbols_persist_replay_and_resolve_without_changing_spot(self):
         from test_market_isolation import futures_contract
         spot = candidate(symbol='BTCUSDT')

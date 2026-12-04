@@ -38,7 +38,7 @@ class V1Pipeline:
             ('contract.validUntil', 1)], name='v1_active_validity')
         self.repo.signals.create_index([('contract.status', 1), ('lastEvaluationAttemptAt', 1), ('_id', 1)], name='v1_evaluation_queue')
 
-    def resolve(self, document, *, replacement=None, verification=None):
+    def resolve(self, document, *, replacement=None, verification=None, tracking_lane=None):
         contract = document['contract']
         require(contract['venue'] == 'binance' and contract['market'] == self.market, 'Pipeline market mismatch')
         if replacement is not None:
@@ -61,7 +61,7 @@ class V1Pipeline:
             with evidence_budget.activate():
                 if verification is not None:
                     history, state = self.history.load_resumable(contract, through=stamp(through),
-                        saved=document.get('outcomeVerification'))
+                        saved=document.get('outcomeVerification'), lane=tracking_lane)
                     verification.update(state)
                 else:
                     history = self.history.load(contract, through=stamp(through), allow_partial_on_deadline=True)
@@ -73,18 +73,32 @@ class V1Pipeline:
         # At most four requests in flight. Each worker inherits the invocation
         # deadline/provider cooldown and retains its own five-second evidence cap.
         due = {'contract.venue': 'binance', 'contract.market': self.market, 'contract.status': 'open'}
-        documents = iter(self.repo.signals.find(due).sort([
+        # Stable FIFO for started raw reconciliations: updating lastAttempt must
+        # not send a half-finished minute behind every untouched signal again.
+        resumable = list(self.repo.signals.find({**due,
+            'outcomeVerification.progress.key': {'$exists': True}}).sort([
+            ('contract.entry.observedAt', 1), ('_id', 1)]).limit(5))
+        resumable = [d for d in resumable if d.get('outcomeVerification', {}).get('progress')]
+        self.history.reserve_tracking_weight(bool(resumable))
+        # Still-valid signals retain their fresh share even after their first
+        # raw checkpoint. Only overdue started work waits in the priority FIFO.
+        documents = iter(self.repo.signals.find({**due, '$or': [
+            {'outcomeVerification.progress.key': {'$exists': False}},
+            {'contract.validUntil': {'$gt': stamp(self.clock())}}]}).sort([
             ('lastEvaluationAttemptAt', 1), ('_id', 1)]).limit(501))
         checked = pending = awaiting_close = 0
+        # Like the 501st ordinary row, the fifth resume row is bounded lookahead.
+        deferred_resumptions = {str(d['_id']) for d in resumable}
+        resumable = resumable[:4]
         waiting_reasons = Counter()
         exhausted = False
         budget = current_budget()
-        def process(document):
+        def process(document, lane='fresh'):
             try:
                 checkpoint()
                 target = utc(stamp(min(self.clock(), utc(document['contract']['validUntil']))))
                 verification = {}
-                result = self.resolve(document, verification=verification)
+                result = self.resolve(document, verification=verification, tracking_lane=lane)
                 waiting = result['coverage']['status'] == 'awaiting_close'
                 incomplete = not waiting and (result['coverage']['status'] == 'gap' or
                     (result['status'] == 'open' and utc(result['coverage']['checkedThrough']) < target))
@@ -99,6 +113,26 @@ class V1Pipeline:
                 return 0, 1, 0, True, 'time_budget'
         with ThreadPoolExecutor(max_workers=4) as workers:
             submitted = 0
+            visited = set()
+            # Sequential priority prevents four workers from each retaining a
+            # fraction of the same small raw-page allowance. At most 4 * 5s,
+            # and no more than one third of the remaining outcome phase.
+            priority_budget = (budget.child(min(20, max(0, budget.remaining()/3)))
+                               if budget else WorkBudget(20))
+            for document in resumable:
+                if priority_budget.remaining() <= 1:
+                    break
+                with priority_budget.activate():
+                    done, missing, waiting, timed_out, reason = process(document, 'resume')
+                visited.add(str(document['_id']))
+                submitted += 1
+                checked += done; pending += missing; awaiting_close += waiting
+                if reason:
+                    waiting_reasons[reason] += 1
+                # A priority-lane timeout must not stop the fresh lane.
+                if timed_out:
+                    break
+            documents = (d for d in documents if str(d['_id']) not in visited)
             while submitted < 500:
                 if budget and budget.remaining() <= 1:
                     exhausted = True
@@ -107,6 +141,7 @@ class V1Pipeline:
                 if not batch:
                     break
                 submitted += len(batch)
+                visited.update(str(d['_id']) for d in batch)
                 futures = [workers.submit(copy_context().run, process, doc) for doc in batch]
                 # Drain every started task, including its persistence result,
                 # before leaving the phase or reporting a deadline.
@@ -120,6 +155,7 @@ class V1Pipeline:
                     break
             if submitted == 500 and next(documents, None) is not None:
                 pending += 1
+            pending += len(deferred_resumptions - visited)
         if exhausted:
             pending += 1
         delayed = None if exhausted else self.count_delayed_outcomes()
