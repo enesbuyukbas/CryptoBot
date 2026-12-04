@@ -360,7 +360,7 @@
                           {{ 'Previous' | translate }}
                         </button>
                       </li>
-                      @for (p of getPageNumbers(); track p) {
+                      @for (p of getPageNumbers(); track p === -1 ? 'gap-' + $index : p) {
                         <li class="page-item" [class.active]="p === currentPage">
                           @if (p === -1) {
                             <span class="page-link">&hellip;</span>
@@ -391,7 +391,7 @@
                           </svg>
                         </button>
                       </li>
-                      @for (p of getMobilePageNumbers(); track p) {
+                      @for (p of getMobilePageNumbers(); track p === -1 ? 'gap-' + $index : p) {
                         <li class="page-item" [class.active]="p === currentPage">
                           @if (p === -1) {
                             <span class="page-link">&hellip;</span>
@@ -576,7 +576,7 @@
                             {{ 'Previous' | translate }}
                           </button>
                         </li>
-                        @for (p of getHistoryPageNumbers(); track p) {
+                        @for (p of getHistoryPageNumbers(); track p === -1 ? 'gap-' + $index : p) {
                           <li class="page-item" [class.active]="p === historyCurrentPage">
                             @if (p === -1) {
                               <span class="page-link">&hellip;</span>
@@ -600,7 +600,7 @@
                             <button type="button" class="page-link page-link--nav" [attr.aria-label]="'Previous history page' | translate"
                             [disabled]="isHistoryLoading || historyCurrentPage <= 1" (click)="onHistoryPageChange(historyCurrentPage - 1)">‹</button>
                           </li>
-                          @for (p of getHistoryMobilePageNumbers(); track p) {
+                          @for (p of getHistoryMobilePageNumbers(); track p === -1 ? 'gap-' + $index : p) {
                             <li class="page-item" [class.active]="p === historyCurrentPage">
                               @if (p === -1) {
                                 <span class="page-link">&hellip;</span>

@@ -42,6 +42,56 @@ describe('SignalTable A11 history and identity', () => {
   });
   afterEach(() => { fixture.destroy(); http.verify({ ignoreCancelled: true }); });
 
+  it('keeps relative time stable between render and verification, then updates next render', () => {
+    const now = Date.UTC(2026, 11, 4, 16, 0, 0);
+    const clock = spyOn(Date, 'now').and.returnValue(now);
+    const row = sample('clock');
+    row.openedAt = new Date(now - 59_999).toISOString();
+    row.tpHit = undefined;
+    component.signals = [row];
+    component.top3Signals = [row];
+    fixture.detectChanges(false);
+    expect(component.getRelativeFreshness(row.openedAt)).toBe('now');
+    clock.and.returnValue(now + 2);
+    expect(() => fixture.checkNoChanges()).not.toThrow();
+    expect(component.getRelativeFreshness(row.openedAt)).toBe('now');
+    fixture.detectChanges();
+    expect(component.getRelativeFreshness(row.openedAt)).toBe('1m ago');
+    expect(fixture.nativeElement.textContent).toContain('1m ago');
+  });
+
+  it('does not change the outcome label midway through a validity boundary', () => {
+    const now = Date.UTC(2026, 11, 4, 16, 0, 0);
+    const clock = spyOn(Date, 'now').and.returnValue(now);
+    const row = sample('expiry-clock');
+    row.tpHit = undefined;
+    row.contract = { status: 'open', endedAt: null, validUntil: new Date(now + 1).toISOString(),
+      entry: { price: 100, observedAt: row.openedAt }, coverage: { status: 'awaiting_close' } };
+    component.signals = [row];
+    fixture.detectChanges(false);
+    expect(component.getOutcomeLabel(row)).toBe('Open');
+    clock.and.returnValue(now + 2);
+    expect(() => fixture.checkNoChanges()).not.toThrow();
+    fixture.detectChanges();
+    expect(component.getOutcomeLabel(row)).toBe('Awaiting result · validity ended');
+  });
+
+  it('gives both pagination gaps unique keys on desktop, mobile and history', () => {
+    const warn = spyOn(console, 'warn');
+    const error = spyOn(console, 'error');
+    component.signals = [sample('pages')];
+    component.currentPage = 10;
+    component.pagedResponse = { items: component.signals, page: 10, pageSize: 10,
+      totalCount: 200, totalPages: 20, timeframe: '15m' };
+    fixture.detectChanges();
+    expect(component.getPageNumbers().filter(p => p === -1).length).toBe(2);
+    expect(component.getMobilePageNumbers().filter(p => p === -1).length).toBe(2);
+    history(10, 20);
+    expect(component.getHistoryMobilePageNumbers().filter(p => p === -1).length).toBe(2);
+    const messages = [...warn.calls.allArgs(), ...error.calls.allArgs()].flat().map(String).join('\n');
+    expect(messages).not.toContain('NG0955');
+  });
+
   it('switches labels and dates without resetting filters, signals or fetching new data', () => {
     component.selectedTimeframe = '4h';
     component.minStrength = 70;
@@ -51,7 +101,7 @@ describe('SignalTable A11 history and identity', () => {
     language.setLanguage('tr'); fixture.detectChanges();
     expect(component.getReasonLabel('TREND_PERFECT')).toBe('Kusursuz Trend');
     expect(component.formatCompactDateTime('2026-12-02T12:00:00Z')).toContain('Ara');
-    expect(component.getRelativeFreshness(new Date(Date.now() - 300_000).toISOString())).toBe('5 dk önce');
+    expect(component.getRelativeFreshness(new Date(Date.now() - 301_000).toISOString())).toBe('5 dk önce');
     language.setLanguage('en'); fixture.detectChanges();
     expect(component.getReasonLabel('TREND_PERFECT')).toBe('Perfect Trend');
     expect(component.formatCompactDateTime('2026-12-02T12:00:00Z')).toContain('Dec');
