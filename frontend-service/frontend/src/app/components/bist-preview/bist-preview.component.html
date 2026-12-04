@@ -36,10 +36,10 @@
               [attr.title]="isFavorite(row.symbol) ? text('Favorilerden çıkar','Remove from favorites') : text('Favorilere ekle','Add to favorites')"
               (click)="$event.stopPropagation(); toggleFavorite(row.symbol)">
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2-5.6-3-5.6 3 1.1-6.2L3 9.6l6.2-.9Z"/></svg>
-            </button><app-stock-symbol [value]="row.symbol" /><button class="stock-toggle" type="button" [attr.aria-expanded]="expandedSymbol === rowKey(row)"
+            </button><button class="stock-toggle" type="button" [attr.aria-expanded]="expandedSymbol === rowKey(row)"
               [attr.aria-label]="row.symbol + ' - ' + text('Analiz detayları','Analysis details')"
               [attr.aria-controls]="'bist-detail-' + rowKey(row)" (click)="$event.stopPropagation(); toggle(row)">
-              <span class="chevron" aria-hidden="true">{{ expandedSymbol === rowKey(row) ? '−' : '+' }}</span></button></div></td>
+              <app-stock-symbol [value]="row.symbol" /></button></div></td>
             <td [attr.data-label]="text('Yön','Direction')"><span class="direction-badge" [class.up]="row.candidate?.direction === 'BUY'" [class.down]="row.candidate?.direction === 'SELL'">
               {{ row.candidate?.direction === 'BUY' ? text('↗ Yükseliş','↗ Upward') : row.candidate?.direction === 'SELL' ? text('↘ Düşüş','↘ Downward') : row.decision === 'unavailable' ? text('Veri bekleniyor','Data unavailable') : text('Sinyal yok','No signal') }}</span></td>
             <td [attr.data-label]="text('Güç','Strength')"><span class="strength-value">{{ row.candidate?.strength ?? '—' }}</span>@if (row.candidate; as candidate) { <span class="strength-track" aria-hidden="true"><span [style.width.%]="candidate.strength"></span></span> }</td><td [attr.data-label]="text('Analiz fiyatı','Analysis price')">{{ price(row.referencePrice?.value) }}</td>
