@@ -39,6 +39,26 @@ class FuturesRawHistoryTests(TestCase):
             self.provider.trades('TESTUSDT', self.start, self.end, 2)
         self.assertFalse(self.provider._trades)
 
+    def test_raw_allowance_is_shared_and_resets_for_next_invocation(self):
+        from concurrent.futures import ThreadPoolExecutor
+        def attempt(_):
+            try:
+                self.provider.raw_futures_trades('TESTUSDT', self.start, self.end, 2)
+                return True
+            except ValueError as exc:
+                self.assertIn('allowance exhausted', str(exc))
+                return False
+        with ThreadPoolExecutor(max_workers=4) as pool:
+            results = list(pool.map(attempt, range(10)))
+        self.assertEqual(sum(results), 6)
+        self.assertEqual(sum(path.endswith('historicalTrades') for path, _ in self.paths), 6)
+        # Ordinary aggregate evidence stays available after the raw quota ends.
+        self.provider.get_json = lambda path, params: [dict(a=1, f=1, l=1, T=self.start+1, p='100')]
+        self.assertEqual(len(self.provider.trades('OTHER', self.start, self.end, 1)), 1)
+        self.provider.clear_cache()
+        self.provider.get_json = self.get
+        self.assertTrue(attempt(0))
+
     def test_count_mismatch_is_not_relaxed(self):
         with self.assertRaisesRegex(ValueError, 'Kline/raw trade count mismatch'):
             self.provider.raw_futures_trades('TESTUSDT', self.start, self.end, 3)

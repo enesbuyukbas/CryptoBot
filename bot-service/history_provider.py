@@ -29,11 +29,14 @@ class BinanceHistoryProvider:
         self.max_cached_minutes = max_cached_minutes
         self.max_cached_trades = max_cached_trades
         self._lock = RLock()
+        # Raw Futures pages cost 200 IP weight each. Bound the expensive fallback
+        # per invocation so a backlog cannot throttle ordinary candle checks.
         self.clear_cache()
 
     def clear_cache(self):
         """Invocation-local evidence only; never persisted or shared across Lambdas."""
         with self._lock:
+            self._raw_requests_remaining = 6
             self._minutes = OrderedDict()
             self._trades = OrderedDict()
             self._trade_count = 0
@@ -145,6 +148,9 @@ class BinanceHistoryProvider:
         result, previous_time = [], None
         for _ in range(self.max_trade_pages):
             checkpoint()
+            with self._lock:
+                require(self._raw_requests_remaining > 0, 'Raw history request allowance exhausted')
+                self._raw_requests_remaining -= 1
             page = self.get_json(self.prefix + '/historicalTrades', dict(symbol=symbol, fromId=first, limit=500))
             require(isinstance(page, list) and len(page) <= 500, 'Invalid raw trade page')
             for row in page:
