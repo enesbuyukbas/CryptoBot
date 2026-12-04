@@ -3,6 +3,22 @@ import { GuideComponent } from './guide.component';
 import { LanguageService } from '../../i18n/language.service';
 
 describe('Guide table fields', () => {
+  it('explains all three markets and translates their distinct workflows', async () => {
+    await TestBed.configureTestingModule({ imports: [GuideComponent] }).compileComponents();
+    const fixture = TestBed.createComponent(GuideComponent);
+    const language = TestBed.inject(LanguageService);
+    language.setLanguage('tr'); fixture.detectChanges();
+    const cards = fixture.nativeElement.querySelectorAll('.market-guide-card');
+    expect(cards.length).toBe(3);
+    expect(cards[0].textContent).toContain('Binance Spot');
+    expect(cards[1].textContent).toContain('Vadeli İşlemler');
+    expect(cards[2].textContent).toContain('kapanmış 1 saatlik');
+    language.setLanguage('en'); fixture.detectChanges();
+    expect(cards[1].textContent).toContain('Futures Trading');
+    expect(cards[2].textContent).toContain('closed hourly candles');
+    expect(fixture.nativeElement.querySelector('h1').textContent).toContain('Understand Markets');
+    fixture.destroy();
+  });
   it('shows all fields and keeps only one accessible explanation open', async () => {
     await TestBed.configureTestingModule({ imports: [GuideComponent] }).compileComponents();
     const fixture = TestBed.createComponent(GuideComponent);

@@ -2,23 +2,51 @@
 <section class="guide-hero">
   <div class="guide-hero-content">
     <div class="guide-hero-badge">{{ '📖 Kullanım Rehberi' | translate }}</div>
-    <h1>{{ 'Kripto Sinyallerini Doğru Okumayı Öğren' | translate }}</h1>
-    <p>{{ 'Platformumuzu nasıl kullanacağını adım adım anlattık. Sinyalleri anlayarak daha bilinçli yatırım kararları ver.' | translate }}</p>
+    <h1>{{ 'Piyasaları ve Sinyalleri Tanıyın' | translate }}</h1>
+    <p>{{ 'Piyasalar arasında gezinin, sinyalleri okuyun ve analiz araçlarını adım adım keşfedin.' | translate }}</p>
   </div>
 
   <div class="hero-stats">
     <div class="stat-item">
-      <span class="stat-number">{{ '30 sn' | translate }}</span>
-      <span class="stat-label">{{ 'Liste Yenileme' | translate }}</span>
+      <span class="stat-number">3</span>
+      <span class="stat-label">{{ 'Piyasa' | translate }}</span>
     </div>
     <div class="stat-item">
       <span class="stat-number">4</span>
-      <span class="stat-label">{{ 'Zaman Dilimi' | translate }}</span>
+      <span class="stat-label">{{ 'Binance Zaman Dilimi' | translate }}</span>
     </div>
     <div class="stat-item">
       <span class="stat-number">6</span>
       <span class="stat-label">{{ 'Analiz Göstergesi' | translate }}</span>
     </div>
+  </div>
+</section>
+
+<section class="guide-section alt-bg" aria-labelledby="market-guide-title">
+  <h2 class="section-title" id="market-guide-title">{{ 'Hangi Piyasayı İnceliyorsunuz?' | translate }}</h2>
+  <p class="section-desc">{{ 'Piyasa seçimi, kullanılan veriyi ve gördüğünüz analizleri değiştirir.' | translate }}</p>
+  <div class="market-guide-grid">
+    @for (market of markets; track market.name) {
+      <article class="market-guide-card">
+        <div class="market-guide-heading">
+          <span class="market-guide-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+              @switch (market.icon) {
+                @case ('spot') { <circle cx="9" cy="9" r="6"/><path d="M15 8a6 6 0 1 1-7 7"/><path d="M7 9h4M9 7v4"/> }
+                @case ('futures') { <path d="M4 7h16l-4-4M20 17H4l4 4M20 7l-4 4M4 17l4-4"/> }
+                @default { <path d="M4 20V11h4v9M10 20V7h4v13M16 20V3h4v17M3 20h18"/> }
+              }
+            </svg>
+          </span>
+          <div class="market-guide-titles">
+            <h3>{{ market.name }}</h3>
+            <span class="market-guide-kind">{{ market.kind | translate }}</span>
+          </div>
+        </div>
+        <p>{{ market.summary | translate }}</p>
+        <ul>@for (item of market.items; track item) { <li>{{ item | translate }}</li> }</ul>
+      </article>
+    }
   </div>
 </section>
 
@@ -36,7 +64,9 @@
       (keydown.space)="$event.preventDefault(); flipOpen['long'] = !flipOpen['long']">
       <div class="flip-card-inner">
         <div class="flip-card-front long-card" [attr.aria-hidden]="!!flipOpen['long']">
-          <div class="card-icon">📈</div>
+          <div class="card-icon direction-icon bullish-icon" aria-hidden="true">
+            <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M8 34l12-12 8 6 12-16M28 12h12v12"/></svg>
+          </div>
           <h3>LONG</h3>
           <p>{{ 'Fiyatın yükseleceği beklentisiyle verilen sinyal' | translate }}</p>
           <span class="flip-hint">{{ 'Detay için tıkla →' | translate }}</span>
@@ -45,7 +75,7 @@
           <h3>{{ 'LONG Sinyal' | translate }}</h3>
           <ul>
             <li>{{ '✅ Fiyat artışı bekleniyor' | translate }}</li>
-            <li>{{ '✅ Al ve yükselişten kazan' | translate }}</li>
+            <li>{{ 'Yükseliş yönlü teknik analiz senaryosu' | translate }}</li>
             <li>{{ '✅ Target fiyat, giriş fiyatının üzerinde' | translate }}</li>
             <li>{{ '⚠️ Stop Loss, giriş fiyatının altında' | translate }}</li>
           </ul>
@@ -66,7 +96,9 @@
       (keydown.space)="$event.preventDefault(); flipOpen['short'] = !flipOpen['short']">
       <div class="flip-card-inner">
         <div class="flip-card-front short-card" [attr.aria-hidden]="!!flipOpen['short']">
-          <div class="card-icon">📉</div>
+          <div class="card-icon direction-icon bearish-icon" aria-hidden="true">
+            <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M8 14l12 12 8-6 12 16M28 36h12V24"/></svg>
+          </div>
           <h3>SHORT</h3>
           <p>{{ 'Fiyatın düşeceği beklentisiyle verilen sinyal' | translate }}</p>
           <span class="flip-hint">{{ 'Detay için tıkla →' | translate }}</span>
@@ -75,7 +107,7 @@
           <h3>{{ 'SHORT Sinyal' | translate }}</h3>
           <ul>
             <li>{{ '✅ Fiyat düşüşü bekleniyor' | translate }}</li>
-            <li>{{ '✅ Açığa sat ve düşüşten kazan' | translate }}</li>
+            <li>{{ 'Düşüş senaryosu; işlem açıldığı anlamına gelmez' | translate }}</li>
             <li>{{ '✅ Target fiyat, giriş fiyatının altında' | translate }}</li>
             <li>{{ '⚠️ Stop Loss, giriş fiyatının üzerinde' | translate }}</li>
           </ul>
@@ -122,12 +154,13 @@
   <h2 class="section-title">{{ '🧩 Tablo Alanları Ne Anlama Gelir?' | translate }}</h2>
 
   <p class="section-desc">{{ 'Alanı seçin; açıklamasını ve örneğini inceleyin.' | translate }}</p>
+  <p class="section-desc">{{ 'Aşağıdaki alanlar Binance tablolarını açıklar. BIST için hisse satırındaki gösterge detaylarını kullanın.' | translate }}</p>
   <p class="field-guide-caption">{{ 'Örnek değerler temsilidir; canlı sinyal değildir.' | translate }}</p>
   <div class="indicator-grid field-guide-grid">
     @for (ind of indicators; track ind.id; let i = $index) {
       <article class="indicator-card" [class.expanded]="ind.active">
         <button type="button" class="ind-header" (click)="toggleField(ind.id)" [attr.aria-expanded]="ind.active" [attr.aria-controls]="'indicator-' + i">
-          <span class="field-heading"><span class="field-icon" aria-hidden="true">{{ fieldIcons[ind.id] }}</span><span class="ind-name">{{ ind.name | translate }}</span><span class="field-toggle" aria-hidden="true">{{ ind.active ? '−' : '+' }}</span></span>
+          <span class="field-heading"><span class="field-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path [attr.d]="fieldIcons[ind.id]"/></svg></span><span class="ind-name">{{ ind.name | translate }}</span><span class="field-toggle" aria-hidden="true">{{ ind.active ? '−' : '+' }}</span></span>
           @if (ind.id === 'timeframeBadges') {
             <span class="field-value field-timeframe-badges">
               @for (tf of ['15m', '1h', '4h', '1d']; track tf) {

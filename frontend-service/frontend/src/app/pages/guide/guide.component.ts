@@ -13,24 +13,58 @@ import { Component, ChangeDetectionStrategy } from '@angular/core';
 export class GuideComponent {
   flipOpen: Record<string, boolean> = {};
 
+  readonly markets = [
+  {
+    "name": "Binance Spot",
+    "icon": "spot",
+    "kind": "Spot piyasa",
+    "summary": "Kripto işlem çiftlerini spot piyasanın fiyat ve mumlarıyla analiz eder.",
+    "items": [
+      "15m, 1h, 4h ve 1d zaman dilimleri arasında geçiş yapabilirsiniz.",
+      "Öne çıkan sinyaller, aktif sinyaller ve geçmiş kayıtlar yalnız Spot piyasasına aittir."
+    ]
+  },
+  {
+    "name": "Binance Futures",
+    "icon": "futures",
+    "kind": "Vadeli İşlemler",
+    "summary": "Aynı analiz yaklaşımını Binance Vadeli İşlemlerinin kendi fiyat ve mumlarına uygular.",
+    "items": [
+      "Spot ile aynı dört zaman dilimi kullanılır; fiyatlar ve sinyal kayıtları ayrı tutulur.",
+      "Aynı sembolün Spot ve Futures fiyatı, yönü veya güç puanı farklı olabilir."
+    ]
+  },
+  {
+    "name": "BIST 100",
+    "icon": "equity",
+    "kind": "Hisse analizi",
+    "summary": "BIST 100 hisselerini tek analiz listesinde gösterir. Temel analiz aralığı kapanmış 1 saatlik mumlardır.",
+    "items": [
+      "Sinyaller görünümü koşulları sağlayan hisseleri, Tüm hisseler görünümü son taramadaki bütün hisseleri gösterir.",
+      "Hisse satırına dokunarak EMA, RSI, MACD, ADX, hacim ve ATR değerlerini inceleyebilirsiniz.",
+      "Analiz fiyatı, değerlendirme anındaki referans fiyattır. Mum kapanışı ise analize esas olan son mumun kapanış zamanını gösterir."
+    ]
+  }
+];
+
   // Steps data
   steps = [
     {
       icon: '🔍',
-      title: 'Zaman Dilimi Seç',
-      desc: '15 dakika, 1 saat, 4 saat veya günlük zaman dilimlerinden stratejine uygun olanı seç.',
-      tip: 'Kısa vadeli işlemler için 15m, uzun vade için 4h veya 1d tercih et.'
+      title: 'Piyasanı Seç',
+      desc: 'Ana sayfadan Binance Spot, Binance Futures veya BIST 100 seçin. Her seçimin analiz listesi ayrıdır.',
+      tip: 'Binance için zaman dilimini seçin; BIST tek hisse analizi görünümünü kullanır.'
     },
     {
       icon: '🎯',
-      title: 'Güç Filtresi Uygula',
-      desc: 'Minimum Strength filtresiyle sadece güçlü sinyalleri listele. Bu puan bir başarı olasılığı değildir.',
+      title: 'Listeyi Daralt',
+      desc: 'Binance listesinde sembol, yön ve güç filtrelerini kullanın. BIST için hisse arayın veya Sinyaller / Tüm hisseler seçimini yapın.',
       tip: 'Seçtiğin eşik yalnız listeyi daraltır.'
     },
     {
       icon: '📊',
       title: 'Sinyali Analiz Et',
-      desc: 'Reasons düğmesinden teknik etiketleri incele. Trend, Momentum, RSI ve MACD göstergelerini değerlendir.',
+      desc: 'Binance tablosunda Göstergeler düğmesini, BIST tablosunda hisse satırını açarak analizin dayanaklarını inceleyin.',
       tip: 'Renkler gösterge kategorisini belirtir; kazanç garantisi değildir.'
     },
     {
@@ -161,9 +195,20 @@ export class GuideComponent {
 ];
 
   readonly fieldIcons: Record<string, string> = {
-    symbol: '🪙', timeframeBadges: '⏱️', direction: '↗', strength: '💪', entry: '📍', current: '📡',
-    change: '📊', target: '🎯', stop: '🛡️', opened: '🕒', outcome: '🏁',
-    outcomePrice: '💰', ended: '🗓️', reasons: '🏷️'
+    symbol: 'M20 12a8 8 0 1 1-16 0 8 8 0 0 1 16 0M9 9h6M9 12h6M9 15h6',
+    timeframeBadges: 'M9 2h6M12 2v3M18 5l2 2M20 13a8 8 0 1 1-16 0 8 8 0 0 1 16 0M12 9v4l3 2',
+    direction: 'M4 17l6-6 4 3 6-9M14 5h6v6',
+    strength: 'M5 20v-5M10 20V11M15 20V7M20 20V3',
+    entry: 'M14 4h6v16h-6M3 12h12M10 7l5 5-5 5',
+    current: 'M2 12h4l3-7 5 14 3-7h5',
+    change: 'M5 19L19 5M8 7a2 2 0 1 1-4 0 2 2 0 0 1 4 0M20 17a2 2 0 1 1-4 0 2 2 0 0 1 4 0',
+    target: 'M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0M17 12a5 5 0 1 1-10 0 5 5 0 0 1 10 0M12 11v2',
+    stop: 'M12 3l8 3v6c0 5-8 9-8 9s-8-4-8-9V6l8-3M8 12h8',
+    opened: 'M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0M12 7v5l3 2',
+    outcome: 'M5 21V3M5 4h7l1 2h6v10h-7l-1-2H5',
+    outcomePrice: 'M3 5h18v14H3V5M16 12a4 4 0 1 1-8 0 4 4 0 0 1 8 0M5 12h1M18 12h1',
+    ended: 'M5 5h14v16H5V5M8 3v4M16 3v4M5 10h14M8 15l2 2 5-4',
+    reasons: 'M3 3h8l10 10-8 8L3 11V3M7 7h.01'
   };
 
   toggleField(id: string): void {
@@ -326,7 +371,7 @@ export class GuideComponent {
   {
     "open": false,
     "q": "Sinyaller ne sıklıkla güncelleniyor?",
-    "a": "Ekrandaki listeler ve fiyatlar yaklaşık 30 saniyede bir yenilenir. Yeni sinyal üretimi ise seçilen zaman diliminin kapanmış mumlarına ve analiz koşullarına bağlıdır. Her ekran yenilemesi yeni bir sinyal anlamına gelmez."
+    "a": "Binance listeleri yaklaşık 30 saniyede, BIST analiz görünümü 1 dakikada, BIST piyasa kartları 5 dakikada bir yenilenir. Ekranın yenilenmesi yeni analiz üretmez. BIST taraması hafta içi planlı saatlerde çalışır; Binance analizleri seçilen zaman dilimine bağlıdır."
   },
   {
     "open": false,
