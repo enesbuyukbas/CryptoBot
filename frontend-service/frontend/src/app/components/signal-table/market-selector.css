@@ -17,3 +17,4 @@
   .analysis-market { font-size: 12px; padding: 4px 9px; }
 }
 @media (prefers-reduced-motion: reduce) { .market-options button { transition: none; } }
+@media (max-width: 600px) { .market-options:has(button:nth-child(3)) { grid-template-columns: repeat(3, minmax(0, 1fr)); } }

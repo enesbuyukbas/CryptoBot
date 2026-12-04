@@ -16,6 +16,13 @@ def require_fresh_analysis(timeframe, candle_closed_at, as_of):
 
 
 RETENTION_DAYS = {"15m": 3, "1h": 7, "4h": 15, "1d": 30}
+EXPIRED_RETENTION_DAYS = 1
+
+
+def retention_days(timeframe, status):
+    return EXPIRED_RETENTION_DAYS if status == 'expired' else RETENTION_DAYS[timeframe]
+
+
 TERMINAL = {"tp_hit", "sl_hit", "superseded", "expired", "ambiguous"}
 IMMUTABLE = ("schemaVersion", "signalId", "venue", "market", "symbol", "timeframe",
              "direction", "scenario", "strategy", "entry", "publishedAt", "validUntil",
@@ -151,7 +158,11 @@ def validate_contract(c):
         return
     ended, resolved = utc(c["endedAt"]), utc(c["resolvedAt"])
     require(start <= ended <= deadline and resolved >= max(ended, utc(c["publishedAt"])), "Invalid terminal times")
-    require(utc(c["retentionUntil"]) == ended + timedelta(days=RETENTION_DAYS[c["timeframe"]]), "Invalid retention")
+    allowed_retention = {ended + timedelta(days=retention_days(c['timeframe'], c['status']))}
+    if c['status'] == 'expired':
+        # Read older terminal records while the one-time retention migration runs.
+        allowed_retention.add(ended + timedelta(days=RETENTION_DAYS[c['timeframe']]))
+    require(utc(c["retentionUntil"]) in allowed_retention, "Invalid retention")
     out = c["outcome"]
     fields(out, "touchAt touchPrice observedAt observedPrice uncertainInterval reason supersededBySignalId")
     require((out["observedAt"] is None) == (out["observedPrice"] is None), "Incomplete observed quote")

@@ -122,6 +122,52 @@ describe('SignalTableComponent A08 data lifecycle', () => {
     expect(component.top3Signals).toEqual([strongest]);
   });
 
+  it('combines failed requests into one translated notice and retries without flashing it away', () => {
+    fixture.detectChanges();
+    for (const request of queries()) request.flush({}, {status: 503, statusText: 'Unavailable'});
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelectorAll('.data-notice').length).toBe(1);
+    expect(fixture.nativeElement.querySelectorAll('.data-notice button').length).toBe(1);
+    expect(fixture.nativeElement.querySelector('.data-notice').textContent).toContain('Some data could not be updated.');
+    TestBed.inject(LanguageService).setLanguage('tr');
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.data-notice').textContent).toContain('Bazı veriler güncellenemedi.');
+    fixture.nativeElement.querySelector('.data-notice button').click();
+    component.retryFailedData(); // Repeated clicks cannot duplicate in-flight requests.
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.data-notice button').disabled).toBeTrue();
+    expect(fixture.nativeElement.querySelector('.data-notice')).not.toBeNull();
+    const pending = queries();
+    expect(pending.length).toBe(7);
+    for (const request of pending) {
+      request.flush(request.request.url.endsWith('/signals/top') ? [] : {items: [], totalCount: 0});
+    }
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.data-notice')).toBeNull();
+  });
+
+  it('retains loaded signals during an unsuccessful background update', () => {
+    fixture.detectChanges(); flushLists([sample()]); flushPrices();
+    component.loadFilteredSignals(true);
+    for (const request of queries()) request.flush({}, {status: 503, statusText: 'Unavailable'});
+    fixture.detectChanges();
+    expect(component.signals.length).toBe(1);
+    expect(fixture.nativeElement.querySelector('.data-notice').textContent).toContain('Previously loaded data remains visible.');
+  });
+
+  it('keeps a failed timeframe warning until that timeframe recovers', () => {
+    fixture.detectChanges(); flushLists();
+    component.loadMultiTimeframeData(true);
+    const requests = queries();
+    requests[0].flush({}, {status: 503, statusText: 'Unavailable'});
+    for (const request of requests.slice(1)) request.flush({items: [], totalCount: 0});
+    expect(component.availabilityError).not.toBeNull();
+    component.loadMultiTimeframeData(true);
+    expect(component.availabilityError).not.toBeNull();
+    flushLists();
+    expect(component.availabilityError).toBeNull();
+  });
+
   it('distinguishes candle closure waiting, real gaps and expired validity', () => {
     const signal: Signal = { ...sample(), contract: {
       status: 'open', validUntil: new Date(Date.now() + 3600000).toISOString(), endedAt: null,
@@ -205,7 +251,7 @@ describe('SignalTableComponent A08 data lifecycle', () => {
     fixture.detectChanges();
     expect(component.signalsError).toBeTruthy();
     expect(component.historyError).toBeTruthy();
-    expect(fixture.nativeElement.querySelector('[role="alert"]')).toBeTruthy();
+    expect(fixture.nativeElement.querySelector('.data-notice[role="status"]')).toBeTruthy();
     expect(fixture.nativeElement.textContent).not.toContain('No signals found');
     component.loadFilteredSignals(true);
     component.loadHistorySignals(true);

@@ -1,6 +1,7 @@
 """Market identities shared by persistence and contracts; no I/O on import."""
 SPOT = 'spot'
 USDT_PERPETUAL = 'usdt_perpetual'
+BINANCE_MARKETS = frozenset((SPOT, USDT_PERPETUAL))
 ENTRY_SOURCES = {
     SPOT: 'binance_spot_ticker',
     USDT_PERPETUAL: 'binance_usdt_perpetual_ticker',
@@ -10,6 +11,16 @@ ENTRY_SOURCES = {
 def require_market(market):
     if not isinstance(market, str) or market not in ENTRY_SOURCES:
         raise ValueError('Unsupported market')
+    return market
+
+
+def require_binance_market(market):
+    """Provider boundary stays closed when the general market registry grows.
+
+    Registering another venue must not route it through the Futures fallback.
+    """
+    if not isinstance(market, str) or market not in BINANCE_MARKETS:
+        raise ValueError('Unsupported Binance market')
     return market
 
 

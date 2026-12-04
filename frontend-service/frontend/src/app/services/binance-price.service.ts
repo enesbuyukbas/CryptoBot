@@ -1,6 +1,6 @@
 import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { Observable, of } from 'rxjs';
+import { Observable, of, throwError } from 'rxjs';
 import { map, tap } from 'rxjs/operators';
 import { SignalMarket } from '../models/signal-filter.model';
 
@@ -13,6 +13,9 @@ export class BinancePriceService {
   constructor(private http: HttpClient) {}
 
   getPrices(symbols: string[], forceRefresh = false, market: SignalMarket = 'spot'): Observable<Map<string, number>> {
+    // Adding another market to the dashboard must never send it to Futures.
+    if (market !== 'spot' && market !== 'usdt_perpetual')
+      return throwError(() => new Error('Unsupported Binance market'));
     if (!symbols.length) return of(new Map());
     const selected = [...new Set(symbols)].sort();
     const key = JSON.stringify(selected);

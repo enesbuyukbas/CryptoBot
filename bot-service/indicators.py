@@ -4,7 +4,7 @@ import numpy as np
 import talib
 from indicator_policy import INDICATOR_HISTORY_BARS, INDICATOR_CALCULATION_VERSION, minimum_history_bars
 
-from config import (
+from analysis_parameters import (
     EMA_PERIODS,
     RSI_PERIOD,
     ATR_PERIOD,

@@ -3,11 +3,11 @@ from copy import deepcopy
 from datetime import timedelta
 from bson import ObjectId
 from signal_contract import VALIDITY, observation_id, utc, validate_contract, require_fresh_analysis
-from market_contract import SPOT, ENTRY_SOURCES, require_market
+from market_contract import SPOT, ENTRY_SOURCES, require_binance_market
 
 
 def strategy_definition(revision, *, market=SPOT):
-    require_market(market)
+    require_binance_market(market)
     import config
     import numpy
     import pandas
@@ -45,7 +45,7 @@ def strategy_definition(revision, *, market=SPOT):
 
 
 def build_candidate(analysis, row, strategy, *, analyzed_at, quote_price, quote_at, published_at, signal_id=None, market=SPOT):
-    require_market(market)
+    require_binance_market(market)
     from signals import calculate_atr_based_levels
     from outcome_evaluator import EVALUATION_VERSION, stamp
     require_fresh_analysis(analysis['timeframe'], stamp(analysis['opened_at']), published_at)

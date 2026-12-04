@@ -5,7 +5,7 @@ import pandas as pd
 from datetime import datetime, timezone
 from typing import Optional, Dict, List
 
-from config import SIGNAL_STRENGTH_STRONG, SIGNAL_STRENGTH_MODERATE
+from analysis_parameters import SIGNAL_STRENGTH_STRONG, SIGNAL_STRENGTH_MODERATE
 
 logger = logging.getLogger(__name__)
 

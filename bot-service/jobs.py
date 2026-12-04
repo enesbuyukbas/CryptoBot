@@ -14,7 +14,7 @@ from repository import save_signal_if_new, get_db
 from runtime_schema import legacy_writes_blocked
 from http_client import get as http_get
 from work_budget import WorkBudget, DeadlineExceeded, checkpoint
-from market_contract import SPOT, require_market
+from market_contract import SPOT, require_binance_market
 from binance_client import get_futures_symbols
 
 logger = logging.getLogger(__name__)
@@ -27,7 +27,7 @@ class SymbolResult:
 
 
 def process_single_symbol(symbol, timeframe, *, writer=None, market=SPOT):
-    require_market(market)
+    require_binance_market(market)
     if market != SPOT and writer is None:
         raise ValueError('Futures requires a market-isolated writer')
     try:
@@ -64,7 +64,7 @@ def process_single_symbol(symbol, timeframe, *, writer=None, market=SPOT):
 
 
 def run_job_for_timeframe(timeframe, *, budget=None, writer=None, market=SPOT):
-    require_market(market)
+    require_binance_market(market)
     if market != SPOT and writer is None:
         raise ValueError('Futures requires a market-isolated writer')
     options = {} if market == SPOT else {'market': market}
@@ -140,7 +140,7 @@ def run_job_for_timeframe(timeframe, *, budget=None, writer=None, market=SPOT):
 
 
 def run_job_for_all_timeframes(timeframes, *, budget=None, writer=None, market=SPOT):
-    require_market(market)
+    require_binance_market(market)
     if market != SPOT and writer is None:
         raise ValueError('Futures requires a market-isolated writer')
     options = {} if market == SPOT else {'market': market}

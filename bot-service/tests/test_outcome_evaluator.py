@@ -61,7 +61,7 @@ class OutcomeEvaluatorTests(unittest.TestCase):
             (Trade('2026-12-01T00:01:00.000Z', 110), Trade(DEADLINE, 90))), through=DEADLINE)
         self.assertEqual(out['status'], 'expired')
         self.assertEqual(out['endedAt'], DEADLINE)
-        self.assertEqual(out['retentionUntil'], '2026-12-09T00:02:00.000Z')
+        self.assertEqual(out['retentionUntil'], '2026-12-03T00:02:00.000Z')
 
     def test_entry_timestamp_is_included(self):
         out = self.run_eval(Interval(START, END, (Trade(START, 110),)))
@@ -186,6 +186,26 @@ class OutcomeEvaluatorTests(unittest.TestCase):
 
 
 class TimeframeRetentionTests(unittest.TestCase):
+    def test_expired_retention_is_one_day_for_every_market_and_timeframe(self):
+        from datetime import timedelta
+        from signal_contract import VALIDITY, utc, observation_id, validate_contract
+        from outcome_evaluator import stamp
+        from test_market_isolation import futures_contract
+        for market in ('spot', 'usdt_perpetual'):
+            for timeframe in VALIDITY:
+                with self.subTest(market=market, timeframe=timeframe):
+                    c = initial() if market == 'spot' else futures_contract(initial())
+                    c['timeframe'] = timeframe
+                    c['validUntil'] = stamp(utc(START) + timedelta(seconds=VALIDITY[timeframe]))
+                    for obs in (c['entry']['analysis'], c['latestObservation']):
+                        obs['observationId'] = observation_id(c, obs)
+                    h = History('binance', market, c['symbol'], (Interval(START, c['validUntil'], ()),))
+                    out = evaluate(c, h, through=c['validUntil'],
+                                   evaluated_at=stamp(utc(c['validUntil'])+timedelta(days=2)))
+                    self.assertEqual(out['status'], 'expired')
+                    self.assertEqual(utc(out['retentionUntil']), utc(c['validUntil'])+timedelta(days=1))
+                    validate_contract(out)
+
     def test_each_timeframe_retains_from_outcome_not_late_evaluation(self):
         from datetime import timedelta
         from signal_contract import VALIDITY, utc, observation_id, validate_contract

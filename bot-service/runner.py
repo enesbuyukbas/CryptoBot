@@ -14,7 +14,7 @@ from config import TIMEFRAMES
 from jobs import check_signal_outcomes, run_job_for_all_timeframes
 from repository import init_indexes, get_db
 from work_budget import WorkBudget, DeadlineExceeded
-from market_contract import SPOT, run_slot, require_market
+from market_contract import SPOT, run_slot, require_market, require_binance_market
 
 logger = logging.getLogger(__name__)
 # Lambda already configures a root handler; basicConfig alone may leave INFO hidden.
@@ -61,7 +61,7 @@ def persist_run(report):
 
 def execute_run(timeframe, *, seconds=DEFAULT_RUN_SECONDS, show_top=None, mode=None, pipeline=None, market=SPOT):
     try:
-        require_market(market)
+        require_binance_market(market)
     except ValueError:
         return {'status': 'error', 'reason': 'invalid_market'}
     mode = mode or os.environ.get('SIGNAL_PIPELINE_MODE', 'disabled')
@@ -87,9 +87,17 @@ def execute_run(timeframe, *, seconds=DEFAULT_RUN_SECONDS, show_top=None, mode=N
         with budget.activate():
             pipeline.initialize() if pipeline else init_indexes()
             try:
-                report['outcomes'] = pipeline.check_outcomes() if pipeline else check_signal_outcomes()
+                if pipeline and market != SPOT:
+                    # Reserve most of the invocation for new analysis. A backlog
+                    # of expensive trade reconciliation must not starve scans.
+                    with budget.child(min(60, budget.remaining() / 3)).activate():
+                        report['outcomes'] = pipeline.check_outcomes()
+                else:
+                    report['outcomes'] = pipeline.check_outcomes() if pipeline else check_signal_outcomes()
             except DeadlineExceeded:
-                raise
+                if market == SPOT:
+                    raise
+                report['outcomes'] = {'status': 'partial', 'reason': 'outcome_budget', 'budget_exhausted': True}
             except Exception as exc:
                 report['outcomes'] = {'status': 'error', 'reason': type(exc).__name__}
             selected = TIMEFRAMES if timeframe == 'all' else [timeframe]

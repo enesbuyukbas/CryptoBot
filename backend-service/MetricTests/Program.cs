@@ -237,6 +237,7 @@ await Test("all controller failures use 503 without internal details",async()=> 
         Check(!JsonSerializer.Serialize(((ObjectResult)result.Result!).Value).Contains("sensitive"));
     }
 });
+await Test("BIST index identity, session change, cache and partial failures", BistIndexChecks.Run);
 Console.WriteLine($"Total: {passed} passed. Exit code: {Environment.ExitCode}");
 
 sealed class Handler(Func<HttpRequestMessage,CancellationToken,Task<HttpResponseMessage>> respond) : HttpMessageHandler {

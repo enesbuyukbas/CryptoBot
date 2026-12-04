@@ -23,9 +23,17 @@ class WorkBudget:
         self.cancelled = threading.Event()
         self.lock = threading.Lock()
         self.retry_at = 0.0
+        self.parent = None
+
+    def child(self, seconds):
+        """Limit a phase without losing the invocation's provider cooldown."""
+        child = WorkBudget(min(seconds, self.remaining()), clock=self.clock, sleep=self.sleep)
+        child.parent = self
+        return child
 
     def remaining(self):
-        return max(0.0, self.end - self.clock()) if not self.cancelled.is_set() else 0.0
+        own = max(0.0, self.end - self.clock()) if not self.cancelled.is_set() else 0.0
+        return min(own, self.parent.remaining()) if self.parent else own
 
     def check(self, reserve=0):
         if self.remaining() <= reserve:
@@ -37,13 +45,18 @@ class WorkBudget:
         self.check()
 
     def throttle(self, seconds):
+        if self.parent:
+            return self.parent.throttle(seconds)
         with self.lock:
             self.retry_at = max(self.retry_at, self.clock() + seconds)
 
     def wait_for_provider(self):
+        shared = self
+        while shared.parent:
+            shared = shared.parent
         while True:
-            with self.lock:
-                delay = max(0.0, self.retry_at - self.clock())
+            with shared.lock:
+                delay = max(0.0, shared.retry_at - self.clock())
             if not delay:
                 break
             self.pause(delay)

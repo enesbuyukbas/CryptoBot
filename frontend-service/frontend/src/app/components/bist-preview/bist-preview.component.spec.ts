@@ -1,0 +1,154 @@
+import { Component } from '@angular/core';
+import { BistMarketComponent } from '../bist-market/bist-market.component';
+import { TestBed, fakeAsync, tick } from '@angular/core/testing';
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { BistPreviewComponent } from './bist-preview.component';
+import { BIST_ANALYSIS_SOURCE } from '../../bist-analysis-source';
+
+const row = (symbol: string, signal = true) => ({
+  symbol, basisTimeframe:'1h', decision:signal ? 'signal' : 'no_signal', publishable:false,
+  analysisId:symbol, analyzedAt:'2026-12-04T00:00:00Z', candleClosedAt:'2026-12-03T14:30:00Z',
+  referencePrice:{value:100}, history:{bars:1081}, selectedMethod:signal ? 'trend_continuation' : null,
+  indicators:{ema20:98.1234, adx:35, atr:2, volumeRatio:null, macd_hist:0},
+  candidate:signal ? {direction:'BUY',strength:70,reasons:['TREND_PERFECT'],
+    levels:{targetPrice:106.48,stopLoss:96.4,riskReward:1.8}} : null
+});
+const snapshot = () => ({schema:'bist-equity-snapshot-v1',venue:'bist',market:'equity',currency:'TRY',
+  live:false,basisTimeframe:'1h',implementedMethods:['trend_continuation'],generatedAt:'2026-12-04T00:00:00Z',
+  summary:{attempted:3,signal:2,no_signal:1,unavailable:0},rows:[row('THYAO'),row('BIMAS'),row('ASELS',false)]});
+
+@Component({selector:'app-bist-market',standalone:true,template:''})
+class MarketStub {}
+
+describe('BIST single-stock local preview', () => {
+  beforeEach(() => TestBed.configureTestingModule({imports:[BistPreviewComponent],
+    providers:[provideHttpClient(), provideHttpClientTesting(), {provide:BIST_ANALYSIS_SOURCE,useValue:'preview'}]}).overrideComponent(BistPreviewComponent, {remove:{imports:[BistMarketComponent]},add:{imports:[MarketStub]}}));
+  function setup() {
+    const fixture=TestBed.createComponent(BistPreviewComponent);
+    const http=TestBed.inject(HttpTestingController);
+    fixture.detectChanges();
+    http.expectOne('/api/dev/bist-preview').flush(snapshot());
+    fixture.detectChanges();
+    return {fixture,http,component:fixture.componentInstance};
+  }
+  it('refreshes automatically, retains the snapshot on failure and stops on destroy', fakeAsync(() => {
+    const {fixture,http,component}=setup();
+    component.expandedSymbol='BIMAS';
+    const original=component.snapshot;
+    tick(60000);
+    expect(component.snapshot).toBe(original);
+    http.expectOne('/api/dev/bist-preview').flush({}, {status:503,statusText:'Unavailable'});
+    expect(component.failed).toBeTrue();
+    expect(component.snapshot).toBe(original);
+    expect(component.expandedSymbol).toBe('BIMAS');
+    tick(60000);
+    http.expectOne('/api/dev/bist-preview').flush(snapshot());
+    expect(component.failed).toBeFalse();
+    fixture.destroy(); tick(60000); http.verify();
+  }));
+  it('uses one list and filters stocks without timeframe controls', () => {
+    const {fixture,http,component}=setup();
+    expect(component.rows.map(r=>r.symbol)).toEqual(['BIMAS','THYAO']);
+    expect(fixture.nativeElement.textContent).not.toContain('Görünümü yenile');
+    expect(fixture.nativeElement.textContent).not.toContain('Son tamamlanan taramanın analizleri');
+    expect(fixture.nativeElement.querySelectorAll('select').length).toBe(0);
+    component.signalsOnly=false; component.search='asels'; fixture.detectChanges();
+    expect(component.rows.map(r=>r.symbol)).toEqual(['ASELS']);
+    expect(component.rows[0].candidate).toBeNull();
+    http.verify(); fixture.destroy();
+  });
+  it('opens one accessible detail panel and preserves values and missing data', () => {
+    const {fixture,http,component}=setup();
+    const buttons=fixture.nativeElement.querySelectorAll('.stock-toggle');
+    buttons[0].click(); fixture.detectChanges();
+    expect(buttons[0].getAttribute('aria-expanded')).toBe('true');
+    expect(fixture.nativeElement.querySelector('.reasons').textContent).not.toContain('TREND_PERFECT');
+    expect(fixture.nativeElement.querySelector('[data-indicator="ema20"]').textContent.trim()).toBe(component.number(98.1234));
+    expect(fixture.nativeElement.querySelector('[data-indicator="volumeRatio"]').textContent.trim()).toBe('—');
+    expect(fixture.nativeElement.querySelector('[data-indicator="macd_hist"]').textContent.trim()).toBe('0');
+    expect(fixture.nativeElement.querySelector('.analysis-row time').getAttribute('datetime')).toBe('2026-12-03T14:30:00Z');
+    buttons[1].click(); fixture.detectChanges();
+    expect(component.expandedSymbol).toBe('THYAO');
+    expect(fixture.nativeElement.querySelectorAll('.analysis-detail').length).toBe(1);
+    expect(fixture.nativeElement.querySelector('#bist-detail-BIMAS')).toBeNull();
+    buttons[1].click(); fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.analysis-detail')).toBeNull();
+    http.verify(); fixture.destroy();
+  });
+  it('rejects foreign, live, mixed-basis, experimental and duplicate snapshots', () => {
+    const {fixture,http,component}=setup();
+    const invalid = [
+      {...snapshot(),venue:'binance'}, {...snapshot(),live:true}, {...snapshot(),basisTimeframe:'15m'},
+      {...snapshot(),implementedMethods:['pullback']},
+      {...snapshot(),rows:[row('THYAO'),row('THYAO')]},
+      {...snapshot(),rows:[{...row('THYAO'),basisTimeframe:'1d'}]}
+    ];
+    for (const data of invalid) {
+      component.reload();
+      expect(component.snapshot).toBeNull();
+      http.expectOne('/api/dev/bist-preview').flush(data);
+      expect(component.failed).toBeTrue(); expect(component.rows).toEqual([]);
+    }
+    http.verify(); fixture.destroy();
+  });
+  it('clears prior values and details when reload fails', () => {
+    const {fixture,http,component}=setup();
+    component.toggle(component.rows[0]); component.reload();
+    http.expectOne('/api/dev/bist-preview').flush({}, {status:404,statusText:'Not Found'});
+    fixture.detectChanges();
+    expect(component.expandedSymbol).toBeNull(); expect(component.snapshot).toBeNull();
+    expect(fixture.nativeElement.querySelector('[role="alert"]')).not.toBeNull();
+    http.verify(); fixture.destroy();
+  });
+  it('reads the database API without falling back to a preview or crypto endpoint', () => {
+    TestBed.overrideProvider(BIST_ANALYSIS_SOURCE,{useValue:'database'});
+    const fixture=TestBed.createComponent(BistPreviewComponent);
+    const http=TestBed.inject(HttpTestingController);
+    fixture.detectChanges();
+    http.expectOne('/api/v1/bist/analysis').flush(snapshot());
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelectorAll('.analysis-row').length).toBe(2);
+    fixture.nativeElement.querySelector('.stock-toggle').click(); fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('[data-indicator="adx"]').textContent.trim()).toBe('35');
+    fixture.componentInstance.reload();
+    http.expectOne('/api/v1/bist/analysis').flush({}, {status:503,statusText:'Unavailable'});
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelectorAll('.analysis-row').length).toBe(0);
+    expect(fixture.nativeElement.querySelector('[role="alert"]')).not.toBeNull();
+    http.expectNone('/api/dev/bist-preview');
+    http.verify(); fixture.destroy();
+  });
+  it('distinguishes awaiting the first scan from missing routes and storage errors', () => {
+    TestBed.overrideProvider(BIST_ANALYSIS_SOURCE,{useValue:'database'});
+    const fixture=TestBed.createComponent(BistPreviewComponent);
+    const http=TestBed.inject(HttpTestingController);
+    fixture.detectChanges();
+    http.expectOne('/api/v1/bist/analysis').flush({code:'bist_analysis_pending'}, {status:404,statusText:'Not Found'});
+    fixture.detectChanges();
+    expect(fixture.componentInstance.pending).toBeTrue();
+    expect(fixture.nativeElement.querySelector('[role="status"]')).not.toBeNull();
+    expect(fixture.nativeElement.querySelector('[role="alert"]')).toBeNull();
+    for (const status of [404,503]) {
+      fixture.componentInstance.reload();
+      http.expectOne('/api/v1/bist/analysis').flush({}, {status,statusText:'Failure'});
+      fixture.detectChanges();
+      expect(fixture.componentInstance.pending).toBeFalse();
+      expect(fixture.nativeElement.querySelector('[role="alert"]')).not.toBeNull();
+    }
+    fixture.componentInstance.reload();
+    http.expectOne('/api/v1/bist/analysis').flush(snapshot());
+    fixture.detectChanges();
+    expect(fixture.componentInstance.failed).toBeFalse();
+    expect(fixture.nativeElement.querySelectorAll('.analysis-row').length).toBe(2);
+    http.expectNone('/api/dev/bist-preview');
+    http.verify(); fixture.destroy();
+  });
+});
+
+describe('BIST default source', () => {
+  it('uses the database without requiring a production build', () => {
+    TestBed.configureTestingModule({});
+    expect(TestBed.inject(BIST_ANALYSIS_SOURCE)).toBe('database');
+  });
+});
