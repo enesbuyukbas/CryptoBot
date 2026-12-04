@@ -45,7 +45,7 @@ dt { color:#a9bdd2; font-size:12px; }dd { margin:0; font-variant-numeric:tabular
 .indicator-group p,.detail-note { font-size:12px; line-height:1.6; color:#a9bdd2; margin:12px 0 0; }
 .detail-note { margin-bottom:14px; }
 @keyframes reveal { from { opacity:0; transform:translateY(-4px); } to { opacity:1; transform:translateY(0); } }
-@media(max-width:900px) { .indicator-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+@media(max-width:1024px) { .indicator-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } }
 @media(max-width:600px) { .filters { gap:14px; }.filters label:not(.check) { width:100%; }.summary { gap:12px; }header button { width:100%; }th,td { padding:12px; }.analysis-detail { padding:16px; max-width:calc(100vw - 66px); }.indicator-grid { grid-template-columns:1fr; } }
 @media(prefers-reduced-motion:reduce) { .analysis-detail { animation:none; } }
 
@@ -68,7 +68,7 @@ th:nth-child(7), .analysis-row td:nth-child(7) { padding-left:28px; }
 @media(max-width:640px) { .view-filter { width:100%; flex-basis:100%; }.view-filter button { white-space:nowrap; }.stock-cell { gap:4px; } }
 
 /* Keep the same stock controls and details in a labelled mobile card. */
-@media (max-width:900px) {
+@media (max-width:1024px) {
  .table-scroll { overflow:visible; border:0; border-radius:0; }
  table { display:block; min-width:0; background:transparent; }
  colgroup { display:none; }
@@ -87,7 +87,7 @@ th:nth-child(7), .analysis-row td:nth-child(7) { padding-left:28px; }
 }
 
 /* Shared header/value axes and balanced widths for the desktop table. */
-@media (min-width:901px) {
+@media (min-width:1025px) {
  .col-stock { width:20%; }
  .col-direction { width:12%; }
  .col-strength { width:8%; }
@@ -98,7 +98,7 @@ th:nth-child(7), .analysis-row td:nth-child(7) { padding-left:28px; }
 }
 
 /* Touch cards use expanded state, never a sticky emulated hover. */
-@media (min-width:901px) and (hover:hover) and (pointer:fine) {
+@media (min-width:1025px) and (hover:hover) and (pointer:fine) {
  .analysis-row:hover { background:#182b43; }
  .stock-cell .stock-toggle:hover { color:#68dcf5; }
  .favorite-toggle:hover { color:#68dcf5; background:#1b354c; }

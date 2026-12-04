@@ -434,8 +434,8 @@
 
 /* ==================== RESPONSIVE — LAYOUT BREAKPOINTS ==================== */
 
-/* ── 768px and below ────────────────────────────────────────────────────── */
-@media (max-width: 768px) {
+/* ── 1024px and below ────────────────────────────────────────────────────── */
+@media (max-width: 1024px) {
   /* Hero grows with content instead of being clipped at a fixed vh */
   .hero-section {
     height: auto;
@@ -514,8 +514,8 @@
   }
 }
 
-/* ── Tablet 2-col metrics (577px – 768px) ───────────────────────────────── */
-@media (min-width: 577px) and (max-width: 768px) {
+/* ── Tablet 2-col metrics (577px – 1024px) ───────────────────────────────── */
+@media (min-width: 577px) and (max-width: 1024px) {
   .metrics-grid {
     grid-template-columns: repeat(2, 1fr);
     gap: 16px;
