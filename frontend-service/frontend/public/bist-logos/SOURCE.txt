@@ -1,0 +1,17 @@
+Source: https://github.com/ahmeterenodaci/Istanbul-Stock-Exchange--BIST--including-symbols-and-logos
+Revision: 556a793ea1dcd3b31129728880b8f8c3077009f1
+Company trademarks belong to their respective owners. Used to identify listed companies.
+ALTNY: https://storage.fintables.com/media/uploads/company-logos/altny_icon.png
+BINHO: https://storage.fintables.com/media/uploads/company-logos/binho_icon.png
+ENTRA: https://storage.fintables.com/media/uploads/company-logos/entra_icon.png
+FENER: https://storage.fintables.com/media/uploads/company-logos/FENER.png
+GLRMK: https://storage.fintables.com/media/uploads/company-logos/glrmk_icon.png
+LMKDC: https://storage.fintables.com/media/uploads/company-logos/LMKDC.png
+OBAMS: https://storage.fintables.com/media/uploads/company-logos/OBAMS.png
+PAHOL: https://storage.fintables.com/media/uploads/company-logos/pahol_icon.png
+RGYAS: https://storage.fintables.com/media/uploads/company-logos/rgyas_icon.png
+TABGD: https://storage.fintables.com/media/uploads/company-logos/TABGD.png
+TCKRC: https://storage.fintables.com/media/uploads/company-logos/tckrc_icon_cUi9XDV.png
+TRALT: https://storage.fintables.com/media/uploads/company-logos/TRALT_logo.png
+TRENJ: https://storage.fintables.com/media/uploads/company-logos/trenj_icon.png
+TRMET: https://storage.fintables.com/media/uploads/company-logos/trmet_icon.png

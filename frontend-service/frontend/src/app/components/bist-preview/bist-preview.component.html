@@ -27,7 +27,7 @@
           <tr class="analysis-row" (click)="toggle(row)" [class.expanded]="expandedSymbol === row.symbol">
             <td><button class="stock-toggle" type="button" [attr.aria-expanded]="expandedSymbol === row.symbol"
               [attr.aria-controls]="'bist-detail-' + row.symbol" (click)="$event.stopPropagation(); toggle(row)">
-              <span class="chevron" aria-hidden="true">{{ expandedSymbol === row.symbol ? '−' : '+' }}</span>{{ row.symbol }}</button></td>
+              <span class="chevron" aria-hidden="true">{{ expandedSymbol === row.symbol ? '−' : '+' }}</span><app-stock-symbol [value]="row.symbol" /></button></td>
             <td [class.up]="row.candidate?.direction === 'BUY'" [class.down]="row.candidate?.direction === 'SELL'">
               {{ row.candidate?.direction === 'BUY' ? text('↗ Yükseliş','↗ Upward') : row.candidate?.direction === 'SELL' ? text('↘ Düşüş','↘ Downward') : row.decision === 'unavailable' ? text('Veri bekleniyor','Data unavailable') : text('Koşullar oluşmadı','No signal') }}</td>
             <td>{{ row.candidate?.strength ?? '—' }}</td><td>{{ price(row.referencePrice?.value) }}</td>
@@ -37,7 +37,7 @@
           @if (expandedSymbol === row.symbol) {
             <tr class="detail-row"><td colspan="7">
               <div class="analysis-detail" [id]="'bist-detail-' + row.symbol" role="region" [attr.aria-label]="row.symbol + ' ' + text('analiz detayları','analysis details')">
-                <div class="detail-heading"><strong>{{ row.symbol }} · {{ text('Trend devamı', 'Trend continuation') }}</strong>
+                <div class="detail-heading"><strong><app-stock-symbol [value]="row.symbol" /> · {{ text('Trend devamı', 'Trend continuation') }}</strong>
                   <span>{{ text('1 saatlik kapanmış mumlar', 'Closed hourly candles') }} · {{ row.history?.bars ?? '—' }} {{ text('mum', 'bars') }}</span></div>
                 @if (row.candidate; as candidate) {
                   <div class="reasons">@for (reason of candidate.reasons; track reason) { <span>{{ reasonLabel(reason) }}</span> }</div>

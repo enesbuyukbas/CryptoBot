@@ -6,6 +6,7 @@ import { Subscription, timeout } from 'rxjs';
 import { API_BASE_URL } from '../../api-base-url';
 import { BIST_ANALYSIS_SOURCE } from '../../bist-analysis-source';
 import { LanguageService } from '../../i18n/language.service';
+import { StockSymbolComponent } from '../stock-symbol/stock-symbol.component';
 
 export interface BistRow {
   symbol: string; basisTimeframe: '1h'; decision: 'signal' | 'no_signal' | 'unavailable';
@@ -25,7 +26,7 @@ export interface BistSnapshot {
 }
 
 @Component({
-  selector: 'app-bist-preview', standalone: true, imports: [CommonModule, FormsModule],
+  selector: 'app-bist-preview', standalone: true, imports: [CommonModule, FormsModule, StockSymbolComponent],
   changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './bist-preview.component.html', styleUrl: './bist-preview.component.css'
 })
