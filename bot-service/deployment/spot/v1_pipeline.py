@@ -1,18 +1,18 @@
 """Spot-only deployment compatibility pipeline.
 
 Based on release 122ab29; keep its runtime dependencies and outcome behavior.
-Only market isolation is backported so the live Spot image can be updated
-without bringing in Futures scheduling or provider changes.
+Market isolation and bounded outcome reconciliation are backported without
+bringing in Futures provider or analysis changes.
 """
 from datetime import datetime, timedelta, timezone
 import re
 from contract_candidate import build_candidate, strategy_definition
-from contract_repository import ContractRepository, StaleRevision
+from contract_repository import ContractRepository, StaleRevision, TerminalStateError
 from history_provider import BinanceHistoryProvider
 from outcome_evaluator import evaluate, stamp
 from signal_contract import require, utc, TERMINAL, require_fresh_analysis
 from runtime_schema import validate_retention_indexes
-from work_budget import checkpoint
+from work_budget import checkpoint, current_budget, WorkBudget, DeadlineExceeded
 
 
 class V1Pipeline:
@@ -54,39 +54,48 @@ class V1Pipeline:
         return evaluate(contract, history, through=stamp(through), evaluated_at=stamp(now), replacement=replacement)
 
     def check_outcomes(self):
-        checked, pending = 0, 0
+        progress = {'checked': 0, 'pending': 0}
+        parent = current_budget()
+        phase = parent.child(min(60, parent.remaining() / 3)) if parent else WorkBudget(60)
+        exhausted = False
+        try:
+            with phase.activate():
+                self._check_spot_outcomes(progress)
+        except DeadlineExceeded:
+            exhausted = True
+            progress['pending'] += 1
+        # Restore the invocation budget before counting and starting new scans.
+        delayed = self.count_delayed_outcomes()
+        return {'status': 'partial' if progress['pending'] or delayed or exhausted else 'ok',
+                **progress, 'budget_exhausted': exhausted, 'delayed_over_24h': delayed,
+                'method': 'chronological-intervals-v1'}
+
+    def _check_spot_outcomes(self, progress):
         as_of = stamp(self.clock())
-        # Exclude fully covered, still-valid intervals before the queue limit.
-        # Gaps, pending coverage and expiry remain eligible. This is not a
-        # backoff: as soon as time advances past checkedThrough, work is due.
         due = {'contract.venue': 'binance', 'contract.market': 'spot', 'contract.status': 'open', '$nor': [{
             'contract.coverage.status': 'complete',
             'contract.coverage.gaps': {'$size': 0},
             'contract.coverage.checkedThrough': {'$gte': as_of},
             'contract.validUntil': {'$gt': as_of}}]}
-        # Oldest unchecked signals first; a bounded invocation never claims full coverage.
         cursor = self.repo.signals.find(due).sort([
             ('lastEvaluationAttemptAt', 1), ('_id', 1)]).limit(501)
         for index, document in enumerate(cursor):
             if index == 500:
-                pending += 1
+                progress['pending'] += 1
                 break
             checkpoint()
             try:
-                # Contract coverage timestamps have millisecond precision.
                 target = utc(stamp(min(self.clock(), utc(document['contract']['validUntil']))))
                 result = self.resolve(document)
                 self.repo.commit_evaluation(str(document['_id']), document['revision'], result)
-                checked += 1
+                progress['checked'] += 1
                 if result['coverage']['status'] == 'gap' or (result['status'] == 'open' and
                         utc(result['coverage']['checkedThrough']) < target):
-                    pending += 1
-            except StaleRevision:
-                pending += 1
-        delayed = self.count_delayed_outcomes()
-        return {'status': 'partial' if pending or delayed else 'ok', 'checked': checked, 'pending': pending,
-                'delayed_over_24h': delayed,
-                'method': 'chronological-intervals-v1'}
+                    progress['pending'] += 1
+            except (StaleRevision, TerminalStateError):
+                # Another Spot invocation may close the same record first.
+                # Never overwrite its terminal result or abort the entire queue.
+                progress['pending'] += 1
 
     def count_delayed_outcomes(self):
         """Count all unresolved old intervals, including rows beyond this run's queue limit.
