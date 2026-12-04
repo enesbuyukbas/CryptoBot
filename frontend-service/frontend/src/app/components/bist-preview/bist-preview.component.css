@@ -55,7 +55,10 @@ header{margin-bottom:20px}.stamp{display:flex;gap:8px;align-items:center;margin-
 /* Separate right-aligned prices from the left-aligned timestamp. */
 th:nth-child(7), .analysis-row td:nth-child(7) { padding-left:28px; }
 
-.stock-cell { display:flex; align-items:center; gap:6px; }
+.stock-cell { display:grid; grid-template-columns:32px minmax(0,1fr) 32px; align-items:center; gap:8px; width:100%; text-align:left; }
+.stock-cell > app-stock-symbol { min-width:0; font-weight:650; }
+.stock-cell .stock-toggle { width:32px; height:36px; padding:0; justify-content:center; border:1px solid #29415e; border-radius:5px; color:#68dcf5; }
+.stock-cell .stock-toggle:hover { background:#1b354c; border-color:#4c839b; }
 .favorite-toggle { display:inline-flex; align-items:center; justify-content:center; flex:0 0 32px; width:32px; height:36px; padding:6px; border:0; background:transparent; color:#8da6bf; }
 .favorite-toggle svg { width:19px; height:19px; fill:none; stroke:currentColor; stroke-width:1.6; stroke-linejoin:round; }
 .favorite-toggle:hover { color:#68dcf5; background:#1b354c; }
@@ -92,5 +95,5 @@ th:nth-child(7), .analysis-row td:nth-child(7) { padding-left:28px; }
  .col-price { width:14%; }
  .col-date { width:18%; }
  th:nth-child(n), .analysis-row td:nth-child(n) { text-align:center; padding:17px 12px; }
- .stock-cell { justify-content:center; }
+ th:first-child { text-align:left; padding-left:52px; }
 }
