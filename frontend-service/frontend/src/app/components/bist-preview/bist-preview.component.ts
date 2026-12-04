@@ -7,21 +7,20 @@ import { API_BASE_URL } from '../../api-base-url';
 import { LanguageService } from '../../i18n/language.service';
 
 export interface BistRow {
-  symbol: string; timeframe: '15m' | '1h' | '1d'; decision: 'signal' | 'no_signal' | 'blocked';
-  observationId: string | null; analyzedAt: string | null; candleClosedAt: string | null;
-  referencePrice: number | null; direction: 'BUY' | 'SELL' | null; strength: number | null;
-  targetPrice: number | null; stopLoss: number | null; reasons: string[];
-  outcome: 'unverified' | 'awaiting_publication' | 'not_applicable';
-  outcomeAttemptedAt?: string;
-  nextRetryAt?: string;
-  analysisStatus?: string;
-  availableIndicators?: Record<string, number>;
-  history?: { latestSessionObserved?: boolean; pendingReason?: string };
+  symbol: string; basisTimeframe: '1h'; decision: 'signal' | 'no_signal' | 'unavailable';
+  analysisId: string; analyzedAt: string | null; candleClosedAt: string | null; publishable: false;
+  referencePrice: {value: number} | null;
+  candidate: {direction: 'BUY' | 'SELL'; strength: number; reasons: string[];
+    levels: {targetPrice: number; stopLoss: number; riskReward: number}} | null;
+  indicators: Record<string, number | null>;
+  history: {bars: number} | null;
+  selectedMethod: 'trend_continuation' | null;
 }
 export interface BistSnapshot {
   schema: string; venue: string; market: string; currency: string; live: boolean;
+  basisTimeframe: string; implementedMethods: string[];
   generatedAt: string; rows: BistRow[];
-  summary: Record<string, {attempted: number; signal: number; no_signal: number; blocked: number}>;
+  summary: {attempted: number; signal: number; no_signal: number; unavailable: number};
 }
 
 @Component({
@@ -37,22 +36,46 @@ export class BistPreviewComponent implements OnInit, OnDestroy {
   snapshot: BistSnapshot | null = null;
   loading = false;
   failed = false;
-  timeframe = '15m';
   search = '';
   signalsOnly = true;
-  readonly timeframes = ['15m', '1h', '1d'];
+  expandedSymbol: string | null = null;
+  private readonly reasonLabels: Record<string, string> = {
+    TREND_PERFECT:'Perfect Trend', MOMENTUM_STRONG:'Strong Momentum', MOMENTUM_GOOD:'Good Momentum',
+    MOMENTUM_BULLISH:'Bullish Momentum', MOMENTUM_BEARISH:'Bearish Momentum',
+    ADX_VERY_STRONG:'Very Strong', ADX_STRONG:'Strong Signal', ADX_MODERATE:'Moderate Signal',
+    RSI_OPTIMAL:'Optimal RSI', RSI_HEALTHY:'Healthy RSI', MACD_BULLISH:'Bullish MACD',
+    MACD_BEARISH:'Bearish MACD', MACD_CROSS_UP:'MACD Crossover Up', MACD_CROSS_DOWN:'MACD Crossover Down',
+    VOLUME_HIGH:'High Volume', VOLUME_ABOVE_AVG:'Volume Above Avg'
+  };
+  reasonLabel(reason: string) { return this.language.translate(this.reasonLabels[reason] ?? reason); }
+  readonly indicatorGroups = [
+    {tr:'Trend', en:'Trend', noteTr:'Fiyat ve hareketli ortalamaların konumu.', noteEn:'Price and moving-average positions.',
+      values:[{key:'ema20',label:'EMA20'},{key:'ema50',label:'EMA50'},{key:'ema200',label:'EMA200'}]},
+    {tr:'Trend gücü', en:'Trend strength', noteTr:'ADX gücü, +DI / −DI yön desteğini gösterir.', noteEn:'ADX measures strength; +DI / −DI provide directional context.',
+      values:[{key:'adx',label:'ADX'},{key:'plus_di',label:'+DI'},{key:'minus_di',label:'−DI'}]},
+    {tr:'Momentum', en:'Momentum', noteTr:'RSI ve ROC analiz anındaki momentum değerleridir.', noteEn:'RSI and ROC describe momentum at analysis time.',
+      values:[{key:'rsi',label:'RSI'},{key:'roc',label:'ROC (%)'}]},
+    {tr:'MACD', en:'MACD', noteTr:'MACD ile sinyal çizgisi arasındaki fark histogramdır.', noteEn:'The histogram is the difference between MACD and its signal line.',
+      values:[{key:'macd',label:'MACD'},{key:'macd_signal',label:'MACD Signal'},{key:'macd_hist',label:'Histogram'}]},
+    {tr:'Hacim', en:'Volume', noteTr:'20 mum ortalaması son kapanmış mumu içerir. Oran, hacim / ortalamadır.', noteEn:'The 20-bar mean includes the latest closed candle. Ratio is volume / mean.',
+      values:[{key:'volume',label:'Volume'},{key:'volumeMean20',label:'Mean (20)'},{key:'volumeRatio',label:'Ratio (×)'}]},
+    {tr:'Oynaklık', en:'Volatility', noteTr:'ATR fiyat birimindedir ve stop/hedef hesabında kullanılır.', noteEn:'ATR is in price units and is used to calculate stop and target.',
+      values:[{key:'atr',label:'ATR (TRY)'}]}
+  ];
   text(tr: string, en: string) { return this.language.language() === 'tr' ? tr : en; }
   ngOnInit() { this.reload(); }
   ngOnDestroy() { this.request?.unsubscribe(); }
   reload() {
     this.request?.unsubscribe();
-    this.loading = true;
-    this.failed = false;
-    this.snapshot = null;
+    this.loading = true; this.failed = false; this.snapshot = null; this.expandedSymbol = null;
     this.request = this.http.get<BistSnapshot>(this.url).pipe(timeout(15000)).subscribe({
       next: data => {
-        if (data.schema !== 'bist-local-dashboard-v1' || data.venue !== 'bist' ||
-            data.market !== 'equity' || data.currency !== 'TRY' || data.live !== false) {
+        if (data.schema !== 'bist-equity-snapshot-v1' || data.venue !== 'bist' ||
+            data.market !== 'equity' || data.currency !== 'TRY' || data.live !== false ||
+            data.basisTimeframe !== '1h' || data.implementedMethods?.length !== 1 ||
+            data.implementedMethods[0] !== 'trend_continuation' || !Array.isArray(data.rows) ||
+            data.rows.some(r => r.basisTimeframe !== '1h' || r.publishable !== false) ||
+            new Set(data.rows.map(r=>r.symbol)).size !== data.rows.length) {
           this.failed = true;
         } else this.snapshot = data;
         this.loading = false;
@@ -60,18 +83,19 @@ export class BistPreviewComponent implements OnInit, OnDestroy {
       error: () => { this.failed = true; this.loading = false; }
     });
   }
-  get summary() { return this.snapshot?.summary[this.timeframe]; }
-  get awaitingDailyCount() {
-    return (this.snapshot?.rows ?? []).filter(r => r.timeframe === '1d' &&
-      r.history?.latestSessionObserved === false).length;
-  }
+  toggle(row: BistRow) { this.expandedSymbol = this.expandedSymbol === row.symbol ? null : row.symbol; }
   get rows() {
-    return (this.snapshot?.rows ?? []).filter(r => r.timeframe === this.timeframe &&
+    return (this.snapshot?.rows ?? []).filter(r =>
       r.symbol.includes(this.search.trim().toUpperCase()) && (!this.signalsOnly || r.decision === 'signal'))
-      .sort((a,b) => (b.strength ?? -1) - (a.strength ?? -1) || a.symbol.localeCompare(b.symbol));
+      .sort((a,b) => (b.candidate?.strength ?? -1) - (a.candidate?.strength ?? -1) || a.symbol.localeCompare(b.symbol));
   }
-  price(value: number | null) {
-    return value === null ? '—' : new Intl.NumberFormat(this.language.locale(), {
+  number(value: number | null | undefined) {
+    return value == null || !Number.isFinite(value) ? '—' : new Intl.NumberFormat(this.language.locale(), {
+      maximumFractionDigits: 4
+    }).format(value);
+  }
+  price(value: number | null | undefined) {
+    return value == null || !Number.isFinite(value) ? '—' : new Intl.NumberFormat(this.language.locale(), {
       style: 'currency', currency: 'TRY', minimumFractionDigits: 2, maximumFractionDigits: 4
     }).format(value);
   }

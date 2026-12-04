@@ -13,16 +13,17 @@ public class BistPreviewController(IWebHostEnvironment environment) : Controller
     {
         if (!environment.IsDevelopment()) return NotFound();
         var path = Path.GetFullPath(Path.Combine(environment.ContentRootPath,
-            "..", "..", "docs", "agent", "bist-dashboard.json"));
+            "..", "..", "docs", "agent", "bist-equity-dashboard.json"));
         if (!System.IO.File.Exists(path)) return NotFound(new { message = "Local BIST snapshot not generated." });
         try
         {
             using var document = JsonDocument.Parse(await System.IO.File.ReadAllTextAsync(path, cancellationToken));
             var data = document.RootElement;
-            if (data.GetProperty("schema").GetString() != "bist-local-dashboard-v1" ||
+            if (data.GetProperty("schema").GetString() != "bist-equity-snapshot-v1" ||
                 data.GetProperty("venue").GetString() != "bist" ||
                 data.GetProperty("market").GetString() != "equity" ||
                 data.GetProperty("currency").GetString() != "TRY" ||
+                data.GetProperty("basisTimeframe").GetString() != "1h" ||
                 data.GetProperty("live").GetBoolean())
                 return UnprocessableEntity(new { message = "Invalid BIST preview snapshot." });
             Response.Headers.CacheControl = "no-store";

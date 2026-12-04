@@ -1,59 +1,63 @@
 <section aria-labelledby="bist-title">
-  <header><h2 id="bist-title" class="page-section-title">{{ text('Teknik Analiz', 'Technical Analysis') }} <span>BIST 100</span></h2>
+  <header><h2 id="bist-title" class="page-section-title">{{ text('Hisse Analizi', 'Stock Analysis') }} <span>BIST 100</span></h2>
     <button type="button" (click)="reload()" [disabled]="loading">{{ text('Görünümü yenile', 'Reload snapshot') }}</button></header>
-  <p class="notice">{{ text('Yerel deneme · Kaydedilmiş gerçek veri örnekleri. Canlı fiyat veya aktif işlem listesi değildir.', 'Local preview · Recorded real data samples. Not live quotes or an active trade list.') }}</p>
+  <p class="notice">{{ text('Yerel analiz önizlemesi. Kaydedilmiş kapanış verilerine dayanır; canlı fiyat veya aktif işlem listesi değildir.', 'Local analysis preview. Based on recorded closed candles, not live quotes or an active trade list.') }}</p>
   <div class="filters">
-    <div role="group" [attr.aria-label]="text('Zaman dilimi','Timeframe')">
-      @for (tf of timeframes; track tf) { <button type="button" [class.active]="timeframe === tf" [attr.aria-pressed]="timeframe === tf" (click)="timeframe = tf">{{ tf }}</button> }
-    </div>
-    <label>{{ text('Hisse ara', 'Search stocks') }}<input [(ngModel)]="search" placeholder="THYAO, ASELS…" /></label>
-    <label class="check"><input type="checkbox" [(ngModel)]="signalsOnly" />{{ text('Yalnızca sinyal oluşanlar','Signals only') }}</label>
+    <label>{{ text('Hisse ara', 'Search stocks') }}<input [(ngModel)]="search" (ngModelChange)="expandedSymbol = null" placeholder="THYAO, ASELS…" /></label>
+    <label class="check"><input type="checkbox" [(ngModel)]="signalsOnly" (ngModelChange)="expandedSymbol = null" />{{ text('Yalnızca sinyal oluşanlar','Signals only') }}</label>
   </div>
   @if (loading) { <p role="status">{{ text('Yükleniyor…','Loading…') }}</p> }
-  @if (failed) { <p role="alert">{{ text('Yerel BIST verisi yüklenemedi. Analiz dosyasını oluşturduktan sonra tekrar deneyin.', 'Local BIST data unavailable. Generate the analysis snapshot and retry.') }}</p> }
-  @if (snapshot) {
-    <p class="stamp">{{ text('Dosya oluşturulma zamanı', 'Snapshot exported') }}: {{ date(snapshot.generatedAt) }} (İstanbul)</p>
-    @if (timeframe === '1d' && awaitingDailyCount) {
-      <p class="notice" role="status">{{ awaitingDailyCount }} {{ text('hissede son günlük kapanış bekleniyor. Son doğrulanmış mum ve hesaplanabilen göstergeler korunur; yeni sinyal yayımlanmaz.', 'stocks are awaiting the latest daily close. The last verified candle and available indicators are retained; no new signal is published.') }}
-        @if (signalsOnly) { <button type="button" (click)="signalsOnly = false">{{ text('Son doğrulanmış verileri göster', 'Show last verified data') }}</button> }
-      </p>
-    }
-    @if (summary; as s) {
-      <div class="summary" aria-live="polite">
-        <span>{{ text('Taranan', 'Attempted') }} <strong>{{ s.attempted }}/100</strong></span>
-        <span>{{ text('Sinyal', 'Signals') }} <strong>{{ s.signal }}</strong></span>
-        <span>{{ text('Koşullar oluşmadı', 'No signal') }} <strong>{{ s.no_signal }}</strong></span>
-        <span>{{ text('Analiz edilemedi', 'Blocked') }} <strong>{{ s.blocked }}</strong></span>
-      </div>
-    }
-    <div class="table-scroll" tabindex="0" [attr.aria-label]="text('BIST analiz tablosu','BIST analysis table')">
+  @if (failed) { <p role="alert">{{ text('Yerel hisse analizi yüklenemedi. Tek analiz dosyasını oluşturduktan sonra tekrar deneyin.', 'Local stock analysis unavailable. Generate the single-analysis snapshot and retry.') }}</p> }
+  @if (snapshot; as data) {
+    <p class="stamp">{{ text('Dosya oluşturulma zamanı', 'Snapshot exported') }}: {{ date(data.generatedAt) }} (İstanbul)</p>
+    <div class="summary" aria-live="polite">
+      <span>{{ text('İncelenen', 'Analyzed') }} <strong>{{ data.summary.attempted }}/100</strong></span>
+      <span>{{ text('Sinyal', 'Signals') }} <strong>{{ data.summary.signal }}</strong></span>
+      <span>{{ text('Koşullar oluşmadı', 'No signal') }} <strong>{{ data.summary.no_signal }}</strong></span>
+      <span>{{ text('Veri bekleniyor', 'Data unavailable') }} <strong>{{ data.summary.unavailable }}</strong></span>
+    </div>
+    <div class="table-scroll" tabindex="0" [attr.aria-label]="text('BIST hisse analizleri','BIST stock analyses')">
       <table><thead><tr>
         <th>{{ text('Hisse','Stock') }}</th><th>{{ text('Senaryo','Scenario') }}</th><th>{{ text('Güç','Strength') }}</th>
-        <th>{{ text('Referans fiyat','Reference price') }}</th><th>{{ text('Hedef','Target') }}</th><th>Stop Loss</th>
-        <th>{{ text('Veri mumu · İstanbul','Source candle · Istanbul') }}</th><th>{{ text('Sonuç takibi','Outcome tracking') }}</th>
+        <th>{{ text('Referans','Reference') }}</th><th>{{ text('Hedef','Target') }}</th><th>Stop Loss</th>
+        <th>{{ text('Veri mumu · İstanbul','Source candle · Istanbul') }}</th>
       </tr></thead><tbody>
         @for (row of rows; track row.symbol) {
-          <tr><td><strong>{{ row.symbol }}</strong>
-            @if (row.analysisStatus === 'partial' && row.availableIndicators) {
-              <details><summary>{{ text('Mevcut göstergeler', 'Available indicators') }}</summary>
-                @for (item of row.availableIndicators | keyvalue; track item.key) {
-                  <span class="reason">{{ item.key.toUpperCase() }}: {{ item.value | number:'1.0-4' }}</span>
+          <tr class="analysis-row" (click)="toggle(row)" [class.expanded]="expandedSymbol === row.symbol">
+            <td><button class="stock-toggle" type="button" [attr.aria-expanded]="expandedSymbol === row.symbol"
+              [attr.aria-controls]="'bist-detail-' + row.symbol" (click)="$event.stopPropagation(); toggle(row)">
+              <span class="chevron" aria-hidden="true">{{ expandedSymbol === row.symbol ? '−' : '+' }}</span>{{ row.symbol }}</button></td>
+            <td [class.up]="row.candidate?.direction === 'BUY'" [class.down]="row.candidate?.direction === 'SELL'">
+              {{ row.candidate?.direction === 'BUY' ? text('↗ Yükseliş','↗ Upward') : row.candidate?.direction === 'SELL' ? text('↘ Düşüş','↘ Downward') : row.decision === 'unavailable' ? text('Veri bekleniyor','Data unavailable') : text('Koşullar oluşmadı','No signal') }}</td>
+            <td>{{ row.candidate?.strength ?? '—' }}</td><td>{{ price(row.referencePrice?.value) }}</td>
+            <td>{{ price(row.candidate?.levels?.targetPrice) }}</td><td>{{ price(row.candidate?.levels?.stopLoss) }}</td>
+            <td><time [attr.datetime]="row.candleClosedAt">{{ date(row.candleClosedAt) }}</time></td>
+          </tr>
+          @if (expandedSymbol === row.symbol) {
+            <tr class="detail-row"><td colspan="7">
+              <div class="analysis-detail" [id]="'bist-detail-' + row.symbol" role="region" [attr.aria-label]="row.symbol + ' ' + text('analiz detayları','analysis details')">
+                <div class="detail-heading"><strong>{{ row.symbol }} · {{ text('Trend devamı', 'Trend continuation') }}</strong>
+                  <span>{{ text('1 saatlik kapanmış mumlar', 'Closed hourly candles') }} · {{ row.history?.bars ?? '—' }} {{ text('mum', 'bars') }}</span></div>
+                @if (row.candidate; as candidate) {
+                  <div class="reasons">@for (reason of candidate.reasons; track reason) { <span>{{ reasonLabel(reason) }}</span> }</div>
+                } @else {
+                  <p class="detail-note">{{ row.decision === 'unavailable' ? text('Tam analiz için gerekli veri mevcut değil. Eksik değerler tahmin edilmez.', 'Required data for a complete analysis is unavailable. Missing values are not estimated.') : text('Mevcut trend yönteminin sinyal koşulları birlikte oluşmadı.', 'The existing trend method’s signal conditions were not met together.') }}</p>
                 }
-              </details>
-            }
-            @if (row.reasons.length) { <details><summary>{{ text('Göstergeler','Indicators') }}</summary>
-              @for (reason of row.reasons; track reason) { <span class="reason">{{ language.translate(reason) }}</span> }
-            </details> }
-          </td>
-          <td [class.up]="row.direction === 'BUY'" [class.down]="row.direction === 'SELL'">
-            {{ row.direction === 'BUY' ? text('↗ Yükseliş','↗ Upward') : row.direction === 'SELL' ? text('↘ Düşüş','↘ Downward') : row.history?.latestSessionObserved === false ? text('Günlük kapanış bekleniyor','Awaiting daily close') : row.decision === 'blocked' ? text('Veri yetersiz','Blocked') : text('Sinyal yok','No signal') }}</td>
-          <td>{{ row.strength ?? '—' }}</td><td>{{ price(row.referencePrice) }}</td><td>{{ price(row.targetPrice) }}</td><td>{{ price(row.stopLoss) }}</td>
-          <td>@if (row.history?.latestSessionObserved === false) { <small class="attempt">{{ text('Son doğrulanmış mum', 'Last verified candle') }}</small> }<time [attr.datetime]="row.candleClosedAt">{{ date(row.candleClosedAt) }}</time></td>
-          <td>@if (row.outcome !== 'not_applicable') {
-            <span class="unverified" [attr.title]="text('Analiz ve sonuç doğrulaması ayrıdır. Kaynak fiyatlarının ve takip kapsamının doğrulanması gerekir.', 'Analysis and outcome verification are separate. Source prices and tracking coverage must be verified.')">{{ row.outcome === 'awaiting_publication' ? text('Veri bekleniyor','Awaiting data') : text('Henüz doğrulanmadı','Unverified') }}</span>
-            @if (row.outcomeAttemptedAt) { <small class="attempt">{{ text('Kontrol','Checked') }}: {{ date(row.outcomeAttemptedAt) }}</small> }
-          } @else { — }</td></tr>
-        } @empty { <tr><td colspan="8">{{ text('Bu seçimde gösterilecek sinyal yok. Tüm analizleri görmek için filtreyi kaldırabilirsiniz.', 'No signals for this selection. Clear the signals-only filter to see all analyses.') }}</td></tr> }
+                <div class="indicator-grid">
+                  @for (group of indicatorGroups; track group.en) {
+                    <section class="indicator-group"><h3>{{ text(group.tr, group.en) }}</h3>
+                      <dl>@for (item of group.values; track item.key) {
+                        <div><dt>{{ item.key === 'volume' ? text('Hacim','Volume') : item.key === 'volumeMean20' ? text('Ortalama (20)','Mean (20)') : item.key === 'volumeRatio' ? text('Oran (×)','Ratio (×)') : item.key === 'macd_signal' ? text('Sinyal çizgisi','Signal line') : item.label }}</dt>
+                          <dd [attr.data-indicator]="item.key">{{ number(row.indicators[item.key]) }}</dd></div>
+                      }</dl><p>{{ text(group.noteTr, group.noteEn) }}</p>
+                    </section>
+                  }
+                </div>
+                <p class="detail-note">{{ text('Değerler bu analiz anına aittir. Güç puanı başarı olasılığı değildir. Düşüş senaryosu, açığa satış yapılabildiği anlamına gelmez.', 'Values belong to this analysis snapshot. Strength is not a success probability. A downward scenario does not establish short-sale availability.') }}</p>
+              </div>
+            </td></tr>
+          }
+        } @empty { <tr><td colspan="7">{{ text('Bu seçimde sinyal yok. Tüm hisselerin analizini görmek için filtreyi kaldırabilirsiniz.', 'No signals for this selection. Clear the filter to view all stock analyses.') }}</td></tr> }
       </tbody></table>
     </div>
   }

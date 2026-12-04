@@ -3,65 +3,79 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { BistPreviewComponent } from './bist-preview.component';
 
-describe('BIST local preview', () => {
+const row = (symbol: string, signal = true) => ({
+  symbol, basisTimeframe:'1h', decision:signal ? 'signal' : 'no_signal', publishable:false,
+  analysisId:symbol, analyzedAt:'2026-12-04T00:00:00Z', candleClosedAt:'2026-12-03T14:30:00Z',
+  referencePrice:{value:100}, history:{bars:1081}, selectedMethod:signal ? 'trend_continuation' : null,
+  indicators:{ema20:98.1234, adx:35, atr:2, volumeRatio:null, macd_hist:0},
+  candidate:signal ? {direction:'BUY',strength:70,reasons:['TREND_PERFECT'],
+    levels:{targetPrice:106.48,stopLoss:96.4,riskReward:1.8}} : null
+});
+const snapshot = () => ({schema:'bist-equity-snapshot-v1',venue:'bist',market:'equity',currency:'TRY',
+  live:false,basisTimeframe:'1h',implementedMethods:['trend_continuation'],generatedAt:'2026-12-04T00:00:00Z',
+  summary:{attempted:3,signal:2,no_signal:1,unavailable:0},rows:[row('THYAO'),row('BIMAS'),row('ASELS',false)]});
+
+describe('BIST single-stock local preview', () => {
   beforeEach(() => TestBed.configureTestingModule({imports:[BistPreviewComponent],
     providers:[provideHttpClient(), provideHttpClientTesting()]}));
-
-  it('keeps real analysis separate from unverified outcomes and filters timeframes', () => {
-    const fixture = TestBed.createComponent(BistPreviewComponent);
-    const component = fixture.componentInstance;
-    const http = TestBed.inject(HttpTestingController);
-    fixture.detectChanges();
-    http.expectOne('/api/dev/bist-preview').flush({schema:'bist-local-dashboard-v1', venue:'bist',
-      market:'equity', currency:'TRY', live:false, generatedAt:'2026-12-03T12:00:00Z', summary:{},
-      rows:[{symbol:'THYAO', timeframe:'15m', decision:'signal', strength:70, outcome:'unverified', reasons:[]},
-            {symbol:'BIMAS', timeframe:'1h', decision:'signal', strength:80, outcome:'unverified', reasons:[]},
-            {symbol:'ASELS', timeframe:'15m', decision:'no_signal', strength:null, reasons:[]}]});
-    expect(component.rows.map(r=>r.symbol)).toEqual(['THYAO']);
-    component.timeframe='1h';
-    expect(component.rows.map(r=>r.symbol)).toEqual(['BIMAS']);
-    component.timeframe='15m'; component.signalsOnly=false;
-    expect(component.rows.length).toBe(2);
-    component.search='asels';
-    expect(component.rows[0].decision).toBe('no_signal');
-    http.verify(); fixture.destroy();
-  });
-
-  it('rejects Binance/live responses and clears old data on failed reload', () => {
-    const fixture = TestBed.createComponent(BistPreviewComponent);
-    const component=fixture.componentInstance;
+  function setup() {
+    const fixture=TestBed.createComponent(BistPreviewComponent);
     const http=TestBed.inject(HttpTestingController);
-    component.reload();
-    http.expectOne('/api/dev/bist-preview').flush({schema:'bist-local-dashboard-v1', venue:'binance', market:'spot', currency:'USDT', live:true});
-    expect(component.failed).toBeTrue(); expect(component.snapshot).toBeNull();
-    component.reload();
-    http.expectOne('/api/dev/bist-preview').flush({}, {status:404, statusText:'Not Found'});
-    expect(component.failed).toBeTrue(); expect(component.rows).toEqual([]);
+    fixture.detectChanges();
+    http.expectOne('/api/dev/bist-preview').flush(snapshot());
+    fixture.detectChanges();
+    return {fixture,http,component:fixture.componentInstance};
+  }
+  it('uses one list and filters stocks without timeframe controls', () => {
+    const {fixture,http,component}=setup();
+    expect(component.rows.map(r=>r.symbol)).toEqual(['BIMAS','THYAO']);
+    expect(fixture.nativeElement.querySelectorAll('select').length).toBe(0);
+    component.signalsOnly=false; component.search='asels'; fixture.detectChanges();
+    expect(component.rows.map(r=>r.symbol)).toEqual(['ASELS']);
+    expect(component.rows[0].candidate).toBeNull();
     http.verify(); fixture.destroy();
   });
-
-  it('shows dated last-verified daily data without presenting it as a new signal', () => {
-    const fixture = TestBed.createComponent(BistPreviewComponent);
-    const component = fixture.componentInstance;
-    const http = TestBed.inject(HttpTestingController);
-    component.timeframe='1d';
+  it('opens one accessible detail panel and preserves values and missing data', () => {
+    const {fixture,http,component}=setup();
+    const buttons=fixture.nativeElement.querySelectorAll('.stock-toggle');
+    buttons[0].click(); fixture.detectChanges();
+    expect(buttons[0].getAttribute('aria-expanded')).toBe('true');
+    expect(fixture.nativeElement.querySelector('.reasons').textContent).not.toContain('TREND_PERFECT');
+    expect(fixture.nativeElement.querySelector('[data-indicator="ema20"]').textContent.trim()).toBe(component.number(98.1234));
+    expect(fixture.nativeElement.querySelector('[data-indicator="volumeRatio"]').textContent.trim()).toBe('—');
+    expect(fixture.nativeElement.querySelector('[data-indicator="macd_hist"]').textContent.trim()).toBe('0');
+    expect(fixture.nativeElement.querySelector('time').getAttribute('datetime')).toBe('2026-12-03T14:30:00Z');
+    buttons[1].click(); fixture.detectChanges();
+    expect(component.expandedSymbol).toBe('THYAO');
+    expect(fixture.nativeElement.querySelectorAll('.analysis-detail').length).toBe(1);
+    expect(fixture.nativeElement.querySelector('#bist-detail-BIMAS')).toBeNull();
+    buttons[1].click(); fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.analysis-detail')).toBeNull();
+    http.verify(); fixture.destroy();
+  });
+  it('rejects foreign, live, mixed-basis, experimental and duplicate snapshots', () => {
+    const {fixture,http,component}=setup();
+    const invalid = [
+      {...snapshot(),venue:'binance'}, {...snapshot(),live:true}, {...snapshot(),basisTimeframe:'15m'},
+      {...snapshot(),implementedMethods:['pullback']},
+      {...snapshot(),rows:[row('THYAO'),row('THYAO')]},
+      {...snapshot(),rows:[{...row('THYAO'),basisTimeframe:'1d'}]}
+    ];
+    for (const data of invalid) {
+      component.reload();
+      expect(component.snapshot).toBeNull();
+      http.expectOne('/api/dev/bist-preview').flush(data);
+      expect(component.failed).toBeTrue(); expect(component.rows).toEqual([]);
+    }
+    http.verify(); fixture.destroy();
+  });
+  it('clears prior values and details when reload fails', () => {
+    const {fixture,http,component}=setup();
+    component.toggle(component.rows[0]); component.reload();
+    http.expectOne('/api/dev/bist-preview').flush({}, {status:404,statusText:'Not Found'});
     fixture.detectChanges();
-    http.expectOne('/api/dev/bist-preview').flush({schema:'bist-local-dashboard-v1', venue:'bist',
-      market:'equity', currency:'TRY', live:false, generatedAt:'2026-12-04T00:00:00Z', summary:{},
-      rows:[{symbol:'BIMAS', timeframe:'1d', decision:'blocked', analysisStatus:'partial',
-        history:{latestSessionObserved:false}, availableIndicators:{ema200:300},
-        candleClosedAt:'2026-12-02T15:10:00Z', referencePrice:370, direction:null,
-        strength:null,targetPrice:null,stopLoss:null,outcome:'not_applicable',reasons:[]}]});
-    fixture.detectChanges();
-    expect(component.awaitingDailyCount).toBe(1);
-    expect(component.rows.length).toBe(0);
-    const button: HTMLButtonElement = fixture.nativeElement.querySelector('p[role="status"] button');
-    button.click(); fixture.detectChanges();
-    expect(component.rows.length).toBe(1);
-    expect(component.rows[0].decision).toBe('blocked');
-    expect(fixture.nativeElement.querySelector('time').getAttribute('datetime')).toBe('2026-12-02T15:10:00Z');
-    expect(fixture.nativeElement.querySelector('td .attempt')).not.toBeNull();
-    expect(fixture.nativeElement.querySelector('.unverified')).toBeNull();
+    expect(component.expandedSymbol).toBeNull(); expect(component.snapshot).toBeNull();
+    expect(fixture.nativeElement.querySelector('[role="alert"]')).not.toBeNull();
     http.verify(); fixture.destroy();
   });
 });
