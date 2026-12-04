@@ -6,7 +6,11 @@
 .daily-state.continuing { color:#4ee1ae; }
 .preview-note { color:#e5bd74; font-size:13px; }
 header { display:flex; justify-content:space-between; align-items:center; gap:16px; flex-wrap:wrap; }
-h2 span { font-size:14px; color:#68dcf5; margin-left:12px; }
+ .bist-heading { display:flex; align-items:center; flex-wrap:wrap; gap:14px; }
+.bist-heading .page-section-title { margin-bottom:0; }
+.analysis-market { display:inline-flex; align-items:center; gap:7px; padding:5px 11px; border:1px solid #23516a; border-radius:6px; background:#102b3d; color:#68dcf5; font-size:13px; font-weight:600; line-height:1.4; letter-spacing:.04em; }
+.analysis-market::before { content:''; width:5px; height:5px; border-radius:50%; background:currentColor; }
+@media(max-width:600px) { .bist-heading { flex-direction:column; align-items:flex-start; gap:10px; }.analysis-market { font-size:12px; padding:4px 9px; } }
 button,input { font-family:inherit; border:1px solid #29415e; background:#101e35; color:#dce8f6; border-radius:6px; padding:9px 13px; }
 button { cursor:pointer; }
 button:disabled { opacity:.5; cursor:wait; }

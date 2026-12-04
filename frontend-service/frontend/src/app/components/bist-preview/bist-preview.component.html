@@ -1,6 +1,6 @@
 <section aria-labelledby="bist-title">
   <app-bist-market />
-  <header><h2 id="bist-title" class="page-section-title">{{ text('Hisse Analizi', 'Stock Analysis') }} <span>BIST 100</span></h2>
+  <header><div class="bist-heading"><h2 id="bist-title" class="page-section-title">{{ text('Hisse Analizi', 'Stock Analysis') }}</h2><span class="analysis-market">BIST 100</span></div>
     @if (snapshot; as data) { <span class="stamp">{{ text('Son analiz','Last analysis') }} <time [attr.datetime]="data.generatedAt">{{ date(data.generatedAt) }}</time></span> }
   </header>
   <div class="bist-tabs" role="group" [attr.aria-label]="text('Analiz görünümü','Analysis view')">
