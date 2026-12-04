@@ -4,6 +4,7 @@ import { ChangeDetectionStrategy, Component, inject, OnInit, OnDestroy } from '@
 import { FormsModule } from '@angular/forms';
 import { Subscription, timeout } from 'rxjs';
 import { API_BASE_URL } from '../../api-base-url';
+import { BIST_ANALYSIS_SOURCE } from '../../bist-analysis-source';
 import { LanguageService } from '../../i18n/language.service';
 
 export interface BistRow {
@@ -31,7 +32,8 @@ export interface BistSnapshot {
 export class BistPreviewComponent implements OnInit, OnDestroy {
   readonly language = inject(LanguageService);
   private readonly http = inject(HttpClient);
-  private readonly url = `${inject(API_BASE_URL)}/api/dev/bist-preview`;
+  readonly source = inject(BIST_ANALYSIS_SOURCE);
+  private readonly url = `${inject(API_BASE_URL)}${this.source === 'database' ? '/api/v1/bist/analysis' : '/api/dev/bist-preview'}`;
   private request?: Subscription;
   snapshot: BistSnapshot | null = null;
   loading = false;

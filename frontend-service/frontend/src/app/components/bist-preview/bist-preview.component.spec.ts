@@ -2,6 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { BistPreviewComponent } from './bist-preview.component';
+import { BIST_ANALYSIS_SOURCE } from '../../bist-analysis-source';
 
 const row = (symbol: string, signal = true) => ({
   symbol, basisTimeframe:'1h', decision:signal ? 'signal' : 'no_signal', publishable:false,
@@ -76,6 +77,24 @@ describe('BIST single-stock local preview', () => {
     fixture.detectChanges();
     expect(component.expandedSymbol).toBeNull(); expect(component.snapshot).toBeNull();
     expect(fixture.nativeElement.querySelector('[role="alert"]')).not.toBeNull();
+    http.verify(); fixture.destroy();
+  });
+  it('reads the database API without falling back to a preview or crypto endpoint', () => {
+    TestBed.overrideProvider(BIST_ANALYSIS_SOURCE,{useValue:'database'});
+    const fixture=TestBed.createComponent(BistPreviewComponent);
+    const http=TestBed.inject(HttpTestingController);
+    fixture.detectChanges();
+    http.expectOne('/api/v1/bist/analysis').flush(snapshot());
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelectorAll('.analysis-row').length).toBe(2);
+    fixture.nativeElement.querySelector('.stock-toggle').click(); fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('[data-indicator="adx"]').textContent.trim()).toBe('35');
+    fixture.componentInstance.reload();
+    http.expectOne('/api/v1/bist/analysis').flush({}, {status:503,statusText:'Unavailable'});
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelectorAll('.analysis-row').length).toBe(0);
+    expect(fixture.nativeElement.querySelector('[role="alert"]')).not.toBeNull();
+    http.expectNone('/api/dev/bist-preview');
     http.verify(); fixture.destroy();
   });
 });

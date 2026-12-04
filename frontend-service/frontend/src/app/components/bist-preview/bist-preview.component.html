@@ -1,15 +1,15 @@
 <section aria-labelledby="bist-title">
   <header><h2 id="bist-title" class="page-section-title">{{ text('Hisse Analizi', 'Stock Analysis') }} <span>BIST 100</span></h2>
     <button type="button" (click)="reload()" [disabled]="loading">{{ text('Görünümü yenile', 'Reload snapshot') }}</button></header>
-  <p class="notice">{{ text('Yerel analiz önizlemesi. Kaydedilmiş kapanış verilerine dayanır; canlı fiyat veya aktif işlem listesi değildir.', 'Local analysis preview. Based on recorded closed candles, not live quotes or an active trade list.') }}</p>
+  <p class="notice">{{ source === 'preview' ? text('Yerel analiz önizlemesi. Kaydedilmiş kapanış verilerine dayanır; canlı fiyat veya aktif işlem listesi değildir.', 'Local analysis preview. Based on recorded closed candles, not live quotes or an active trade list.') : text('Kaydedilmiş hisse analizi. Kapanmış mumlara dayanır; canlı fiyat veya gerçekleşmiş işlem sonucu değildir.', 'Stored stock analysis. Based on closed candles, not live quotes or executed trade outcomes.') }}</p>
   <div class="filters">
     <label>{{ text('Hisse ara', 'Search stocks') }}<input [(ngModel)]="search" (ngModelChange)="expandedSymbol = null" placeholder="THYAO, ASELS…" /></label>
     <label class="check"><input type="checkbox" [(ngModel)]="signalsOnly" (ngModelChange)="expandedSymbol = null" />{{ text('Yalnızca sinyal oluşanlar','Signals only') }}</label>
   </div>
   @if (loading) { <p role="status">{{ text('Yükleniyor…','Loading…') }}</p> }
-  @if (failed) { <p role="alert">{{ text('Yerel hisse analizi yüklenemedi. Tek analiz dosyasını oluşturduktan sonra tekrar deneyin.', 'Local stock analysis unavailable. Generate the single-analysis snapshot and retry.') }}</p> }
+  @if (failed) { <p role="alert">{{ text('Hisse analizi yüklenemedi. Lütfen tekrar deneyin.', 'Stock analysis could not be loaded. Please retry.') }}</p> }
   @if (snapshot; as data) {
-    <p class="stamp">{{ text('Dosya oluşturulma zamanı', 'Snapshot exported') }}: {{ date(data.generatedAt) }} (İstanbul)</p>
+    <p class="stamp">{{ text('Liste hazırlanma zamanı', 'Snapshot prepared') }}: {{ date(data.generatedAt) }} (İstanbul)</p>
     <div class="summary" aria-live="polite">
       <span>{{ text('İncelenen', 'Analyzed') }} <strong>{{ data.summary.attempted }}/100</strong></span>
       <span>{{ text('Sinyal', 'Signals') }} <strong>{{ data.summary.signal }}</strong></span>

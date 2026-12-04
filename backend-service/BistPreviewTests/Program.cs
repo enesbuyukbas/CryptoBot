@@ -5,6 +5,11 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.FileProviders;
 using System.Text.Json;
 
+if (args.Contains("--storage-http")) {
+    await BistStorageHttpChecks.Run();
+    return;
+}
+
 // Local files only; no settings, Mongo clients, environment credentials or network.
 var root = Path.Combine(Path.GetTempPath(), "bist-preview-test-" + Guid.NewGuid().ToString("N"));
 var content = Path.Combine(root, "backend-service", "backend-service");
