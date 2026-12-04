@@ -36,6 +36,7 @@ try {
     await File.WriteAllTextAsync(path, "broken json");
     Check(await controller.Get(default) is UnprocessableEntityObjectResult);
     Console.WriteLine($"{passed} BIST preview assertions passed; no live services used.");
+    await BistStorageReaderChecks.Run();
 } finally {
     if (File.Exists(path)) File.Delete(path);
     Directory.Delete(snapshots); Directory.Delete(Path.GetDirectoryName(snapshots)!);
