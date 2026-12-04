@@ -5,9 +5,10 @@
     "ImageUri": {"Type":"String","AllowedPattern":".+@sha256:[0-9a-f]{64}","Description":"Tested ECR container image pinned by digest"},
     "ImplementationRevision": {"Type":"String","AllowedPattern":"[0-9a-f]{40}"},
     "MongoSecretArn": {"Type":"String","AllowedPattern":"arn:aws[a-z-]*:secretsmanager:.+","Description":"Dedicated BIST secret JSON: uri and database; use AWS-managed secret encryption key"},
-    "BistEnabled": {"Type":"String","AllowedValues":["true","false"],"Default":"false"}
+    "BistEnabled": {"Type":"String","AllowedValues":["true","false"],"Default":"false"},
+    "ScheduleEnabled": {"Type":"String","AllowedValues":["true","false"],"Default":"false"}
   },
-  "Conditions": {"RunBist":{"Fn::Equals":[{"Ref":"BistEnabled"},"true"]}},
+  "Conditions": {"RunBist":{"Fn::And":[{"Fn::Equals":[{"Ref":"BistEnabled"},"true"]},{"Fn::Equals":[{"Ref":"ScheduleEnabled"},"true"]}]}},
   "Resources": {
     "BistLogs": {
       "Type":"AWS::Logs::LogGroup",

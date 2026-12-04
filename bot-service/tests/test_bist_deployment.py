@@ -8,6 +8,13 @@ class BistDeploymentTests(unittest.TestCase):
         root=Path(__file__).resolve().parents[1]
         template=json.loads((root/'deployment/bist-stack.json').read_text())
         self.assertEqual(template['Parameters']['BistEnabled']['Default'],'false')
+        self.assertEqual(template['Parameters']['ScheduleEnabled']['Default'],'false')
+        self.assertEqual(template['Conditions']['RunBist'], {'Fn::And': [
+            {'Fn::Equals': [{'Ref': 'BistEnabled'}, 'true']},
+            {'Fn::Equals': [{'Ref': 'ScheduleEnabled'}, 'true']},
+        ]})
+        self.assertEqual(template['Resources']['BistSchedule']['Properties']['State'],
+                         {'Fn::If': ['RunBist', 'ENABLED', 'DISABLED']})
         resources=template['Resources']
         function=resources['BistFunction']['Properties']
         self.assertEqual(function['ImageConfig']['Command'],['bist_lambda.handler'])
