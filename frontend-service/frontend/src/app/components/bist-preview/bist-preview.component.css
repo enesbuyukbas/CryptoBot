@@ -50,3 +50,13 @@ header{margin-bottom:20px}.stamp{display:flex;gap:8px;align-items:center;margin-
 
 /* Separate right-aligned prices from the left-aligned timestamp. */
 th:nth-child(7), .analysis-row td:nth-child(7) { padding-left:28px; }
+
+.stock-cell { display:flex; align-items:center; gap:6px; }
+.favorite-toggle { display:inline-flex; align-items:center; justify-content:center; flex:0 0 32px; width:32px; height:36px; padding:6px; border:0; background:transparent; color:#8da6bf; }
+.favorite-toggle svg { width:19px; height:19px; fill:none; stroke:currentColor; stroke-width:1.6; stroke-linejoin:round; }
+.favorite-toggle:hover { color:#68dcf5; background:#1b354c; }
+.favorite-toggle.selected { color:#68dcf5; }
+.favorite-toggle.selected svg { fill:currentColor; }
+.favorite-notice { color:#e5bd74; font-size:13px; }
+.col-stock { width:21%; }.col-direction { width:11%; }.col-price { width:14%; }
+@media(max-width:640px) { .view-filter { width:100%; flex-basis:100%; }.view-filter button { white-space:nowrap; }.stock-cell { gap:4px; } }

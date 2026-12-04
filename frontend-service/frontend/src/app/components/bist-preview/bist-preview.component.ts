@@ -1,6 +1,6 @@
 import { CommonModule } from '@angular/common';
 import { HttpClient } from '@angular/common/http';
-import { ChangeDetectionStrategy, Component, inject, OnInit, OnDestroy } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, OnInit, OnDestroy, HostListener } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Subscription, timeout, timer } from 'rxjs';
 import { API_BASE_URL } from '../../api-base-url';
@@ -54,6 +54,43 @@ export class BistPreviewComponent implements OnInit, OnDestroy {
   pending = false;
   search = '';
   signalsOnly = true;
+  favoritesOnly = false;
+  private readonly favoritesKey = 'trendiepilot.bist.favorites.v1';
+  favorites = new Set<string>();
+  favoritesStorageFailed = false;
+  private parseFavorites(raw: string | null): Set<string> {
+    try {
+      const values: unknown = JSON.parse(raw ?? '[]');
+      return new Set(Array.isArray(values) ? values.filter((v): v is string =>
+        typeof v === 'string' && /^[A-Z0-9]{2,12}$/.test(v)).slice(0, 500) : []);
+    } catch { return new Set(); }
+  }
+  private readFavorites() {
+    try { this.favorites = this.parseFavorites(localStorage.getItem(this.favoritesKey)); }
+    catch { this.favoritesStorageFailed = true; }
+  }
+  @HostListener('window:storage', ['$event'])
+  syncFavorites(event: StorageEvent) {
+    if (event.key === this.favoritesKey || event.key === null) {
+      this.readFavorites(); this.expandedSymbol = null;
+    }
+  }
+  isFavorite(symbol: string) { return this.favorites.has(symbol); }
+  toggleFavorite(symbol: string) {
+    // Merge the latest browser selection, including changes made in another tab.
+    if (!this.favoritesStorageFailed) this.readFavorites();
+    if (this.favorites.has(symbol)) this.favorites.delete(symbol);
+    else this.favorites.add(symbol);
+    try {
+      localStorage.setItem(this.favoritesKey, JSON.stringify([...this.favorites]));
+      this.favoritesStorageFailed = false;
+    } catch { this.favoritesStorageFailed = true; }
+    if (this.favoritesOnly && !this.favorites.has(symbol)) this.expandedSymbol = null;
+  }
+  selectStocks(mode: 'signals' | 'all' | 'favorites') {
+    this.signalsOnly = mode === 'signals'; this.favoritesOnly = mode === 'favorites';
+    this.expandedSymbol = null;
+  }
   expandedSymbol: string | null = null;
   private readonly reasonLabels: Record<string, string> = {
     TREND_PERFECT:'Perfect Trend', MOMENTUM_STRONG:'Strong Momentum', MOMENTUM_GOOD:'Good Momentum',
@@ -79,7 +116,7 @@ export class BistPreviewComponent implements OnInit, OnDestroy {
       values:[{key:'atr',label:'ATR (TRY)'}]}
   ];
   text(tr: string, en: string) { return this.language.language() === 'tr' ? tr : en; }
-  ngOnInit() { this.reload(); this.refresh = timer(60000,60000).subscribe(() => { this.reload(true); if (this.todayView) this.loadToday(); }); }
+  ngOnInit() { this.readFavorites(); this.reload(); this.refresh = timer(60000,60000).subscribe(() => { this.reload(true); if (this.todayView) this.loadToday(); }); }
   ngOnDestroy() { this.request?.unsubscribe(); this.refresh?.unsubscribe(); this.todayRequest?.unsubscribe(); this.midnight?.unsubscribe(); }
   reload(preserve = false) {
     this.request?.unsubscribe();
@@ -137,7 +174,7 @@ export class BistPreviewComponent implements OnInit, OnDestroy {
   toggle(row: BistRow) { this.expandedSymbol = this.expandedSymbol === this.rowKey(row) ? null : this.rowKey(row); }
   get rows() {
     return (this.todayView ? (this.todayDay===this.dayNow()?this.todayRows:[]) : this.snapshot?.rows ?? []).filter(r =>
-      r.symbol.includes(this.search.trim().toUpperCase()) && (this.todayView || !this.signalsOnly || r.decision === 'signal'))
+      r.symbol.includes(this.search.trim().toUpperCase()) && (this.todayView || (this.favoritesOnly ? this.isFavorite(r.symbol) : !this.signalsOnly || r.decision === 'signal')))
       .sort((a,b) => (b.candidate?.strength ?? -1) - (a.candidate?.strength ?? -1) || a.symbol.localeCompare(b.symbol));
   }
   number(value: number | null | undefined) {

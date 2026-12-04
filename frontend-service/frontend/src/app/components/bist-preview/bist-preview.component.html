@@ -11,12 +11,14 @@
   <div class="filters">
     <label class="search-label">{{ text('Hisse ara', 'Search stocks') }}<input [(ngModel)]="search" (ngModelChange)="expandedSymbol = null" placeholder="THYAO, ASELS…" /></label>
     @if (!todayView) { <div class="view-filter" [attr.aria-label]="text('Hisse görünümü','Stock view')">
-      <button type="button" [class.active]="signalsOnly" [attr.aria-pressed]="signalsOnly" (click)="signalsOnly = true; expandedSymbol = null">{{ text('Sinyaller','Signals') }}</button>
-      <button type="button" [class.active]="!signalsOnly" [attr.aria-pressed]="!signalsOnly" (click)="signalsOnly = false; expandedSymbol = null">{{ text('Tüm hisseler','All stocks') }}</button>
+      <button type="button" [class.active]="signalsOnly" [attr.aria-pressed]="signalsOnly" (click)="selectStocks('signals')">{{ text('Sinyaller','Signals') }}</button>
+      <button type="button" [class.active]="!signalsOnly && !favoritesOnly" [attr.aria-pressed]="!signalsOnly && !favoritesOnly" (click)="selectStocks('all')">{{ text('Tüm hisseler','All stocks') }}</button>
+      <button type="button" [class.active]="favoritesOnly" [attr.aria-pressed]="favoritesOnly" (click)="selectStocks('favorites')">{{ text('Favorilerim','Favorites') }}</button>
     </div>
     }
     <span class="currency-note">{{ text('Fiyatlar','Prices in') }} <strong>TRY</strong></span>
   </div>
+  @if (favoritesStorageFailed) { <p class="favorite-notice" role="status">{{ text('Tarayıcı favorileri kaydedemiyor. Seçimler bu sayfa açıkken korunur.', 'Your browser cannot save favorites. Selections remain available while this page is open.') }}</p> }
   @if (todayView ? todayLoading : loading) { <p role="status">{{ text('Yükleniyor…','Loading…') }}</p> }
   @if (!todayView && pending) { <p role="status">{{ text('Analiz bekleniyor. İlk otomatik tarama tamamlandığında sonuçlar burada görüntülenecek.', 'Awaiting analysis. Results will appear here after the first automated scan completes.') }}</p> }
   @if (todayView ? todayFailed : failed) { <p role="alert">{{ text('Hisse analizi yüklenemedi. Lütfen tekrar deneyin.', 'Stock analysis could not be loaded. Please retry.') }}</p> }
@@ -29,9 +31,14 @@
       </tr></thead><tbody>
         @for (row of rows; track rowKey(row)) {
           <tr class="analysis-row" (click)="toggle(row)" [class.expanded]="expandedSymbol === rowKey(row)">
-            <td><button class="stock-toggle" type="button" [attr.aria-expanded]="expandedSymbol === rowKey(row)"
+            <td><div class="stock-cell"><button type="button" class="favorite-toggle" [class.selected]="isFavorite(row.symbol)"
+              [attr.aria-pressed]="isFavorite(row.symbol)" [attr.aria-label]="row.symbol + ' - ' + (isFavorite(row.symbol) ? text('Favorilerden çıkar','Remove from favorites') : text('Favorilere ekle','Add to favorites'))"
+              [attr.title]="isFavorite(row.symbol) ? text('Favorilerden çıkar','Remove from favorites') : text('Favorilere ekle','Add to favorites')"
+              (click)="$event.stopPropagation(); toggleFavorite(row.symbol)">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2-5.6-3-5.6 3 1.1-6.2L3 9.6l6.2-.9Z"/></svg>
+            </button><button class="stock-toggle" type="button" [attr.aria-expanded]="expandedSymbol === rowKey(row)"
               [attr.aria-controls]="'bist-detail-' + rowKey(row)" (click)="$event.stopPropagation(); toggle(row)">
-              <span class="chevron" aria-hidden="true">{{ expandedSymbol === rowKey(row) ? '−' : '+' }}</span><app-stock-symbol [value]="row.symbol" /></button></td>
+              <span class="chevron" aria-hidden="true">{{ expandedSymbol === rowKey(row) ? '−' : '+' }}</span><app-stock-symbol [value]="row.symbol" /></button></div></td>
             <td><span class="direction-badge" [class.up]="row.candidate?.direction === 'BUY'" [class.down]="row.candidate?.direction === 'SELL'">
               {{ row.candidate?.direction === 'BUY' ? text('↗ Yükseliş','↗ Upward') : row.candidate?.direction === 'SELL' ? text('↘ Düşüş','↘ Downward') : row.decision === 'unavailable' ? text('Veri bekleniyor','Data unavailable') : text('Sinyal yok','No signal') }}</span></td>
             <td><span class="strength-value">{{ row.candidate?.strength ?? '—' }}</span>@if (row.candidate; as candidate) { <span class="strength-track" aria-hidden="true"><span [style.width.%]="candidate.strength"></span></span> }</td><td>{{ price(row.referencePrice?.value) }}</td>
@@ -64,7 +71,7 @@
               </div>
             </td></tr>
           }
-        } @empty { <tr><td colspan="7">{{ todayView ? text('Bugün için kayıtlı sinyal bulunmuyor.','No recorded signals for today.') : text('Bu seçimde sinyal yok. Tüm hisselerin analizini görmek için filtreyi kaldırabilirsiniz.', 'No signals for this selection. Clear the filter to view all stock analyses.') }}</td></tr> }
+        } @empty { <tr><td colspan="7">{{ todayView ? text('Bugün için kayıtlı sinyal bulunmuyor.','No recorded signals for today.') : favoritesOnly ? (favorites.size === 0 ? text('Henüz favori hisseniz yok. Hisselerin yanındaki yıldıza dokunarak ekleyebilirsiniz.','No favorites yet. Select the star beside a stock to add it.') : text('Bu seçimle eşleşen favori hisse analizi bulunmuyor.','No favorite stock analyses match this selection.')) : text('Bu seçimde sinyal yok. Tüm hisselerin analizini görmek için filtreyi kaldırabilirsiniz.', 'No signals for this selection. Clear the filter to view all stock analyses.') }}</td></tr> }
       </tbody></table>
     </div>
   }
