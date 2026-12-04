@@ -113,7 +113,7 @@ describe('A12 guide keyboard disclosures', () => {
       expect(space.defaultPrevented).toBeTrue();
       expect(flip.getAttribute('aria-pressed')).toBe('true');
       expect(root.textContent).not.toContain('Günlük Sinyal');
-      expect(root.textContent).toContain('bir başarı olasılığı değildir');
+      expect(root.textContent).toContain('başarı yüzdesi değildir');
     } finally { fixture.destroy(); }
   });
 });

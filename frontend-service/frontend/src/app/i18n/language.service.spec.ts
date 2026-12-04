@@ -80,13 +80,13 @@ describe('Language selection', () => {
     (root.querySelector('.faq-question') as HTMLButtonElement).click(); fixture.detectChanges();
     (root.querySelector('button[lang="en"]') as HTMLButtonElement).click(); fixture.detectChanges();
     expect(root.querySelector('.faq-question')?.getAttribute('aria-expanded')).toBe('true');
-    expect(root.querySelector('.guide-hero h1')?.textContent).toContain('Learn to Read Crypto Signals');
+    expect(root.querySelector('.guide-hero h1')?.textContent).toContain('Understand Markets and Signals');
     expect(root.querySelector('button[lang="en"]')?.getAttribute('aria-pressed')).toBe('true');
     expect(TestBed.inject(Title).getTitle()).toBe('User Guide - TrendiePilot');
     expect(router.url).toBe('/guide');
     (root.querySelector('button[lang="tr"]') as HTMLButtonElement).click(); fixture.detectChanges();
     expect(TestBed.inject(Title).getTitle()).toBe('Kullanım Rehberi - TrendiePilot');
-    expect(root.querySelector('.guide-hero h1')?.textContent).toContain('Kripto Sinyallerini');
+    expect(root.querySelector('.guide-hero h1')?.textContent).toContain('Piyasaları ve Sinyalleri Tanıyın');
     fixture.destroy();
   });
 });
