@@ -58,6 +58,23 @@ describe('BIST single-stock local preview', () => {
     expect(component.rows[0].candidate).toBeNull();
     http.verify(); fixture.destroy();
   });
+  it('isolates daily rows and rejects duplicates and previous-day responses', fakeAsync(() => {
+    const {fixture,http,component}=setup();
+    const day=new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Istanbul',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
+    const daily={...row('THYAO'),todayKey:'THYAO:BUY',firstSeenAt:day+'T10:00:00+03:00',lastCheckedAt:day+'T11:00:00+03:00',latestStatus:'not_present'};
+    const payload={schema:'bist-equity-today-v1',venue:'bist',market:'equity',currency:'TRY',day,preview:true,rows:[daily]};
+    component.selectView(true);
+    http.expectOne('/api/v1/bist/today').flush(payload); fixture.detectChanges();
+    expect(component.rows.length).toBe(1);
+    expect(fixture.nativeElement.querySelector('.daily-state').textContent).toContain('Artık oluşmuyor');
+    expect(fixture.nativeElement.querySelector('.preview-note')).not.toBeNull();
+    component.selectView(false); expect(component.rows.length).toBe(2);
+    component.selectView(true); http.expectOne('/api/v1/bist/today').flush({...payload,rows:[daily,daily]});
+    expect(component.todayFailed).toBeTrue(); expect(component.rows.length).toBe(0);
+    component.selectView(true); http.expectOne('/api/v1/bist/today').flush({...payload,day:'2000-01-01'});
+    expect(component.rows.length).toBe(0);
+    fixture.destroy(); http.verify();
+  }));
   it('opens one accessible detail panel and preserves values and missing data', () => {
     const {fixture,http,component}=setup();
     const buttons=fixture.nativeElement.querySelectorAll('.stock-toggle');

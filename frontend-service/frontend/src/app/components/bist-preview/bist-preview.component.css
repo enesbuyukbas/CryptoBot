@@ -1,4 +1,10 @@
 :host { display:block; color:#dce8f6; }
+.bist-tabs { display:flex; gap:20px; border-bottom:1px solid #29415e; margin:0 0 24px; }
+.bist-tabs button { border:0; border-radius:0; background:transparent; border-bottom:2px solid transparent; padding:12px 2px; color:#a9bdd2; font-size:14px; font-weight:600; }
+.bist-tabs button.active { color:#68dcf5; border-bottom-color:#08b5d1; }
+.daily-state { display:block; margin-top:6px; font-size:11px; color:#a9bdd2; }
+.daily-state.continuing { color:#4ee1ae; }
+.preview-note { color:#e5bd74; font-size:13px; }
 header { display:flex; justify-content:space-between; align-items:center; gap:16px; flex-wrap:wrap; }
 h2 span { font-size:14px; color:#68dcf5; margin-left:12px; }
 button,input { font-family:inherit; border:1px solid #29415e; background:#101e35; color:#dce8f6; border-radius:6px; padding:9px 13px; }

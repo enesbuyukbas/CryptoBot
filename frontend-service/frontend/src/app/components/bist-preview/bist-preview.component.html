@@ -3,38 +3,46 @@
   <header><h2 id="bist-title" class="page-section-title">{{ text('Hisse Analizi', 'Stock Analysis') }} <span>BIST 100</span></h2>
     @if (snapshot; as data) { <span class="stamp">{{ text('Son analiz','Last analysis') }} <time [attr.datetime]="data.generatedAt">{{ date(data.generatedAt) }}</time></span> }
   </header>
+  <div class="bist-tabs" role="group" [attr.aria-label]="text('Analiz görünümü','Analysis view')">
+    <button type="button" [class.active]="!todayView" [attr.aria-pressed]="!todayView" (click)="selectView(false)">{{ text('Son Analizler','Latest Analyses') }}</button>
+    <button type="button" [class.active]="todayView" [attr.aria-pressed]="todayView" (click)="selectView(true)">{{ text('Bugünün Sinyalleri',"Today's Signals") }}</button>
+  </div>
+  @if (todayView && todayPreview) { <p class="preview-note">{{ text('Yerel önizleme - örnek kayıtlar, canlı sinyal değildir.','Local preview - sample records, not live signals.') }}</p> }
   <div class="filters">
     <label class="search-label">{{ text('Hisse ara', 'Search stocks') }}<input [(ngModel)]="search" (ngModelChange)="expandedSymbol = null" placeholder="THYAO, ASELS…" /></label>
-    <div class="view-filter" [attr.aria-label]="text('Hisse görünümü','Stock view')">
+    @if (!todayView) { <div class="view-filter" [attr.aria-label]="text('Hisse görünümü','Stock view')">
       <button type="button" [class.active]="signalsOnly" [attr.aria-pressed]="signalsOnly" (click)="signalsOnly = true; expandedSymbol = null">{{ text('Sinyaller','Signals') }}</button>
       <button type="button" [class.active]="!signalsOnly" [attr.aria-pressed]="!signalsOnly" (click)="signalsOnly = false; expandedSymbol = null">{{ text('Tüm hisseler','All stocks') }}</button>
     </div>
+    }
     <span class="currency-note">{{ text('Fiyatlar','Prices in') }} <strong>TRY</strong></span>
   </div>
-  @if (loading) { <p role="status">{{ text('Yükleniyor…','Loading…') }}</p> }
-  @if (pending) { <p role="status">{{ text('Analiz bekleniyor. İlk otomatik tarama tamamlandığında sonuçlar burada görüntülenecek.', 'Awaiting analysis. Results will appear here after the first automated scan completes.') }}</p> }
-  @if (failed) { <p role="alert">{{ text('Hisse analizi yüklenemedi. Lütfen tekrar deneyin.', 'Stock analysis could not be loaded. Please retry.') }}</p> }
-  @if (snapshot; as data) {
+  @if (todayView ? todayLoading : loading) { <p role="status">{{ text('Yükleniyor…','Loading…') }}</p> }
+  @if (!todayView && pending) { <p role="status">{{ text('Analiz bekleniyor. İlk otomatik tarama tamamlandığında sonuçlar burada görüntülenecek.', 'Awaiting analysis. Results will appear here after the first automated scan completes.') }}</p> }
+  @if (todayView ? todayFailed : failed) { <p role="alert">{{ text('Hisse analizi yüklenemedi. Lütfen tekrar deneyin.', 'Stock analysis could not be loaded. Please retry.') }}</p> }
+  @if (snapshot || todayView) {
     <div class="table-scroll" tabindex="0" [attr.aria-label]="text('BIST hisse analizleri','BIST stock analyses')">
       <table><colgroup><col class="col-stock"/><col class="col-direction"/><col class="col-strength"/><col class="col-price"/><col class="col-price"/><col class="col-price"/><col class="col-date"/></colgroup><thead><tr>
         <th>{{ text('Hisse','Stock') }}</th><th>{{ text('Yön','Direction') }}</th><th>{{ text('Güç','Strength') }}</th>
         <th>{{ text('Analiz fiyatı','Analysis price') }}</th><th>{{ text('Hedef','Target') }}</th><th>Stop Loss</th>
-        <th>{{ text('Mum kapanışı','Candle close') }}</th>
+        <th>{{ todayView ? text('İlk oluşma / Durum','First seen / Status') : text('Mum kapanışı','Candle close') }}</th>
       </tr></thead><tbody>
-        @for (row of rows; track row.symbol) {
-          <tr class="analysis-row" (click)="toggle(row)" [class.expanded]="expandedSymbol === row.symbol">
-            <td><button class="stock-toggle" type="button" [attr.aria-expanded]="expandedSymbol === row.symbol"
-              [attr.aria-controls]="'bist-detail-' + row.symbol" (click)="$event.stopPropagation(); toggle(row)">
-              <span class="chevron" aria-hidden="true">{{ expandedSymbol === row.symbol ? '−' : '+' }}</span><app-stock-symbol [value]="row.symbol" /></button></td>
+        @for (row of rows; track rowKey(row)) {
+          <tr class="analysis-row" (click)="toggle(row)" [class.expanded]="expandedSymbol === rowKey(row)">
+            <td><button class="stock-toggle" type="button" [attr.aria-expanded]="expandedSymbol === rowKey(row)"
+              [attr.aria-controls]="'bist-detail-' + rowKey(row)" (click)="$event.stopPropagation(); toggle(row)">
+              <span class="chevron" aria-hidden="true">{{ expandedSymbol === rowKey(row) ? '−' : '+' }}</span><app-stock-symbol [value]="row.symbol" /></button></td>
             <td><span class="direction-badge" [class.up]="row.candidate?.direction === 'BUY'" [class.down]="row.candidate?.direction === 'SELL'">
               {{ row.candidate?.direction === 'BUY' ? text('↗ Yükseliş','↗ Upward') : row.candidate?.direction === 'SELL' ? text('↘ Düşüş','↘ Downward') : row.decision === 'unavailable' ? text('Veri bekleniyor','Data unavailable') : text('Sinyal yok','No signal') }}</span></td>
             <td><span class="strength-value">{{ row.candidate?.strength ?? '—' }}</span>@if (row.candidate; as candidate) { <span class="strength-track" aria-hidden="true"><span [style.width.%]="candidate.strength"></span></span> }</td><td>{{ price(row.referencePrice?.value) }}</td>
             <td>{{ price(row.candidate?.levels?.targetPrice) }}</td><td>{{ price(row.candidate?.levels?.stopLoss) }}</td>
-            <td><time [attr.datetime]="row.candleClosedAt">{{ date(row.candleClosedAt) }}</time></td>
+            <td><time [attr.datetime]="todayView ? row.firstSeenAt : row.candleClosedAt">{{ date(todayView ? row.firstSeenAt! : row.candleClosedAt) }}</time>
+              @if (todayView) { <span class="daily-state" [class.continuing]="row.latestStatus==='continuing'" [attr.title]="text('Son kontrol: ','Last checked: ')+date(row.lastCheckedAt ?? null)">{{ status(row) }}</span> }
+            </td>
           </tr>
-          @if (expandedSymbol === row.symbol) {
+          @if (expandedSymbol === rowKey(row)) {
             <tr class="detail-row"><td colspan="7">
-              <div class="analysis-detail" [id]="'bist-detail-' + row.symbol" role="region" [attr.aria-label]="row.symbol + ' ' + text('analiz detayları','analysis details')">
+              <div class="analysis-detail" [id]="'bist-detail-' + rowKey(row)" role="region" [attr.aria-label]="row.symbol + ' ' + text('analiz detayları','analysis details')">
                 <div class="detail-heading"><strong><app-stock-symbol [value]="row.symbol" /> · {{ text('Trend devamı', 'Trend continuation') }}</strong>
                   <span>{{ text('1 saatlik kapanmış mumlar', 'Closed hourly candles') }} · {{ row.history?.bars ?? '—' }} {{ text('mum', 'bars') }}</span></div>
                 @if (row.candidate; as candidate) {
@@ -56,7 +64,7 @@
               </div>
             </td></tr>
           }
-        } @empty { <tr><td colspan="7">{{ text('Bu seçimde sinyal yok. Tüm hisselerin analizini görmek için filtreyi kaldırabilirsiniz.', 'No signals for this selection. Clear the filter to view all stock analyses.') }}</td></tr> }
+        } @empty { <tr><td colspan="7">{{ todayView ? text('Bugün için kayıtlı sinyal bulunmuyor.','No recorded signals for today.') : text('Bu seçimde sinyal yok. Tüm hisselerin analizini görmek için filtreyi kaldırabilirsiniz.', 'No signals for this selection. Clear the filter to view all stock analyses.') }}</td></tr> }
       </tbody></table>
     </div>
   }

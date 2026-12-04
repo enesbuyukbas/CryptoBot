@@ -10,6 +10,7 @@ import { BistMarketComponent } from '../bist-market/bist-market.component';
 import { StockSymbolComponent } from '../stock-symbol/stock-symbol.component';
 
 export interface BistRow {
+  todayKey?: string; firstSeenAt?: string; lastCheckedAt?: string; latestStatus?: 'continuing' | 'not_present' | 'unavailable';
   symbol: string; basisTimeframe: '1h'; decision: 'signal' | 'no_signal' | 'unavailable';
   analysisId: string; analyzedAt: string | null; candleClosedAt: string | null; publishable: false;
   referencePrice: {value: number} | null;
@@ -36,6 +37,15 @@ export class BistPreviewComponent implements OnInit, OnDestroy {
   private readonly http = inject(HttpClient);
   readonly source = inject(BIST_ANALYSIS_SOURCE);
   private readonly url = `${inject(API_BASE_URL)}${this.source === 'database' ? '/api/v1/bist/analysis' : '/api/dev/bist-preview'}`;
+  private todayRequest?: Subscription;
+  private midnight?: Subscription;
+  private readonly todayUrl = `${inject(API_BASE_URL)}/api/v1/bist/today`;
+  todayView = false;
+  todayRows: BistRow[] = [];
+  todayDay = '';
+  todayLoading = false;
+  todayFailed = false;
+  todayPreview = false;
   private request?: Subscription;
   private refresh?: Subscription;
   snapshot: BistSnapshot | null = null;
@@ -69,8 +79,8 @@ export class BistPreviewComponent implements OnInit, OnDestroy {
       values:[{key:'atr',label:'ATR (TRY)'}]}
   ];
   text(tr: string, en: string) { return this.language.language() === 'tr' ? tr : en; }
-  ngOnInit() { this.reload(); this.refresh = timer(60000,60000).subscribe(() => this.reload(true)); }
-  ngOnDestroy() { this.request?.unsubscribe(); this.refresh?.unsubscribe(); }
+  ngOnInit() { this.reload(); this.refresh = timer(60000,60000).subscribe(() => { this.reload(true); if (this.todayView) this.loadToday(); }); }
+  ngOnDestroy() { this.request?.unsubscribe(); this.refresh?.unsubscribe(); this.todayRequest?.unsubscribe(); this.midnight?.unsubscribe(); }
   reload(preserve = false) {
     this.request?.unsubscribe();
     this.loading = !preserve; this.failed = false; this.pending = false;
@@ -95,10 +105,39 @@ export class BistPreviewComponent implements OnInit, OnDestroy {
       }
     });
   }
-  toggle(row: BistRow) { this.expandedSymbol = this.expandedSymbol === row.symbol ? null : row.symbol; }
+  private dayNow() { return new Intl.DateTimeFormat('en-CA', {timeZone:'Europe/Istanbul',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date()); }
+  selectView(today: boolean) {
+    this.todayView = today; this.expandedSymbol = null;
+    if (today) this.loadToday();
+  }
+  loadToday() {
+    this.todayRequest?.unsubscribe();
+    this.todayLoading = true; this.todayFailed = false;
+    this.todayRequest = this.http.get<{schema:string;venue:string;market:string;currency:string;day:string;preview?:boolean;rows:BistRow[]}>(this.todayUrl).pipe(timeout(15000)).subscribe({
+      next: data => {
+        const keys = new Set<string>();
+        const valid = data.schema==='bist-equity-today-v1' && data.venue==='bist' && data.market==='equity' && data.currency==='TRY' && Array.isArray(data.rows) && data.rows.length<=200 && data.rows.every(row => {
+          const key=row.symbol+':'+row.candidate?.direction;
+          if (!row.candidate || !['BUY','SELL'].includes(row.candidate.direction) || row.todayKey!==key || keys.has(key) || row.basisTimeframe!=='1h' || row.publishable!==false || !['continuing','not_present','unavailable'].includes(row.latestStatus ?? '') || !row.firstSeenAt || !Number.isFinite(Date.parse(row.firstSeenAt))) return false;
+          keys.add(key); return true;
+        });
+        this.todayFailed = !valid; this.todayLoading = false;
+        if (!valid) { this.todayRows=[]; return; }
+        this.todayDay=data.day; this.todayPreview=data.preview===true;
+        this.todayRows=data.day===this.dayNow()?data.rows:[];
+        this.midnight?.unsubscribe();
+        const end=Date.parse(this.dayNow()+'T00:00:00+03:00')+86400000;
+        this.midnight=timer(Math.max(1,end-Date.now())).subscribe(()=> { this.todayRows=[]; this.loadToday(); });
+      },
+      error: () => { this.todayLoading=false; this.todayFailed=true; this.todayRows=[]; }
+    });
+  }
+  rowKey(row:BistRow) { return this.todayView ? row.todayKey! : row.symbol; }
+  status(row:BistRow) { return row.latestStatus==='continuing' ? this.text('Devam ediyor','Continuing') : row.latestStatus==='not_present' ? this.text('Artık oluşmuyor','No longer present') : this.text('Veri bekleniyor','Awaiting data'); }
+  toggle(row: BistRow) { this.expandedSymbol = this.expandedSymbol === this.rowKey(row) ? null : this.rowKey(row); }
   get rows() {
-    return (this.snapshot?.rows ?? []).filter(r =>
-      r.symbol.includes(this.search.trim().toUpperCase()) && (!this.signalsOnly || r.decision === 'signal'))
+    return (this.todayView ? (this.todayDay===this.dayNow()?this.todayRows:[]) : this.snapshot?.rows ?? []).filter(r =>
+      r.symbol.includes(this.search.trim().toUpperCase()) && (this.todayView || !this.signalsOnly || r.decision === 'signal'))
       .sort((a,b) => (b.candidate?.strength ?? -1) - (a.candidate?.strength ?? -1) || a.symbol.localeCompare(b.symbol));
   }
   number(value: number | null | undefined) {
