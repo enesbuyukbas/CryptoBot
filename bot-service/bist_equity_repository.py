@@ -4,9 +4,10 @@ One atomic document holds the complete current universe, not executed trades or
 verified outcomes. Research observation history remains in its separate store.
 """
 from copy import deepcopy
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 import hashlib
 import json
+from uuid import uuid4
 
 from pymongo.errors import DuplicateKeyError
 
@@ -15,12 +16,33 @@ from bist_observation import stamp
 
 COLLECTION = 'bist_equity_current_v1'
 KEY = 'XU100:1h'
+LOCK_KEY = 'XU100:1h:scan-lock'
+# Longer than Lambda's hard 15-minute runtime; a killed invocation cannot
+# continue scanning after another invocation takes over this lease.
+SCAN_LEASE_SECONDS = 1200
 
 
 class BistEquityRepository:
     def __init__(self, database, *, clock=None):
         self.records = database[COLLECTION]
         self.clock = clock or (lambda: datetime.now(timezone.utc))
+
+    def acquire_scan(self):
+        now = self.clock()
+        token = uuid4().hex
+        try:
+            self.records.update_one(
+                {'_id':LOCK_KEY, 'expiresAt':{'$lte':now}},
+                {'$set':{'owner':token,'expiresAt':now+timedelta(seconds=SCAN_LEASE_SECONDS)}},
+                upsert=True)
+        except DuplicateKeyError:
+            return None
+        return token
+
+    def release_scan(self, token):
+        # An expired owner must never release a newer invocation's lease.
+        self.records.update_one({'_id':LOCK_KEY,'owner':token},
+                                {'$set':{'expiresAt':self.clock()},'$unset':{'owner':''}})
 
     def save_scan(self, report):
         now = self.clock()

@@ -37,7 +37,6 @@
         "Role":{"Fn::GetAtt":["BistRole","Arn"]},
         "MemorySize":1024,
         "Timeout":900,
-        "ReservedConcurrentExecutions":1,
         "EphemeralStorage":{"Size":1024},
         "Environment":{"Variables":{
           "BIST_ENABLED":{"Ref":"BistEnabled"},

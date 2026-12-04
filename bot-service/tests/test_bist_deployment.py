@@ -18,7 +18,9 @@ class BistDeploymentTests(unittest.TestCase):
         resources=template['Resources']
         function=resources['BistFunction']['Properties']
         self.assertEqual(function['ImageConfig']['Command'],['bist_lambda.handler'])
-        self.assertEqual(function['ReservedConcurrentExecutions'],1)
+        self.assertNotIn('ReservedConcurrentExecutions',function)
+        from bist_equity_repository import SCAN_LEASE_SECONDS
+        self.assertGreater(SCAN_LEASE_SECONDS,function['Timeout'])
         self.assertEqual(function['Timeout'],900)
         self.assertEqual(resources['BistLogs']['Properties']['RetentionInDays'],14)
         self.assertEqual(resources['BistSchedule']['Properties']['ScheduleExpression'],'cron(45 8-14 ? * MON-FRI *)')

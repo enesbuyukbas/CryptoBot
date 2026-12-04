@@ -14,6 +14,22 @@ from bist_scan import scan
 
 
 class BistLambdaTests(unittest.TestCase):
+    def test_overlapping_scan_skips_all_source_work(self):
+        repo=Mock(); repo.acquire_scan.return_value=None
+        scanner=Mock(); fetch=Mock()
+        self.assertEqual(execute(at(),REV,repo,UNIVERSE,fetch,lambda:900000,scanner=scanner),
+                         {'status':'scan_in_progress'})
+        scanner.assert_not_called(); fetch.assert_not_called()
+        repo.last_scan_at.assert_not_called(); repo.save_scan.assert_not_called()
+        repo.release_scan.assert_not_called()
+
+    def test_scan_exception_releases_its_lease(self):
+        repo=Mock(); repo.acquire_scan.return_value='owner'; repo.last_scan_at.return_value=None
+        with self.assertRaises(ValueError):
+            execute(at(),REV,repo,UNIVERSE,Mock(),lambda:900000,scanner=Mock(side_effect=ValueError('source')))
+        repo.release_scan.assert_called_once_with('owner')
+        repo.save_scan.assert_not_called()
+
     def test_handler_uses_only_dedicated_environment_connection(self):
         uri='mongodb://bist-test-only.invalid'
         env={'BIST_ENABLED':'true','BIST_IMPLEMENTATION_REVISION':REV,
@@ -67,6 +83,7 @@ class BistLambdaTests(unittest.TestCase):
         scanner=Mock(); fetch=Mock()
         self.assertEqual(execute(at(hour='11:50'),REV,repo,UNIVERSE,fetch,lambda:900000,scanner=scanner)['status'],'already_completed')
         scanner.assert_not_called(); fetch.assert_not_called(); repo.save_scan.assert_not_called()
+        repo.release_scan.assert_called_once_with(repo.acquire_scan.return_value)
 
     def test_complete_scan_is_written_once(self):
         repo=Mock(); repo.last_scan_at.return_value=None; repo.save_scan.return_value='created'
@@ -75,6 +92,7 @@ class BistLambdaTests(unittest.TestCase):
         self.assertEqual(result['status'],'created')
         self.assertTrue(scanner.call_args.kwargs['equity_only'])
         repo.save_scan.assert_called_once_with(report)
+        repo.release_scan.assert_called_once_with(repo.acquire_scan.return_value)
 
     def test_incomplete_scan_never_writes(self):
         repo=Mock(); repo.last_scan_at.return_value=None

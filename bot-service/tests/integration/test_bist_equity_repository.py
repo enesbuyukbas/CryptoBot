@@ -10,7 +10,7 @@ ROOT=Path(__file__).resolve().parents[3]
 sys.path.insert(0,str(ROOT/'bot-service'))
 sys.path.insert(0,str(ROOT/'bot-service/tests'))
 from mongo_test_support import connect_test_database
-from bist_equity_repository import BistEquityRepository, COLLECTION
+from bist_equity_repository import BistEquityRepository, COLLECTION, LOCK_KEY, SCAN_LEASE_SECONDS
 from bist_tracking_fixtures import local
 from test_bist_equity_analysis import hourly
 from test_bist_analysis import UNIVERSE
@@ -38,6 +38,42 @@ class BistEquityRepositoryTests(unittest.TestCase):
         self.repo=BistEquityRepository(self.db,clock=lambda:local()+timedelta(days=2))
 
     def tearDown(self):self.db.drop_collection(COLLECTION)
+
+    def test_only_one_concurrent_scan_acquires_lease(self):
+        with ThreadPoolExecutor(max_workers=8) as pool:
+            owners=list(pool.map(lambda _:self.repo.acquire_scan(),range(16)))
+        winners=[owner for owner in owners if owner is not None]
+        self.assertEqual(len(winners),1)
+        self.assertEqual(self.db[COLLECTION].count_documents({}),1)
+        self.assertIsNone(self.repo.get_snapshot())
+        self.repo.release_scan(winners[0])
+        self.assertIsNotNone(self.repo.acquire_scan())
+
+    def test_killed_worker_lease_expires_and_old_owner_cannot_release_new_one(self):
+        current=local()+timedelta(days=2)
+        self.repo.clock=lambda:current
+        old=self.repo.acquire_scan()
+        current+=timedelta(seconds=SCAN_LEASE_SECONDS-1)
+        self.assertIsNone(self.repo.acquire_scan())
+        current+=timedelta(seconds=1)
+        new=self.repo.acquire_scan()
+        self.assertIsNotNone(new)
+        self.repo.release_scan(old)
+        self.assertIsNone(self.repo.acquire_scan())
+        self.repo.release_scan(new)
+        self.assertIsNotNone(self.repo.acquire_scan())
+
+    def test_lock_is_reused_and_never_replaces_snapshot(self):
+        self.repo.save_scan(report())
+        before=self.repo.get_snapshot()
+        for _ in range(10):
+            owner=self.repo.acquire_scan()
+            self.assertIsNotNone(owner)
+            self.repo.release_scan(owner)
+        self.assertEqual(before,self.repo.get_snapshot())
+        self.assertEqual(self.repo.last_scan_at(),local())
+        self.assertEqual(self.db[COLLECTION].count_documents({}),2)
+        self.assertNotIn('owner',self.db[COLLECTION].find_one({'_id':LOCK_KEY}))
 
     def test_atomic_complete_list_and_crypto_isolation(self):
         names=('signal_v1','signal_observations_v1','signal_scopes_v1','signal_strategies_v1')

@@ -36,16 +36,24 @@ def execute(now, revision, repository, universe, fetch, remaining_ms, *, scanner
     slot = due_slot(now)
     if slot is None:
         return {'status':'outside_refresh_window'}
-    previous = repository.last_scan_at()
-    if previous and previous >= datetime.fromisoformat(slot) + timedelta(minutes=15):
-        return {'status':'already_completed'}
     if remaining_ms() < 60000:
         raise RuntimeError('Insufficient BIST execution budget')
-    report = scanner(universe, as_of=now, revision=revision, fetch=fetch, equity_only=True,
-                     should_stop=lambda:remaining_ms() < 60000)
-    if not report['complete']:
-        raise RuntimeError('Incomplete BIST scan: ' + str(report['stopReason']))
-    return {'status':repository.save_scan(report), 'stocks':100, 'basisTimeframe':'1h'}
+    token = repository.acquire_scan()
+    if token is None:
+        return {'status':'scan_in_progress'}
+    try:
+        # Check completion after acquiring the lease to prevent a waiting caller
+        # from repeating a scan that just finished.
+        previous = repository.last_scan_at()
+        if previous and previous >= datetime.fromisoformat(slot) + timedelta(minutes=15):
+            return {'status':'already_completed'}
+        report = scanner(universe, as_of=now, revision=revision, fetch=fetch, equity_only=True,
+                         should_stop=lambda:remaining_ms() < 60000)
+        if not report['complete']:
+            raise RuntimeError('Incomplete BIST scan: ' + str(report['stopReason']))
+        return {'status':repository.save_scan(report), 'stocks':100, 'basisTimeframe':'1h'}
+    finally:
+        repository.release_scan(token)
 
 
 def handler(event, context):
