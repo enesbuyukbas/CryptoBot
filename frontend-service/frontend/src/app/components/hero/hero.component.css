@@ -1313,3 +1313,5 @@
 .mcap-zero { position: absolute; left: 50%; top: -3px; bottom: -3px; width: 1px; background: #dce7f2; }
 .mcap-scale { display: flex; justify-content: space-between; margin-top: 6px; font-size: 10px; color: #afbdcc; }
 .mcap-unavailable { text-align: center; color: #afbdcc; font-size: 12px; }
+
+.hero-section { touch-action:pan-y pinch-zoom; }
