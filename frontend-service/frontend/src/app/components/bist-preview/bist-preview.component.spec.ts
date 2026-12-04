@@ -120,6 +120,23 @@ describe('BIST single-stock local preview', () => {
     expect(component.rows.length).toBe(0);
     fixture.destroy(); http.verify();
   }));
+  it('opens details from the row while keeping the star independent and the symbol accessible', () => {
+    const {fixture,http,component}=setup();
+    const row=fixture.nativeElement.querySelector('.analysis-row');
+    const symbol=row.querySelector('.stock-toggle');
+    expect(row.querySelector('.chevron')).toBeNull();
+    expect(symbol.querySelector('app-stock-symbol')).not.toBeNull();
+    expect(symbol.tagName).toBe('BUTTON');
+    row.click(); fixture.detectChanges();
+    expect(symbol.getAttribute('aria-expanded')).toBe('true');
+    const opened=component.expandedSymbol;
+    row.querySelector('.favorite-toggle').click(); fixture.detectChanges();
+    expect(component.expandedSymbol).toBe(opened);
+    symbol.click(); fixture.detectChanges();
+    expect(component.expandedSymbol).toBeNull();
+    expect(symbol.getAttribute('aria-expanded')).toBe('false');
+    http.verify(); fixture.destroy();
+  });
   it('opens one accessible detail panel and preserves values and missing data', () => {
     const {fixture,http,component}=setup();
     const buttons=fixture.nativeElement.querySelectorAll('.stock-toggle');

@@ -1,3 +1,4 @@
+import { DashboardViewService } from '../../services/dashboard-view.service';
 import { CommonModule } from '@angular/common';
 import { HttpClient } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, inject, OnInit, OnDestroy, HostListener } from '@angular/core';
@@ -116,8 +117,18 @@ export class BistPreviewComponent implements OnInit, OnDestroy {
       values:[{key:'atr',label:'ATR (TRY)'}]}
   ];
   text(tr: string, en: string) { return this.language.language() === 'tr' ? tr : en; }
-  ngOnInit() { this.readFavorites(); this.reload(); this.refresh = timer(60000,60000).subscribe(() => { this.reload(true); if (this.todayView) this.loadToday(); }); }
-  ngOnDestroy() { this.request?.unsubscribe(); this.refresh?.unsubscribe(); this.todayRequest?.unsubscribe(); this.midnight?.unsubscribe(); }
+  private readonly view = inject(DashboardViewService);
+  private unregisterView?: () => void;
+  ngAfterViewChecked() { if (!this.loading && !this.todayLoading) this.view.restoreViewport(); }
+  ngOnInit() {
+    const saved = this.view.read('bist');
+    this.todayView = saved['todayView'] === true;
+    this.favoritesOnly = saved['favoritesOnly'] === true;
+    this.signalsOnly = this.favoritesOnly ? false : saved['signalsOnly'] !== false;
+    if (typeof saved['search'] === 'string') this.search = saved['search'].slice(0,100);
+    this.unregisterView = this.view.register('bist', () => ({ todayView:this.todayView, favoritesOnly:this.favoritesOnly, signalsOnly:this.signalsOnly, search:this.search }));
+    this.readFavorites(); this.reload(); if (this.todayView) this.loadToday(); this.refresh = timer(60000,60000).subscribe(() => { this.reload(true); if (this.todayView) this.loadToday(true); }); }
+  ngOnDestroy() { this.unregisterView?.(); this.request?.unsubscribe(); this.refresh?.unsubscribe(); this.todayRequest?.unsubscribe(); this.midnight?.unsubscribe(); }
   reload(preserve = false) {
     this.request?.unsubscribe();
     this.loading = !preserve; this.failed = false; this.pending = false;
@@ -147,9 +158,9 @@ export class BistPreviewComponent implements OnInit, OnDestroy {
     this.todayView = today; this.expandedSymbol = null;
     if (today) this.loadToday();
   }
-  loadToday() {
+  loadToday(background = false) {
     this.todayRequest?.unsubscribe();
-    this.todayLoading = true; this.todayFailed = false;
+    if (!background) this.todayLoading = true; this.todayFailed = false;
     this.todayRequest = this.http.get<{schema:string;venue:string;market:string;currency:string;day:string;preview?:boolean;rows:BistRow[]}>(this.todayUrl).pipe(timeout(15000)).subscribe({
       next: data => {
         const keys = new Set<string>();

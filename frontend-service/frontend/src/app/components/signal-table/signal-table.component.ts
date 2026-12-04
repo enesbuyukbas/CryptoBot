@@ -1,3 +1,4 @@
+import { DashboardViewService } from '../../services/dashboard-view.service';
 import { CoinSymbolComponent } from '../coin-symbol/coin-symbol.component';
 import { TranslatePipe } from '../../i18n/translate.pipe';
 import { Component, HostListener, inject, OnDestroy, OnInit, DoCheck, ChangeDetectionStrategy } from '@angular/core';
@@ -131,10 +132,28 @@ export class SignalTableComponent implements OnInit, OnDestroy, DoCheck {
   private signalService = inject(SignalService);
   private binancePriceService = inject(BinancePriceService);
 
+  private readonly view = inject(DashboardViewService);
+  private unregisterView?: () => void;
+  ngAfterViewChecked(): void {
+    if (!this.bistPreview && !this.isLoading && !this.isHistoryLoading) this.view.restoreViewport();
+  }
   ngOnInit() {
-    this.loadFilteredSignals();
-    this.loadHistorySignals();
-    this.loadMultiTimeframeData();
+    const saved = this.view.read('crypto');
+    if (saved['selectedMarket'] === 'spot' || saved['selectedMarket'] === 'usdt_perpetual') this.selectedMarket = saved['selectedMarket'];
+    this.bistPreview = this.bistPreviewEnabled && saved['bistPreview'] === true;
+    if (saved['activeTab'] === 'open' || saved['activeTab'] === 'closed') this.activeTab = saved['activeTab'];
+    if (['15m','1h','4h','1d'].includes(saved['selectedTimeframe'] as string)) this.selectedTimeframe = saved['selectedTimeframe'] as typeof this.selectedTimeframe;
+    if (typeof saved['symbolSearch'] === 'string') this.symbolSearch = saved['symbolSearch'].slice(0,100);
+    if (['','BUY','SELL'].includes(saved['selectedDirection'] as string)) this.selectedDirection = saved['selectedDirection'] as typeof this.selectedDirection;
+    if (this.minStrengthPresets.includes(saved['minStrength'] as number)) this.minStrength = saved['minStrength'] as number;
+    for (const key of ['pageSize','historyPageSize'] as const) if ([10,25,50,100].includes(saved[key] as number)) this[key] = saved[key] as number;
+    for (const key of ['currentPage','historyCurrentPage'] as const) if (Number.isInteger(saved[key]) && Number(saved[key]) > 0 && Number(saved[key]) <= 100000) this[key] = saved[key] as number;
+    this.unregisterView = this.view.register('crypto', () => ({ selectedMarket:this.selectedMarket, bistPreview:this.bistPreview, activeTab:this.activeTab,
+      selectedTimeframe:this.selectedTimeframe, symbolSearch:this.symbolSearch, selectedDirection:this.selectedDirection, minStrength:this.minStrength,
+      pageSize:this.pageSize, historyPageSize:this.historyPageSize, currentPage:this.currentPage, historyCurrentPage:this.historyCurrentPage }));
+    if (!this.bistPreview) {
+      this.loadFilteredSignals(); this.loadHistorySignals(); this.loadMultiTimeframeData();
+    }
     this.priceRefreshInterval = setInterval(() => {
       if (this.bistPreview) return;
       this.loadFilteredSignals(true);
@@ -145,6 +164,7 @@ export class SignalTableComponent implements OnInit, OnDestroy, DoCheck {
   }
 
   ngOnDestroy(): void {
+    this.unregisterView?.();
     this.destroyed = true;
     this.requests.forEach(request => request.unsubscribe());
     this.requests.clear();
@@ -197,7 +217,7 @@ export class SignalTableComponent implements OnInit, OnDestroy, DoCheck {
       this.closeReasonPopover();
     }
     if (!background) { this.signalsError = null; this.topError = null; }
-    this.isLoading = true;
+    if (!background) this.isLoading = true;
 
     const filter: SignalFilter = {
       market: this.selectedMarket,
@@ -239,7 +259,7 @@ export class SignalTableComponent implements OnInit, OnDestroy, DoCheck {
       this.closeReasonPopover();
     }
     if (!background) this.historyError = null;
-    this.isHistoryLoading = true;
+    if (!background) this.isHistoryLoading = true;
     const filter: SignalFilter = {
       market: this.selectedMarket,
       timeframe: this.selectedTimeframe,

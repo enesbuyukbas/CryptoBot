@@ -248,11 +248,39 @@ export class HeroComponent implements OnDestroy {
     this.current.set(this.current() === 0 ? 1 : 0);
   }
 
+  private touchOrigin: { x: number; y: number } | null = null;
+  private suppressClickUntil = 0;
+
+  startSwipe(event: TouchEvent): void {
+    this.touchOrigin = event.touches.length === 1
+      ? { x: event.touches[0].clientX, y: event.touches[0].clientY } : null;
+  }
+
+  cancelSwipe(): void { this.touchOrigin = null; }
+
+  finishSwipe(event: TouchEvent): void {
+    const origin = this.touchOrigin;
+    this.touchOrigin = null;
+    if (!origin || event.changedTouches.length !== 1) return;
+    const dx = event.changedTouches[0].clientX - origin.x;
+    const dy = event.changedTouches[0].clientY - origin.y;
+    if (Math.abs(dx) < 45 || Math.abs(dx) < Math.abs(dy) * 1.3) return;
+    this.suppressClickUntil = Date.now() + 400;
+    if (dx < 0) this.next(); else this.prev();
+  }
+
+  guardSwipeClick(event: MouseEvent): void {
+    if (Date.now() < this.suppressClickUntil) {
+      event.preventDefault(); event.stopPropagation();
+    }
+  }
+
   marketChangeWidth(value: number | null | undefined): number {
     return value == null || !Number.isFinite(value) ? 0 : Math.min(Math.abs(value), 10) * 5;
   }
 
   toggleFlip(card: string): void {
+    if (Date.now() < this.suppressClickUntil) return;
     this.flippedCards.update(s => ({ ...s, [card]: !s[card] }));
   }
 

@@ -42,6 +42,23 @@ describe('Hero A09 metrics', () => {
   });
   afterEach(() => { fixture.destroy(); http.verify({ ignoreCancelled: true }); });
 
+  it('swipes through mobile slides without turning a swipe into a card flip', () => {
+    flushAll();
+    spyOnProperty(window, 'innerWidth', 'get').and.returnValue(390);
+    const touch = (x: number, y: number) => ({ touches: [{clientX:x, clientY:y}], changedTouches:[{clientX:x,clientY:y}] } as unknown as TouchEvent);
+    component.startSwipe(touch(250, 100)); component.finishSwipe(touch(100, 105));
+    expect(component.current()).toBe(1); expect(component.currentMetric()).toBe(0);
+    component.startSwipe(touch(250, 100)); component.finishSwipe(touch(100, 105));
+    expect(component.currentMetric()).toBe(1);
+    component.toggleFlip('fng'); expect(component.flippedCards()['fng']).toBeUndefined();
+    component.startSwipe(touch(100, 100)); component.finishSwipe(touch(250, 105));
+    expect(component.currentMetric()).toBe(0);
+    component.startSwipe(touch(100, 100)); component.finishSwipe(touch(110, 250));
+    expect(component.currentMetric()).toBe(0); expect(component.current()).toBe(1);
+    component.startSwipe(touch(250, 100)); component.cancelSwipe(); component.finishSwipe(touch(100, 100));
+    expect(component.currentMetric()).toBe(0);
+  });
+
   it('shows source classification, timestamps and attribution without synthetic history', () => {
     flushAll(); fixture.detectChanges();
     expect(component.getFngLabel(45)).toBe('Neutral');
