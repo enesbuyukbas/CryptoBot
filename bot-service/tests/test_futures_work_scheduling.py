@@ -110,7 +110,7 @@ class FuturesWorkSchedulingTests(TestCase):
         with self.budget.activate():
             result = pipeline.check_outcomes()
         self.assertTrue(result['budget_exhausted'])
-        self.assertEqual(result['checked'], 1)
+        self.assertEqual(result['checked'], 2)  # All already-started workers are drained.
         self.assertIsNone(result['delayed_over_24h'])
         self.assertEqual(result['status'], 'partial')
 
@@ -143,3 +143,31 @@ class FuturesWorkSchedulingTests(TestCase):
             result = runner.execute_run('15m', pipeline=pipeline, mode='v1')
         scan.assert_not_called()
         self.assertEqual(result['reason'], 'deadline')
+
+    def test_four_workers_share_budget_and_drain_before_next_batch(self):
+        from threading import Barrier, Lock
+        pipeline = V1Pipeline(MagicMock(), MagicMock(), 'a'*40, market='usdt_perpetual',
+                              clock=lambda: utc(timestamp(self.end)))
+        rows = [{'_id':str(i),'revision':1,'contract':deepcopy(self.c)} for i in range(8)]
+        pipeline.repo.signals.find.return_value.sort.return_value.limit.return_value = rows
+        pipeline.count_delayed_outcomes = lambda: 0
+        pipeline.repo.commit_evaluation = MagicMock()
+        barrier = Barrier(4); lock = Lock(); active = [0,0]
+        def resolve(document):
+            self.assertIs(current_budget(), self.budget)
+            with lock:
+                active[0] += 1; active[1] = max(active)
+            barrier.wait(timeout=3)
+            with lock: active[0] -= 1
+            result=deepcopy(self.c)
+            result['coverage'].update(status='awaiting_close',checkedThrough=timestamp(self.end-60000),gaps=[])
+            return result
+        pipeline.resolve=resolve
+        with self.budget.activate(): result=pipeline.check_outcomes()
+        self.assertEqual(active[1],4)
+        self.assertEqual(result['checked'],8)
+        self.assertEqual(result['awaiting_close'],8)
+        self.assertFalse(result['budget_exhausted'])
+        self.assertEqual(pipeline.repo.commit_evaluation.call_count,8)
+        query=pipeline.repo.signals.find.call_args.args[0]
+        self.assertEqual(query['contract.market'],'usdt_perpetual')

@@ -1,5 +1,8 @@
 """Explicitly activated v1 workflow; no connection or startup work on import."""
 from datetime import datetime, timedelta, timezone
+from concurrent.futures import ThreadPoolExecutor
+from contextvars import copy_context
+from itertools import islice
 import re
 from contract_candidate import build_candidate, strategy_definition
 from contract_repository import ContractRepository, StaleRevision
@@ -58,7 +61,61 @@ class V1Pipeline:
             history = self.history.load(contract, through=stamp(through))
         return evaluate(contract, history, through=stamp(through), evaluated_at=stamp(now), replacement=replacement)
 
+    def _check_futures_outcomes(self):
+        # At most four requests in flight. Each worker inherits the invocation
+        # deadline/provider cooldown and retains its own five-second evidence cap.
+        due = {'contract.venue': 'binance', 'contract.market': self.market, 'contract.status': 'open'}
+        documents = iter(self.repo.signals.find(due).sort([
+            ('lastEvaluationAttemptAt', 1), ('_id', 1)]).limit(501))
+        checked = pending = awaiting_close = 0
+        exhausted = False
+        budget = current_budget()
+        def process(document):
+            try:
+                checkpoint()
+                target = utc(stamp(min(self.clock(), utc(document['contract']['validUntil']))))
+                result = self.resolve(document)
+                self.repo.commit_evaluation(str(document['_id']), document['revision'], result)
+                waiting = result['coverage']['status'] == 'awaiting_close'
+                incomplete = not waiting and (result['coverage']['status'] == 'gap' or
+                    (result['status'] == 'open' and utc(result['coverage']['checkedThrough']) < target))
+                return 1, int(incomplete), int(waiting), False
+            except StaleRevision:
+                return 0, 1, 0, False
+            except DeadlineExceeded:
+                return 0, 1, 0, True
+        with ThreadPoolExecutor(max_workers=4) as workers:
+            submitted = 0
+            while submitted < 500:
+                if budget and budget.remaining() <= 1:
+                    exhausted = True
+                    break
+                batch = list(islice(documents, min(4, 500-submitted)))
+                if not batch:
+                    break
+                submitted += len(batch)
+                futures = [workers.submit(copy_context().run, process, doc) for doc in batch]
+                # Drain every started task, including its persistence result,
+                # before leaving the phase or reporting a deadline.
+                for future in futures:
+                    done, missing, waiting, timed_out = future.result()
+                    checked += done; pending += missing; awaiting_close += waiting
+                    exhausted |= timed_out
+                if exhausted:
+                    break
+            if submitted == 500 and next(documents, None) is not None:
+                pending += 1
+        if exhausted:
+            pending += 1
+        delayed = None if exhausted else self.count_delayed_outcomes()
+        return {'status': 'partial' if pending or delayed or exhausted else 'ok',
+                'checked': checked, 'pending': pending, 'awaiting_close': awaiting_close,
+                'budget_exhausted': exhausted, 'delayed_over_24h': delayed,
+                'method': 'chronological-intervals-v1'}
+
     def check_outcomes(self):
+        if self.market != SPOT:
+            return self._check_futures_outcomes()
         checked, pending, awaiting_close = 0, 0, 0
         budget_exhausted = False
         as_of = stamp(self.clock())

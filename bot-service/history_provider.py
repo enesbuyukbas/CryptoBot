@@ -105,6 +105,13 @@ class BinanceHistoryProvider:
                     break
                 require(start <= at and (not trades or at >= millis(trades[-1].at)), 'Regressed trade time')
                 require(previous is None or a == previous + 1, 'Missing/repeated aggregate trade')
+                if previous_last is not None and first != previous_last + 1 and self.market != SPOT and cacheable:
+                    # Futures aggregate IDs may be consecutive while their raw
+                    # execution ranges are not. Verify the full closed minute
+                    # against raw IDs/counts instead of accepting partial evidence.
+                    result = self.raw_futures_trades(symbol, start, end, expected_count)
+                    self._remember_trades(key, expected_count, result)
+                    return result
                 require(previous_last is None or first == previous_last + 1, 'Missing underlying trades')
                 price = float(row['p'])
                 require(isfinite(price) and price > 0, 'Invalid trade price')
@@ -142,7 +149,9 @@ class BinanceHistoryProvider:
             require(isinstance(page, list) and len(page) <= 500, 'Invalid raw trade page')
             for row in page:
                 identity, at = row['id'], row['time']
-                require(type(identity) is int and identity == first, 'Missing/repeated raw trade')
+                # IDs can skip non-public executions. Strict forward progress plus
+                # the closed candle count establishes public-trade completeness.
+                require(type(identity) is int and identity >= first, 'Repeated/regressed raw trade')
                 require(type(at) is int and at >= 0 and (previous_time is None or at >= previous_time), 'Regressed raw trade time')
                 if at >= end:
                     require(len(result) == expected_count, 'Kline/raw trade count mismatch')
@@ -151,7 +160,9 @@ class BinanceHistoryProvider:
                 require(isfinite(price) and price > 0, 'Invalid raw trade price')
                 if at >= start: result.append(Trade(timestamp(at), price, identity))
                 first, previous_time = identity+1, at
-            if len(page) < 500:
+            # A short Futures page is not EOF: filtered IDs can reduce its size.
+            # Continue from the last returned ID until the time boundary or empty page.
+            if not page:
                 require(len(result) == expected_count, 'Kline/raw trade count mismatch')
                 return tuple(result)
         raise ValueError('Raw trade page budget exhausted; history remains pending')

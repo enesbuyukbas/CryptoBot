@@ -768,7 +768,7 @@ export class SignalTableComponent implements OnInit, OnDestroy {
     if (signal.contract) {
       const status = signal.contract.status;
       if (status === 'open' && !this.isActionable(signal)) return 'Awaiting result · validity ended';
-      if (status === 'open' && signal.contract.coverage.status === 'awaiting_close') return 'Open · awaiting candle close';
+      if (status === 'open' && signal.contract.coverage.status === 'awaiting_close') return 'Open';
       if (status === 'open' && signal.contract.coverage.status === 'gap') return 'Open · data gap';
       return {open: 'Open', tp_hit: 'TP Hit', sl_hit: 'SL Hit', expired: 'Expired',
         superseded: 'Superseded', ambiguous: 'Ambiguous'}[status];
