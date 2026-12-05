@@ -67,6 +67,7 @@ describe('Hero A09 metrics', () => {
     expect(element.querySelector('.mcap-change')!.textContent).toContain('—');
     expect(element.textContent).toContain('Çekilme:');
     expect(element.querySelector('a[href="https://alternative.me/crypto/fear-and-greed-index/"]')).toBeTruthy();
+    expect(element.querySelector('a[href="https://www.coingecko.com/en/api"]')?.textContent).toContain('Data provided by CoinGecko');
     expect(element.textContent).toContain('BTC+ETH Günlük RSI(14)');
     expect(element.textContent).toContain('30 gün');
   });
@@ -181,6 +182,7 @@ describe('Hero A09 metrics', () => {
     expect(component.market()?.stale).toBeTrue();
     document.dispatchEvent(new Event('visibilitychange'));
     for (const request of http.match(() => true)) request.flush({}, {status: 503, statusText: 'Unavailable'});
+    for (const request of http.match(r => r.url.startsWith('https://api.coingecko.com/'))) request.flush({}, {status: 503, statusText: 'Unavailable'});
     expect(component.market()?.value).toBe(45);
     expect(component.market()?.stale).toBeTrue();
     tick(5000); fixture.detectChanges();
@@ -213,6 +215,9 @@ describe('Hero A09 metrics', () => {
     const requests = http.match(() => true);
     tick(25_001);
     expect(requests.every(r => r.cancelled)).toBeTrue();
+    const publicRequests = http.match(r => r.url.startsWith("https://api.coingecko.com/"));
+    expect(publicRequests.length).toBe(2);
+    expect(publicRequests.every(r => r.cancelled)).toBeTrue();
     expect(component.loading()).toBeFalse();
     expect(component.error()).toBeTruthy();
     fixture.destroy(); tick(600_000); http.expectNone(() => true);

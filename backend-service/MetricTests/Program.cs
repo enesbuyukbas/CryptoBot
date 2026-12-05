@@ -151,14 +151,14 @@ await Test("market cap rejects negative value", async () => {
     using var http=Json(new {data=new {total_market_cap=new {usd=-1}}});
     await Reject(async()=>await new CoinGeckoGlobalClient(http,Clock()).GetGlobalMarketCapAsync(default));
 });
-await Test("retry is bounded to three attempts", async () => {
+await Test("429 defers immediately even with zero Retry-After", async () => {
     var calls=0;
     using var http=Http((_,_)=> {
         calls++; var response=new HttpResponseMessage(HttpStatusCode.TooManyRequests);
         response.Headers.RetryAfter=new(TimeSpan.Zero); return Task.FromResult(response);
     });
     await Reject(async()=> {using var doc=await MetricJson.GetAsync(http,"fixture",Clock(),default);});
-    Check(calls==3);
+    Check(calls==1);
 });
 await Test("long Retry-After is not shortened", async () => {
     var calls=0;
@@ -237,7 +237,27 @@ await Test("all controller failures use 503 without internal details",async()=> 
         Check(!JsonSerializer.Serialize(((ObjectResult)result.Result!).Value).Contains("sensitive"));
     }
 });
+await Test("429 without retry header is cached for five minutes", async () => {
+    var clock = Clock(); var cache = Cache(clock); int calls = 0;
+    using var http = Http((_,_)=> { calls++; return Task.FromResult(new HttpResponseMessage(HttpStatusCode.TooManyRequests)); });
+    async Task<MetricCard> Fetch(CancellationToken ct) { using var doc = await MetricJson.GetAsync(http,"global",clock,ct); return Card(); }
+    await Reject(async()=>await cache.GetAsync("marketCap",Fetch,default));
+    clock.Advance(TimeSpan.FromMinutes(4));
+    await Reject(async()=>await cache.GetAsync("marketCap",Fetch,default)); Check(calls==1);
+    clock.Advance(TimeSpan.FromMinutes(1));
+    await Reject(async()=>await cache.GetAsync("marketCap",Fetch,default)); Check(calls==2);
+});
 await Test("BIST index identity, session change, cache and partial failures", BistIndexChecks.Run);
+if (args.Contains("--live-gold")) await Test("real public spot-gold providers parse without database access", async () => {
+    using var http=new HttpClient { Timeout=TimeSpan.FromSeconds(15) };
+    foreach(var url in new[]{"https://api.gold-api.com/price/XAU","https://xaus.com/api/v1/spot?currency=USD&unit=oz"}) {
+        using var doc=JsonDocument.Parse(await http.GetStringAsync(url));
+        var quote=url.Contains("gold-api") ? BistMarketOverview.ParseGold(doc.RootElement,DateTimeOffset.UtcNow)
+            : BistMarketOverview.ParseGoldFallback(doc.RootElement,DateTimeOffset.UtcNow);
+        Check(quote.Value > 0 && quote.AsOf is not null && quote.Symbol=="XAUUSD");
+        Console.WriteLine($"Spot source {new Uri(url).Host}: value={quote.Value}, asOf={quote.AsOf:O}");
+    }
+});
 Console.WriteLine($"Total: {passed} passed. Exit code: {Environment.ExitCode}");
 
 sealed class Handler(Func<HttpRequestMessage,CancellationToken,Task<HttpResponseMessage>> respond) : HttpMessageHandler {
