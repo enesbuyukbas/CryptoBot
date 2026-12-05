@@ -146,7 +146,7 @@ def validate_contract(c):
     elif coverage["status"] in ("complete", "awaiting_close"):
         require(through is not None and not coverage["gaps"], "Incomplete history")
         if coverage["status"] == "awaiting_close":
-            require(c['market'] == 'usdt_perpetual' and c['status'] == 'open', 'Invalid close wait')
+            require(c['market'] in ('spot', 'usdt_perpetual') and c['status'] == 'open', 'Invalid close wait')
     else:
         require(bool(coverage["gaps"]), "Missing gap intervals")
     cursor = through or start
@@ -172,12 +172,21 @@ def validate_contract(c):
     if out["observedAt"] is not None:
         require(utc(out["observedAt"]) >= ended, "Observed quote before event")
         number(out["observedPrice"], positive=True)
+    candle_touch = out["reason"] in ("target_touched_1m", "stop_touched_1m")
     if c["status"] != "ambiguous":
-        require(coverage["status"] == "complete" and through >= ended and out["uncertainInterval"] is None, "Terminal result needs contiguous coverage")
+        require(coverage["status"] == "complete" and through >= ended and (candle_touch or out["uncertainInterval"] is None), "Terminal result needs contiguous coverage")
     if c["status"] in ("tp_hit", "sl_hit"):
-        require(ended < deadline and out["touchAt"] == c["endedAt"], "Invalid first touch time")
+        if candle_touch:
+            interval = out['uncertainInterval']
+            fields(interval, 'from to')
+            left = utc(interval['from'])
+            require(start <= left and left.second == 0 and left.microsecond == 0 and
+                    utc(interval['to']) == ended and ended-left == timedelta(minutes=1) and
+                    out['touchAt'] is None, 'Invalid minute touch evidence')
+        else:
+            require(ended < deadline and out["touchAt"] == c["endedAt"], "Invalid first touch time")
         require(out["touchPrice"] == (tp if c["status"] == "tp_hit" else sl), "Invalid touch level")
-        require(out["reason"] == ("target_touched" if c["status"] == "tp_hit" else "stop_touched"), "Invalid touch reason")
+        require(out["reason"] == (("target_touched" if c["status"] == "tp_hit" else "stop_touched") + ("_1m" if candle_touch else "")), "Invalid touch reason")
     else:
         require(out["touchAt"] is None and out["touchPrice"] is None, "Invented touch")
     if c["status"] == "superseded":
@@ -191,7 +200,9 @@ def validate_contract(c):
         interval = out["uncertainInterval"]
         fields(interval, "from to")
         require(start <= utc(interval["from"]) < utc(interval["to"]) == ended, "Invalid uncertain interval")
-        if out["reason"] == "double_touch":
+        if out["reason"] == "partial_candle_touch":
+            require(ended-utc(interval['from']) < timedelta(minutes=1), 'Partial candle must be shorter than a minute')
+        if out["reason"] in ("double_touch", "partial_candle_touch"):
             require(coverage["status"] == "complete" and through >= ended, "Incomplete double touch evidence")
         else:
             require(out["reason"] == "unrecoverable_gap" and coverage["status"] == "gap", "Invalid ambiguous reason")

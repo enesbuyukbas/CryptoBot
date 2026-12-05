@@ -66,7 +66,7 @@ class V1PipelineTests(unittest.TestCase):
         market.mode = 'sl_then_tp'
         self.now += timedelta(minutes=2)
         self.assertEqual(pipeline.check_outcomes()['checked'], 1)
-        self.assertEqual(self.db.signal_v1.find_one({'_id': future['_id']})['contract']['status'], 'sl_hit')
+        self.assertEqual(self.db.signal_v1.find_one({'_id': future['_id']})['contract']['status'], 'ambiguous')
         self.assertEqual(self.db.signal_v1.find_one({'_id': spot_before['_id']}), spot_before)
         self.assertTrue(any(p.endswith('/fapi/v2/ticker/price') for p in paths))
 
@@ -128,7 +128,7 @@ class V1PipelineTests(unittest.TestCase):
         self.now += timedelta(minutes=2)
         self.pipeline.initialize()
         self.assertEqual(self.pipeline.check_outcomes()['status'], 'ok')
-        self.assertEqual(self.db.signal_v1.find_one()['contract']['status'], 'sl_hit')
+        self.assertEqual(self.db.signal_v1.find_one()['contract']['status'], 'ambiguous')
         with patch('repository.get_db', return_value=self.db):
             with self.assertRaises(RuntimeError): init_indexes()
             self.assertFalse(save_signal_if_new(self.analysis))
@@ -218,7 +218,7 @@ class V1PipelineTests(unittest.TestCase):
         self.pipeline.initialize()
         self.assertEqual(self.pipeline.check_outcomes()['status'],'ok')
         result=self.db.signal_v1.find_one()
-        self.assertEqual(result['contract']['status'],'sl_hit')
+        self.assertEqual(result['contract']['status'],'ambiguous')
         self.assertIn('retentionUntilDate',result)
         self.assertEqual(self.db.signals.count_documents({}),0)
         self.assertFalse(any('expireAfterSeconds' in i for i in self.db.signals.list_indexes()))
@@ -271,8 +271,13 @@ class V1PipelineTests(unittest.TestCase):
         self.assertIsNone(waiting['contract']['outcome'])
         self.assertEqual(SignalMigration(self.db).inspect(now=stamp(self.now))['blockers'],[])
         self.market.mode = 'quiet'
-        self.pipeline.check_outcomes()
-        self.assertEqual(self.db.signal_v1.find_one({'_id':old['_id']})['contract']['status'],'expired')
+        with patch.object(self.pipeline.repo, 'commit_evaluation', wraps=self.pipeline.repo.commit_evaluation) as commit:
+            self.pipeline.check_outcomes()
+        # Zero-day expiry may be collected by the real TTL monitor immediately.
+        committed = [call.args[2] for call in commit.call_args_list if call.args[0] == str(old['_id'])]
+        self.assertEqual([c['status'] for c in committed], ['expired'])
+        remaining = self.db.signal_v1.find_one({'_id':old['_id']})
+        if remaining is not None:self.assertEqual(remaining['contract']['status'],'expired')
         self.assertEqual(self.pipeline.repo.get_active(old['contract'])['_id'],active['_id'])
 
     def test_complete_same_interval_skips_writes_but_new_time_is_checked(self):
@@ -284,7 +289,7 @@ class V1PipelineTests(unittest.TestCase):
             self.assertEqual(self.pipeline.check_outcomes()['checked'], 0)
         self.assertEqual(self.db.signal_v1.find_one(), before)
         self.assertEqual(self.db.signal_scopes_v1.find_one(), scope_before)
-        self.now += timedelta(seconds=1)
+        self.now += timedelta(minutes=1)
         self.assertEqual(self.pipeline.check_outcomes()['checked'], 1)
         self.assertGreater(self.db.signal_v1.find_one()['revision'], before['revision'])
 
@@ -344,8 +349,8 @@ class V1PipelineTests(unittest.TestCase):
     def test_concurrent_checkpoint_keeps_revision_guard(self):
         self.pipeline.save_analysis(self.analysis, self.calculated)
         resolve = self.pipeline.resolve
-        def competing(document):
-            result = resolve(document)
+        def competing(document, **kwargs):
+            result = resolve(document, **kwargs)
             self.pipeline.repo.commit_evaluation(str(document['_id']), document['revision'], result)
             return result
         with patch.object(self.pipeline, 'resolve', side_effect=competing):
@@ -362,27 +367,48 @@ class V1PipelineTests(unittest.TestCase):
         self.assertEqual(report['pending'], 0)
         self.assertEqual(report['delayed_over_24h'], 0)
         coverage = self.db.signal_v1.find_one()['contract']['coverage']
-        self.assertEqual(coverage['checkedThrough'], stamp(self.now))
+        self.assertEqual(coverage['checkedThrough'], stamp(self.now.replace(second=0,microsecond=0)))
+        self.assertEqual(coverage['status'],'awaiting_close')
         self.assertEqual(coverage['gaps'], [])
         self.assertEqual(self.pipeline.check_outcomes()['checked'], 0)
-        self.now += timedelta(milliseconds=1)
+        self.now += timedelta(minutes=1)
         self.assertEqual(self.pipeline.check_outcomes()['checked'], 1)
 
-    def test_real_one_millisecond_unchecked_tail_remains_pending(self):
+    def test_one_millisecond_unclosed_tail_does_not_report_missing_history(self):
         self.now = self.now.replace(microsecond=123456)
         self.pipeline.save_analysis(self.analysis, self.calculated)
         self.now += timedelta(minutes=2)
         resolve = self.pipeline.resolve
-        def short_prefix(document):
+        def short_prefix(document, **kwargs):
             target = self.now
             try:
                 self.now -= timedelta(milliseconds=1)
-                return resolve(document)
+                return resolve(document, **kwargs)
             finally:
                 self.now = target
         with patch.object(self.pipeline, 'resolve', side_effect=short_prefix):
             report = self.pipeline.check_outcomes()
-        self.assertEqual(report['status'], 'partial')
-        self.assertEqual(report['pending'], 1)
-        self.assertEqual(self.db.signal_v1.find_one()['contract']['coverage']['status'], 'complete')
+        self.assertEqual(report['status'], 'ok')
+        self.assertEqual(report['pending'], 0)
+        self.assertEqual(self.db.signal_v1.find_one()['contract']['coverage']['status'], 'awaiting_close')
         self.assertEqual(self.pipeline.check_outcomes()['status'], 'ok')
+
+    def test_followup_skips_completed_work_but_checks_new_signal_and_next_run_resumes(self):
+        from copy import deepcopy
+        self.pipeline.save_analysis(self.analysis,self.calculated)
+        self.now += timedelta(minutes=2)
+        self.assertEqual(self.pipeline.check_outcomes()['checked'],1)
+        old=self.db.signal_v1.find_one()
+        self.now += timedelta(minutes=1)
+        analysis=deepcopy(self.analysis);analysis['symbol']='NEWUSDT'
+        self.pipeline.save_analysis(analysis,self.calculated)
+        new=self.db.signal_v1.find_one({'contract.symbol':'NEWUSDT'})
+        self.now += timedelta(minutes=1)
+        result=self.pipeline.check_outcomes(followup=True)
+        self.assertEqual(result['checked'],1)
+        self.assertEqual(self.db.signal_v1.find_one({'_id':old['_id']}),old)
+        updated=self.db.signal_v1.find_one({'_id':new['_id']})
+        self.assertGreater(updated['revision'],new['revision'])
+        self.assertGreater(updated['contract']['coverage']['checkedThrough'],new['contract']['entry']['observedAt'])
+        self.now += timedelta(minutes=1)
+        self.assertEqual(self.pipeline.check_outcomes()['checked'],2)

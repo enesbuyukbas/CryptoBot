@@ -255,7 +255,7 @@ class BinanceHistoryProvider:
                     intervals.append(Interval(timestamp(cursor), timestamp(finish), trades=trades))
                     # Verified chronological trades already settle the outcome.
                     # Later minutes cannot change which level was touched first.
-                    if self.market != SPOT and any(t.price <= low_level or t.price >= high_level for t in trades):
+                    if any(t.price <= low_level or t.price >= high_level for t in trades):
                         break
                 cursor = finish
         except DeadlineExceeded as exc:

@@ -2,7 +2,8 @@
 
 Intervals/checkpoints use [start, end). Trade timestamps are UTC milliseconds.
 The provider must attest completeness, including pagination, before supplying
-trades. OHLC alone proves absence of a touch, never an exact touch timestamp.
+trades. Explicit closed-minute OHLC can prove a single-level touch within a
+minute, never an exact touch timestamp; legacy OHLC stays conservative.
 No environment, live client, scheduler or legacy record access occurs here.
 """
 from copy import deepcopy
@@ -31,6 +32,7 @@ class Interval:
     low: float | None = None
     high: float | None = None
     unrecoverable: bool = False
+    closed_minute: bool = False
 
 
 @dataclass(frozen=True)
@@ -40,6 +42,7 @@ class History:
     symbol: str
     intervals: tuple[Interval, ...]
     awaiting_close_from: str | None = None
+    failure_reason: str | None = None
 
 
 def stamp(value):
@@ -50,6 +53,12 @@ def _validate_interval(item, now):
     require(isinstance(item, Interval), 'Expected a history interval')
     require(utc(item.start) < utc(item.end) <= now, 'Invalid or unfinished history interval')
     require(type(item.unrecoverable) is bool, 'Invalid missing-history classification')
+    require(type(item.closed_minute) is bool, 'Invalid candle evidence flag')
+    if item.closed_minute:
+        left, right = utc(item.start), utc(item.end)
+        require(left.second == 0 and left.microsecond == 0 and right-left == timedelta(minutes=1)
+                and item.trades is None and item.low is not None and item.high is not None
+                and not item.unrecoverable, 'Expected a complete closed minute')
     if item.trades is not None:
         require(not item.unrecoverable and item.low is None and item.high is None,
                 'Trade evidence cannot also be OHLC or a gap')
@@ -116,10 +125,10 @@ def evaluate(contract, history, *, through, evaluated_at, replacement=None):
     coverage = result['coverage']
     coverage.update(status='complete', checkedThrough=stamp(cursor), gaps=[])
 
-    def finish(status, end, reason, *, touch=None, uncertain=None):
+    def finish(status, end, reason, *, touch=None, uncertain=None, exact=True):
         result.update(status=status, endedAt=stamp(end), resolvedAt=evaluated_at,
                       retentionUntil=stamp(end + timedelta(days=retention_days(contract['timeframe'], status))))
-        result['outcome'] = dict(touchAt=stamp(end) if touch is not None else None,
+        result['outcome'] = dict(touchAt=stamp(end) if touch is not None and exact else None,
             touchPrice=touch, observedAt=None, observedPrice=None, uncertainInterval=uncertain,
             reason=reason, supersededBySignalId=replacement['signalId'] if status == 'superseded' else None)
         validate_evaluation(contract, result)
@@ -152,6 +161,16 @@ def evaluate(contract, history, *, through, evaluated_at, replacement=None):
                 return gap(end, item.unrecoverable)
             target, stop = touches(item.low, item.high)
             if target or stop:
+                if item.closed_minute:
+                    coverage['checkedThrough'] = stamp(end)
+                    window = {'from': stamp(cursor), 'to': stamp(end)}
+                    if left != cursor or right != end:
+                        return finish('ambiguous', end, 'partial_candle_touch', uncertain=window)
+                    if target and stop:
+                        return finish('ambiguous', end, 'double_touch', uncertain=window)
+                    return finish('tp_hit' if target else 'sl_hit', end,
+                                  'target_touched_1m' if target else 'stop_touched_1m',
+                                  touch=tp if target else sl, uncertain=window, exact=False)
                 # A candle crossing entry/deadline cannot locate the movement
                 # in the eligible subinterval; request finer evidence.
                 if left != cursor or right != end:
@@ -191,7 +210,7 @@ def evaluate(contract, history, *, through, evaluated_at, replacement=None):
         # Any missing prefix above remains a real gap.
         if history.awaiting_close_from is not None and cursor == utc(history.awaiting_close_from):
             minute = cursor.replace(second=0, microsecond=0)
-            require(history.market == 'usdt_perpetual' and
+            require(history.market in ('spot', 'usdt_perpetual') and
                     minute <= now < minute + timedelta(minutes=1), 'Invalid unfinished minute')
             coverage.update(status='awaiting_close', checkedThrough=stamp(cursor), gaps=[])
             validate_evaluation(contract, result)

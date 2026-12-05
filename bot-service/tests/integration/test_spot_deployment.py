@@ -31,6 +31,8 @@ class SpotDeploymentTests(unittest.TestCase):
     test_spot_revision_guard_preserved = (
         shared.V1PipelineTests.test_concurrent_checkpoint_keeps_revision_guard)
 
+    test_followup_prioritizes_new_records = shared.V1PipelineTests.test_followup_skips_completed_work_but_checks_new_signal_and_next_run_resumes
+
     def test_foreign_replacement_rejected_before_history_request(self):
         self.pipeline.save_analysis(self.analysis, self.calculated)
         spot = self.db.signal_v1.find_one()
@@ -59,16 +61,17 @@ class SpotDeploymentTests(unittest.TestCase):
         before = self.db.signal_v1.find_one()
         ticks = [0.0]
         parent = WorkBudget(235, clock=lambda: ticks[0])
-        def slow_history(document):
+        def slow_history(document, **kwargs):
             ticks[0] += 61
             checkpoint()
-        with parent.activate(), patch.object(self.pipeline, 'resolve', side_effect=slow_history):
+        phase=parent.child(60)
+        with phase.activate(), patch.object(self.pipeline, 'resolve', side_effect=slow_history):
             result = self.pipeline.check_outcomes()
             self.assertTrue(result['budget_exhausted'])
             self.assertEqual(result['checked'], 0)
-            self.assertIs(current_budget(), parent)
+            self.assertIs(current_budget(), phase)
             self.assertEqual(parent.remaining(), 174)
-            checkpoint()
+        with parent.activate(): checkpoint()
         self.assertEqual(self.db.signal_v1.find_one(), before)
 
     def test_concurrent_terminal_result_does_not_abort_queue(self):
@@ -81,3 +84,10 @@ class SpotDeploymentTests(unittest.TestCase):
         self.assertEqual(result['pending'], 1)
         self.assertEqual(result['status'], 'partial')
         self.assertEqual(self.db.signal_v1.find_one(), before)
+
+    def test_runner_phase_is_not_divided_a_second_time(self):
+        from work_budget import WorkBudget, current_budget
+        parent=WorkBudget(235)
+        phase=parent.child(60)
+        with phase.activate(), patch.dict(self.pipeline.check_outcomes.__globals__, check_minute_outcomes=lambda pipeline:self.assertIs(current_budget(),phase)):
+            self.pipeline.check_outcomes()

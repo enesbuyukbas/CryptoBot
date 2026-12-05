@@ -226,6 +226,14 @@ class WorkflowTests(unittest.TestCase):
             main.handler({'timeframe': '1h'}, SimpleNamespace(get_remaining_time_in_millis=lambda: 15000))
             run.assert_called_once_with('1h', seconds=13, market='spot')
 
+    def test_verification_budget_stays_below_lambda_deadline_for_both_markets(self):
+        for market in ('spot','usdt_perpetual'):
+            for remaining,expected in [(300000,290),(240000,238),(15000,13)]:
+                with patch.object(main,'execute_run',return_value={}) as run:
+                    main.handler({'timeframe':'15m','market':market},
+                        SimpleNamespace(get_remaining_time_in_millis=lambda:remaining))
+                    run.assert_called_once_with('15m',seconds=expected,market=market)
+
     def test_one_mongo_client_for_concurrent_workers_without_ping_per_access(self):
         with patch.object(repository, '_client', None), patch.object(repository, 'MongoClient') as factory:
             with ThreadPoolExecutor(max_workers=10) as pool:

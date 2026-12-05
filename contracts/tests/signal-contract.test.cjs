@@ -76,7 +76,7 @@ test('market and quote source must agree; spot fixture identities remain unchang
   }
 });
 
-test('candle closure waiting is an open Futures checkpoint without missing history', () => {
+test('candle closure waiting is an open Binance checkpoint without missing history', () => {
   const c = copy(examples.open);
   c.market = 'usdt_perpetual';
   c.entry.source = 'binance_usdt_perpetual_ticker';
@@ -88,7 +88,7 @@ test('candle closure waiting is an open Futures checkpoint without missing histo
   assert.throws(() => assertContract(c));
   const spot = copy(examples.open);
   spot.coverage = { ...c.coverage, checkedThrough: spot.entry.observedAt };
-  assert.throws(() => assertContract(spot));
+  assertContract(spot);
 });
 
 function observationId(signal, observation) {
@@ -133,7 +133,7 @@ function assertContract(signal) {
     assert.notEqual(coverage.checkedThrough, null);
     assert.equal(coverage.gaps.length, 0);
     if (coverage.status === 'awaiting_close') {
-      assert.equal(signal.market, 'usdt_perpetual');
+      assert.ok(['spot','usdt_perpetual'].includes(signal.market));
       assert.equal(signal.status, 'open');
     }
   } else {
@@ -156,16 +156,25 @@ function assertContract(signal) {
   if (outcome.observedAt !== null) {
     assert.ok(time(outcome.observedAt) >= time(signal.endedAt));
   }
+  const candleTouch = ['target_touched_1m','stop_touched_1m'].includes(outcome.reason);
   if (signal.status !== 'ambiguous') {
     assert.equal(coverage.status, 'complete');
     assert.ok(time(coverage.checkedThrough) >= time(signal.endedAt));
-    assert.equal(outcome.uncertainInterval, null);
+    if (!candleTouch) assert.equal(outcome.uncertainInterval, null);
   }
   if (['tp_hit', 'sl_hit'].includes(signal.status)) {
-    assert.ok(time(signal.endedAt) < time(signal.validUntil));
-    assert.equal(outcome.touchAt, signal.endedAt);
+    if (candleTouch) {
+      assert.equal(outcome.touchAt,null);
+      assert.equal(outcome.uncertainInterval.to,signal.endedAt);
+      assert.equal(time(outcome.uncertainInterval.to)-time(outcome.uncertainInterval.from),60000);
+      assert.equal(time(outcome.uncertainInterval.from)%60000,0);
+      assert.ok(time(outcome.uncertainInterval.from)>=time(entry.observedAt));
+    } else {
+      assert.ok(time(signal.endedAt) < time(signal.validUntil));
+      assert.equal(outcome.touchAt,signal.endedAt);
+    }
     assert.equal(outcome.touchPrice, signal.status === 'tp_hit' ? levels.targetPrice : levels.stopLoss);
-    assert.equal(outcome.reason, signal.status === 'tp_hit' ? 'target_touched' : 'stop_touched');
+    assert.equal(outcome.reason, (signal.status === 'tp_hit' ? 'target_touched' : 'stop_touched')+(candleTouch?'_1m':''));
     assert.equal(outcome.supersededBySignalId, null);
   } else {
     assert.equal(outcome.touchAt, null);
@@ -186,8 +195,8 @@ function assertContract(signal) {
       assert.ok(time(outcome.uncertainInterval.from) >= time(entry.observedAt));
       assert.ok(time(outcome.uncertainInterval.to) > time(outcome.uncertainInterval.from));
       assert.equal(outcome.uncertainInterval.to, signal.endedAt);
-      assert.ok(['double_touch', 'unrecoverable_gap'].includes(outcome.reason));
-      if (outcome.reason === 'double_touch') {
+      assert.ok(['double_touch', 'unrecoverable_gap','partial_candle_touch'].includes(outcome.reason));
+      if (['double_touch','partial_candle_touch'].includes(outcome.reason)) {
         assert.equal(coverage.status, 'complete');
         assert.ok(time(coverage.checkedThrough) >= time(signal.endedAt));
       } else {
@@ -374,3 +383,13 @@ test('unknown schema version and invented legacy contract are rejected', () => {
   assert.equal(validateResponse({ ...responses.legacyAfter, contract: examples.open }), false);
   assert.equal(validateResponse({ ...responses.legacyAfter, recordClass: 'contract_v1' }), false);
 });
+
+ test('minute touch exposes an interval instead of a fabricated exact timestamp', () => {
+  const c=copy(examples.tp_hit);
+  c.outcome.reason='target_touched_1m';
+  c.outcome.touchAt=null;
+  c.outcome.uncertainInterval={from:new Date(time(c.endedAt)-60000).toISOString(),to:c.endedAt};
+  assertContract(c);
+  c.outcome.touchAt=c.endedAt;
+  assert.throws(()=>assertContract(c));
+ });

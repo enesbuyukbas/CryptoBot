@@ -72,100 +72,39 @@ def resolution(c, status='tp_hit', replacement=None):
 
 
 class RepositoryIntegrationTests(unittest.TestCase):
-    def test_futures_resume_survives_new_pipeline_and_cas_cleans_terminal_state(self):
+    def test_candle_reconciliation_retires_raw_progress_and_preserves_other_market(self):
         from v1_pipeline import V1Pipeline
         from test_market_isolation import futures_contract
-        from history_provider import millis
         from outcome_evaluator import EVALUATION_VERSION
-        spot = candidate(symbol='SPOTUSDT')
-        self.repo.record_observation(spot)
-        spot_before = self.repo.get_active(spot)
-        c = futures_contract(candidate())
-        c['evaluationVersion'] = EVALUATION_VERSION
-        self.repo.record_observation(c)
-        start = millis(c['entry']['observedAt']); end = start + 60000
-        price = c['entry']['price']; target = c['entry']['levels']['targetPrice']
-        raw = [dict(id=i, time=start+i, price=str(target if i == 5 else price)) for i in range(1001)]
-        raw.append(dict(id=1001, time=end, price=str(price)))
-        offsets = []
-        def get(path, params):
-            if path.endswith('klines'):
-                return [[start,price,target,price,price,'1',end-1,'1',1001]]
-            if path.endswith('aggTrades'):
-                return [dict(a=1,f=0,l=0,T=start,p=str(price))]
-            offsets.append(params['fromId'])
-            return [r for r in raw if r['id'] >= params['fromId']][:500]
-        saved = None
-        for expected in (500, 1000, None):
-            pipeline = V1Pipeline(self.db,get,'a'*40,clock=lambda:self.now,market='usdt_perpetual')
-            pipeline.repo.initialize()
-            pipeline.history._trade_weight_remaining = 240
-            report = pipeline.check_outcomes()
-            self.assertEqual(report['checked'],1)
-            saved = self.db.signal_v1.find_one({'_id':ObjectId(c['signalId'])})
-            if expected:
-                self.assertIsNotNone(saved['outcomeVerification']['progress'], saved['outcomeVerification'])
-                self.assertEqual(saved['outcomeVerification']['progress']['count'],expected)
-                self.assertEqual(saved['outcomeVerification']['reason'],'request_budget')
-                self.assertEqual(saved['contract']['status'],'open')
-                with self.assertRaises(StaleRevision):
-                    self.repo.commit_evaluation(c['signalId'],saved['revision']-1,saved['contract'],
-                        verification={'reason':'time_budget','progress':None})
-                self.assertEqual(self.db.signal_v1.find_one({'_id':saved['_id']}),saved)
-            else:
-                self.assertEqual(saved['contract']['status'],'tp_hit')
-                self.assertNotIn('outcomeVerification',saved)
-        self.assertEqual(offsets,[0,500,1000])
-        self.assertEqual(self.repo.get_active(spot),spot_before)
-        with self.assertRaises(ContractError):
-            self.repo.commit_evaluation(spot['signalId'],spot_before['revision'],spot_before['contract'],
-                verification={'reason':'time_budget','progress':None})
-
-    def test_futures_quota_finishes_checkpoint_and_advances_new_signal_in_same_run(self):
-        from v1_pipeline import V1Pipeline
-        from test_market_isolation import futures_contract
         from history_provider import millis
-        from outcome_evaluator import EVALUATION_VERSION
-        spot = candidate(symbol='SPOTUSDT')
-        self.repo.record_observation(spot)
-        before = self.repo.get_active(spot)
-        old = futures_contract(candidate(symbol='OLDUSDT'))
-        old['evaluationVersion'] = EVALUATION_VERSION
-        self.repo.record_observation(old)
-        start = millis(old['entry']['observedAt']); end = start+60000
-        price = old['entry']['price']; target = old['entry']['levels']['targetPrice']
-        raw = [dict(id=i,time=start+i,price=str(target if i==5 else price)) for i in range(1001)]
-        raw.append(dict(id=1001,time=end,price=str(price)))
-        offsets=[]
-        def get(path, params):
-            if path.endswith('klines'):
-                return [[start,price,target,price,price,'1',end-1,'1',1001]]
-            if path.endswith('aggTrades'):
-                return [dict(a=1,f=0,l=0,T=start,p=str(price))]
-            offsets.append((params['symbol'],params['fromId']))
-            return [r for r in raw if r['id']>=params['fromId']][:500]
-        def pipeline():
-            value=V1Pipeline(self.db,get,'a'*40,clock=lambda:self.now,market='usdt_perpetual')
-            value.repo.initialize()
-            return value
-        first=pipeline(); first.history._trade_weight_remaining=240
-        first.check_outcomes()
-        fresh=futures_contract(candidate(symbol='FRESHUSDT'))
-        fresh['evaluationVersion']=EVALUATION_VERSION
-        self.repo.record_observation(fresh)
-        second=pipeline(); report=second.check_outcomes()
+        spot=candidate(symbol='SPOTUSDT');self.repo.record_observation(spot)
+        before=self.repo.get_active(spot)
+        rows=[]
+        for symbol in ('OLDUSDT','FRESHUSDT'):
+            c=futures_contract(candidate(symbol=symbol));c['evaluationVersion']=EVALUATION_VERSION
+            self.repo.record_observation(c);rows.append(c)
+        c=rows[0]
+        self.repo.commit_evaluation(c['signalId'],1,c,verification={'reason':'request_budget','progress':{'key':'old-minute','count':500}})
+        start=millis(c['entry']['observedAt']);price=c['entry']['price'];target=c['entry']['levels']['targetPrice']
+        calls=[]
+        def get(path,params):
+            calls.append(path);self.assertTrue(path.endswith('klines'))
+            return [[t,price,target if t==start else price,price,price,1,t+59999,1,100000]
+                    for t in range(params['startTime'],params['endTime']+1,60000)]
+        p=V1Pipeline(self.db,get,'a'*40,clock=lambda:self.now,market='usdt_perpetual')
+        p.repo.initialize()
+        report=p.check_outcomes()
         self.assertEqual(report['checked'],2)
-        finished=self.repo.get_signal(old['signalId'])
-        self.assertEqual(finished['contract']['status'],'tp_hit')
-        self.assertNotIn('outcomeVerification',finished)
-        completed=self.repo.get_signal(fresh['signalId'])
-        self.assertEqual(completed['contract']['status'],'tp_hit')
-        self.assertNotIn('outcomeVerification',completed)
-        self.assertEqual(report['pending'],0)
-        self.assertEqual(offsets,[('OLDUSDT',0),('OLDUSDT',500),('OLDUSDT',1000),
-                                  ('FRESHUSDT',0),('FRESHUSDT',500),('FRESHUSDT',1000)])
+        for c in rows:
+            doc=self.repo.get_signal(c['signalId'])
+            self.assertEqual(doc['contract']['status'],'tp_hit')
+            self.assertIsNone(doc['contract']['outcome']['touchAt'])
+            self.assertNotIn('outcomeVerification',doc)
+            with self.assertRaises(TerminalStateError):
+                self.repo.commit_evaluation(c['signalId'],doc['revision'],c)
+        self.assertEqual(len(calls),2)
         self.assertEqual(self.repo.get_active(spot),before)
-        self.assertEqual(self.repo.signals.count_documents({}),3)
+        self.assertEqual(p.check_outcomes()['checked'],0)
 
     def test_futures_healthy_close_wait_removes_redundant_metadata(self):
         from test_market_isolation import futures_contract

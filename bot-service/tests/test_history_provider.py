@@ -154,3 +154,23 @@ class HistoryProviderTests(unittest.TestCase):
         self.assertLessEqual(len(provider._trades),2)
         self.assertEqual(provider._trade_count,sum(len(value[1]) for value in provider._trades.values()))
         self.assertLessEqual(provider._trade_count,4)
+
+    def test_spot_stops_after_verified_hit_without_loading_later_trade_minutes(self):
+        c = self.contract()
+        start = millis(c['entry']['observedAt'])
+        end = start + 5 * 60000
+        target = c['entry']['levels']['targetPrice']
+        calls = []
+        def get(path, params):
+            if path.endswith('klines'):
+                return [[t, c['entry']['price'], target, c['entry']['price'], target,
+                         '1', t+59999, '1', 1] for t in range(start, end, 60000)]
+            calls.append(params)
+            if len(calls) > 1:
+                raise AssertionError('A resolved signal fetched another minute')
+            return [dict(a=1, f=1, l=1, T=start+1, p=str(target))]
+        h = BinanceHistoryProvider(get).load(c, through=timestamp(end))
+        result = evaluate(c, h, through=timestamp(end), evaluated_at=timestamp(end))
+        self.assertEqual(result['status'], 'tp_hit')
+        self.assertEqual(result['outcome']['touchAt'], timestamp(start+1))
+        self.assertEqual(len(calls), 1)

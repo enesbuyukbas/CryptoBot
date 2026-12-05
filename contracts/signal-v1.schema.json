@@ -85,7 +85,7 @@
             "observedAt": { "$ref": "#/definitions/nullableUtc" },
             "observedPrice": { "anyOf": [{ "$ref": "#/definitions/positive" }, { "type": "null" }] },
             "uncertainInterval": { "anyOf": [{ "$ref": "#/definitions/interval" }, { "type": "null" }] },
-            "reason": { "enum": ["target_touched", "stop_touched", "direction_changed", "strategy_changed", "validity_elapsed", "double_touch", "unrecoverable_gap"] },
+            "reason": { "enum": ["target_touched", "stop_touched", "target_touched_1m", "stop_touched_1m", "partial_candle_touch", "direction_changed", "strategy_changed", "validity_elapsed", "double_touch", "unrecoverable_gap"] },
             "supersededBySignalId": { "anyOf": [{ "$ref": "#/definitions/signalId" }, { "type": "null" }] }
           }
         }

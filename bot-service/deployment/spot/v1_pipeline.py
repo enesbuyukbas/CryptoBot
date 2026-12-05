@@ -1,18 +1,18 @@
 """Spot-only deployment compatibility pipeline.
 
-Based on release 122ab29; keep its runtime dependencies and outcome behavior.
-Market isolation and bounded outcome reconciliation are backported without
-bringing in Futures provider or analysis changes.
+Keep the legacy Spot analysis/runtime boundary while sharing bounded
+closed-minute reconciliation with the current Spot/Futures pipeline.
 """
 from datetime import datetime, timedelta, timezone
 import re
 from contract_candidate import build_candidate, strategy_definition
-from contract_repository import ContractRepository, StaleRevision, TerminalStateError
-from history_provider import BinanceHistoryProvider
+from contract_repository import ContractRepository, StaleRevision
+from minute_history import MinuteHistoryProvider
+from outcome_queue import check_minute_outcomes
 from outcome_evaluator import evaluate, stamp
 from signal_contract import require, utc, TERMINAL, require_fresh_analysis
 from runtime_schema import validate_retention_indexes
-from work_budget import checkpoint, current_budget, WorkBudget, DeadlineExceeded
+from work_budget import checkpoint, current_budget, WorkBudget
 
 
 class V1Pipeline:
@@ -21,7 +21,8 @@ class V1Pipeline:
                 'SIGNAL_IMPLEMENTATION_REVISION must identify the deployed source commit')
         self.clock = clock or (lambda: datetime.now(timezone.utc))
         self.repo = ContractRepository(database, clock=self.clock)
-        self.history = BinanceHistoryProvider(get_json)
+        self.market = "spot"
+        self.history = MinuteHistoryProvider(get_json, clock=self.clock)
         self.get_json = get_json
         self.strategy = strategy_definition(revision)
 
@@ -35,7 +36,7 @@ class V1Pipeline:
             ('contract.validUntil', 1)], name='v1_active_validity')
         self.repo.signals.create_index([('contract.status', 1), ('lastEvaluationAttemptAt', 1), ('_id', 1)], name='v1_evaluation_queue')
 
-    def resolve(self, document, *, replacement=None):
+    def resolve(self, document, *, replacement=None, verification=None, as_of=None):
         contract = document['contract']
         require(contract.get('venue') == 'binance' and contract.get('market') == 'spot',
                 'Spot pipeline cannot process another market')
@@ -43,59 +44,26 @@ class V1Pipeline:
             require(replacement.get('venue') == 'binance' and replacement.get('market') == 'spot',
                     'Spot replacement cannot use another market')
         cursor = utc(contract['coverage']['checkedThrough'] or contract['entry']['observedAt'])
-        now = self.clock()
+        now = min(self.clock(), utc(as_of)) if as_of else self.clock()
         through = min(now, utc(contract['validUntil']), cursor + timedelta(minutes=500))
         if replacement:
             through = min(through, utc(replacement['entry']['observedAt']))
         # Known gaps can span a previous larger window. Never shorten that retry.
         if contract['coverage']['gaps']:
             through = max(through, utc(contract['coverage']['gaps'][-1]['to']))
-        history = self.history.load(contract, through=stamp(through))
+        parent = current_budget()
+        if parent:
+            parent.check(1)
+        evidence = parent.child(min(5, parent.remaining() - 1)) if parent else WorkBudget(5)
+        with evidence.activate():
+            history = self.history.load(contract, through=stamp(through), allow_partial_on_deadline=True, as_of=stamp(now))
+        if verification is not None:
+            verification.update(reason=history.failure_reason, progress=None)
         return evaluate(contract, history, through=stamp(through), evaluated_at=stamp(now), replacement=replacement)
 
-    def check_outcomes(self):
-        progress = {'checked': 0, 'pending': 0}
-        parent = current_budget()
-        phase = parent.child(min(60, parent.remaining() / 3)) if parent else WorkBudget(60)
-        exhausted = False
-        try:
-            with phase.activate():
-                self._check_spot_outcomes(progress)
-        except DeadlineExceeded:
-            exhausted = True
-            progress['pending'] += 1
-        # Restore the invocation budget before counting and starting new scans.
-        delayed = self.count_delayed_outcomes()
-        return {'status': 'partial' if progress['pending'] or delayed or exhausted else 'ok',
-                **progress, 'budget_exhausted': exhausted, 'delayed_over_24h': delayed,
-                'method': 'chronological-intervals-v1'}
-
-    def _check_spot_outcomes(self, progress):
-        as_of = stamp(self.clock())
-        due = {'contract.venue': 'binance', 'contract.market': 'spot', 'contract.status': 'open', '$nor': [{
-            'contract.coverage.status': 'complete',
-            'contract.coverage.gaps': {'$size': 0},
-            'contract.coverage.checkedThrough': {'$gte': as_of},
-            'contract.validUntil': {'$gt': as_of}}]}
-        cursor = self.repo.signals.find(due).sort([
-            ('lastEvaluationAttemptAt', 1), ('_id', 1)]).limit(501)
-        for index, document in enumerate(cursor):
-            if index == 500:
-                progress['pending'] += 1
-                break
-            checkpoint()
-            try:
-                target = utc(stamp(min(self.clock(), utc(document['contract']['validUntil']))))
-                result = self.resolve(document)
-                self.repo.commit_evaluation(str(document['_id']), document['revision'], result)
-                progress['checked'] += 1
-                if result['coverage']['status'] == 'gap' or (result['status'] == 'open' and
-                        utc(result['coverage']['checkedThrough']) < target):
-                    progress['pending'] += 1
-            except (StaleRevision, TerminalStateError):
-                # Another Spot invocation may close the same record first.
-                # Never overwrite its terminal result or abort the entire queue.
-                progress['pending'] += 1
+    def check_outcomes(self, *, followup=False):
+        return (check_minute_outcomes(self, followup=True) if followup
+                else check_minute_outcomes(self))
 
     def count_delayed_outcomes(self):
         """Count all unresolved old intervals, including rows beyond this run's queue limit.

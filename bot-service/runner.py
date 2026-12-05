@@ -19,7 +19,9 @@ from market_contract import SPOT, run_slot, require_market, require_binance_mark
 logger = logging.getLogger(__name__)
 # Lambda already configures a root handler; basicConfig alone may leave INFO hidden.
 logger.setLevel(logging.INFO)
-DEFAULT_RUN_SECONDS = 240
+# Leave ten seconds below the deployed Futures 300-second Lambda ceiling.
+# The handler still clips this to the actual remaining invocation time.
+DEFAULT_RUN_SECONDS = 290
 FINALIZE_RESERVE_SECONDS = 5
 
 
@@ -101,6 +103,25 @@ def execute_run(timeframe, *, seconds=DEFAULT_RUN_SECONDS, show_top=None, mode=N
             selected = TIMEFRAMES if timeframe == 'all' else [timeframe]
             report['timeframes'] = (run_job_for_all_timeframes(selected, budget=budget, writer=pipeline.save_analysis, **options)
                                     if pipeline else run_job_for_all_timeframes(selected, budget=budget))
+            # Discovery has already completed. Spend only spare invocation time
+            # on the rotating verification queue; never borrow from the next scan
+            # or reset evidence/quota caches between the two passes.
+            first = report['outcomes']
+            if pipeline and budget.remaining() > 10:
+                try:
+                    with budget.child(budget.remaining() - 2).activate():
+                        followup = pipeline.check_outcomes(followup=True)
+                    report['outcomes'] = {**followup,
+                        'checked': first.get('checked', 0) + followup.get('checked', 0),
+                        'passes': 2, 'initial_pending': first.get('pending'),
+                        'initial_budget_exhausted': first.get('budget_exhausted', False)}
+                    if 'candle_requests' in first:
+                        report['outcomes']['candle_requests'] = (
+                            first['candle_requests'] + followup.get('candle_requests', 0))
+                except DeadlineExceeded:
+                    first['followup_reason'] = 'time_budget'
+                except Exception as exc:
+                    first['followup_reason'] = type(exc).__name__
             scans = list(report['timeframes'].values())
             all_ok = scans and all(s.get('status') == 'ok' for s in scans)
             some_ok = any(s.get('successful', 0) > 0 for s in scans)
