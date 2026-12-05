@@ -1,0 +1,12 @@
+{
+  "MongoDB": {
+    "EnableContractReads": true,
+    "EnableBistAnalysisReads": true,
+    "DatabaseName": "cryptoDB",
+    "SignalsCollection": "signals"
+  },
+  "Cors": { "AllowedOrigins": [] },
+  "Hosting": { "RequireConfiguration": true },
+  "Logging": { "LogLevel": { "Default": "Information", "Microsoft.AspNetCore": "Warning" } },
+  "AllowedHosts": "*"
+}

@@ -1,0 +1,27 @@
+{
+  "backend": {
+    "provider": "Koyeb",
+    "region": "Frankfurt",
+    "instance": "free",
+    "buildContext": ".",
+    "dockerfile": "backend-service/backend-service/Dockerfile",
+    "port": 8080,
+    "route": "/",
+    "healthCheck": "/health/live",
+    "readinessCheck": "/health",
+    "requiredEnvironment": {
+      "MongoDB__ConnectionString": "SET_AS_KOYEB_SECRET",
+      "Cors__AllowedOrigins__0": "https://YOUR_PROJECT.pages.dev"
+    }
+  },
+  "frontend": {
+    "provider": "Cloudflare Pages",
+    "rootDirectory": "frontend-service/frontend",
+    "buildCommand": "npm run build:hosting",
+    "outputDirectory": "dist/frontend/browser",
+    "environment": {
+      "NODE_VERSION": "24.23.0",
+      "API_BASE_URL": "https://YOUR_API.koyeb.app"
+    }
+  }
+}

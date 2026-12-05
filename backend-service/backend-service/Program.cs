@@ -10,6 +10,16 @@ var allowedOrigins = builder.Configuration
     .GetSection("Cors:AllowedOrigins")
     .Get<string[]>() ?? Array.Empty<string>();
 
+if (builder.Configuration.GetValue<bool>("Hosting:RequireConfiguration"))
+{
+    if (string.IsNullOrWhiteSpace(builder.Configuration["MongoDB:ConnectionString"]))
+        throw new InvalidOperationException("MongoDB connection must be supplied through hosting secrets.");
+    if (allowedOrigins.Length == 0 || allowedOrigins.Any(origin =>
+        !Uri.TryCreate(origin, UriKind.Absolute, out var uri) || uri.Scheme != "https" ||
+        !string.IsNullOrEmpty(uri.UserInfo) || origin != uri.GetLeftPart(UriPartial.Authority)))
+        throw new InvalidOperationException("Configure exact HTTPS frontend origins for hosting CORS.");
+}
+
 builder.Services.AddCors(options =>
 {
     options.AddPolicy("AllowAngularApp",
@@ -109,11 +119,17 @@ if (app.Environment.IsDevelopment())
     app.UseSwaggerUI();
 }
 
-app.UseHttpsRedirection();
+// Managed hosting terminates TLS at its edge; containers receive HTTP.
+// Keep redirection enabled elsewhere, without trusting arbitrary proxy headers.
+if (builder.Configuration.GetValue("Hosting:HttpsRedirect", true))
+    app.UseHttpsRedirection();
 
 app.UseAuthorization();
 
 app.MapControllers();
+
+// Liveness must not restart the process during a temporary database outage.
+app.MapGet("/health/live", () => Results.Ok(new { status = "Healthy" }));
 
 app.MapHealthChecks("/health", new Microsoft.AspNetCore.Diagnostics.HealthChecks.HealthCheckOptions
 {

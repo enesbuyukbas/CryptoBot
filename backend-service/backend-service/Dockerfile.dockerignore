@@ -1,0 +1,14 @@
+**
+!backend-service/
+!backend-service/backend-service/
+!backend-service/backend-service/**
+!deployment/
+!deployment/web/
+!deployment/web/backend.production.json
+**/bin
+**/obj
+**/appsettings*.json
+**/secrets.json
+**/.env*
+**/Properties
+**/*.user
