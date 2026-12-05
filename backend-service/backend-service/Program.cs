@@ -50,19 +50,9 @@ builder.Services.AddHttpClient<IFngClient, AlternativeMeFngClient>(c =>
 
 //Market Cap için CoinGecko client DI
 builder.Services.AddHttpClient<IGlobalMarketClient, CoinGeckoGlobalClient>(c =>
-{
-    c.BaseAddress = new Uri("https://api.coingecko.com/api/v3/");
-    c.Timeout = TimeSpan.FromSeconds(10);
-    c.DefaultRequestHeaders.UserAgent.ParseAdd("CryptoBot/1.0 (+https://localhost)");
-});
-
-//Altseason provider'ı için HttpClient DI
+    CoinGeckoHttp.Configure(c));
 builder.Services.AddHttpClient<IAltseasonClient, CoingeckoAltseasonClient>(c =>
-{
-    c.BaseAddress = new Uri("https://api.coingecko.com/api/v3/");
-    c.Timeout = TimeSpan.FromSeconds(30);
-    c.DefaultRequestHeaders.UserAgent.ParseAdd("CryptoBot/1.0 (+https://localhost)");
-});
+    CoinGeckoHttp.Configure(c));
 
 builder.Services.AddSingleton<TimeProvider>(TimeProvider.System);
 builder.Services.AddSingleton<MetricCache>();
@@ -70,7 +60,12 @@ builder.Services.AddSingleton<BistMarketOverview>();
 builder.Services.AddHttpClient("GoldSpot", c =>
 {
     c.BaseAddress = new Uri("https://api.gold-api.com/");
-    c.Timeout = TimeSpan.FromSeconds(12);
+    c.Timeout = TimeSpan.FromSeconds(5);
+});
+builder.Services.AddHttpClient("GoldSpotFallback", c =>
+{
+    c.BaseAddress = new Uri("https://xaus.com/");
+    c.Timeout = TimeSpan.FromSeconds(6);
 });
 builder.Services.AddHttpClient("BistIndices", c =>
 {

@@ -1315,3 +1315,5 @@
 .mcap-unavailable { text-align: center; color: #afbdcc; font-size: 12px; }
 
 .hero-section { touch-action:pan-y pinch-zoom; }
+
+.metrics-attribution { display: block; width: fit-content; margin: -12px auto 14px; color: #a7bdcf; font-size: 11px; text-underline-offset: 3px; }

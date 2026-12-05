@@ -36,11 +36,10 @@ public sealed class BistMarketOverview(IHttpClientFactory clients, TimeProvider 
         {
             try
             {
-                using var response = await clients.CreateClient(symbol == "XAUUSD" ? "GoldSpot" : "BistIndices").GetAsync(
-                    symbol == "XAUUSD" ? "price/XAU" : $"v8/finance/chart/{symbol}?interval=1d&range=5d", deadline.Token);
-                response.EnsureSuccessStatusCode();
-                using var json = JsonDocument.Parse(await response.Content.ReadAsStringAsync(deadline.Token));
-                var quote = symbol == "XAUUSD" ? ParseGold(json.RootElement, clock.GetUtcNow()) : Parse(symbol, json.RootElement, clock.GetUtcNow());
+                var quote = symbol == "XAUUSD"
+                    ? await FetchGoldAsync(deadline.Token)
+                    : await FetchAsync("BistIndices", $"v8/finance/chart/{symbol}?interval=1d&range=5d",
+                        root => Parse(symbol, root, clock.GetUtcNow()), deadline.Token);
                 lock (gate) lastGood[symbol] = (quote, clock.GetUtcNow());
                 return quote;
             }
@@ -59,6 +58,46 @@ public sealed class BistMarketOverview(IHttpClientFactory clients, TimeProvider 
             nextFetch = clock.GetUtcNow() + TimeSpan.FromMinutes(5);
         }
         return results;
+    }
+
+    private async Task<BistMarketQuote> FetchAsync(string client, string path,
+        Func<JsonElement, BistMarketQuote> parse, CancellationToken ct)
+    {
+        using var response = await clients.CreateClient(client).GetAsync(path, ct);
+        response.EnsureSuccessStatusCode();
+        using var json = JsonDocument.Parse(await response.Content.ReadAsStringAsync(ct));
+        return parse(json.RootElement);
+    }
+
+    private async Task<BistMarketQuote> FetchGoldAsync(CancellationToken ct)
+    {
+        try
+        {
+            return await FetchAsync("GoldSpot", "price/XAU", root => ParseGold(root, clock.GetUtcNow()), ct);
+        }
+        catch (Exception ex) when (!ct.IsCancellationRequested &&
+            ex is HttpRequestException or OperationCanceledException or JsonException or InvalidDataException or KeyNotFoundException or InvalidOperationException)
+        {
+            logger.LogWarning("Gold primary unavailable: {ErrorType}; trying spot fallback", ex.GetType().Name);
+            return await FetchAsync("GoldSpotFallback", "api/v1/spot?currency=USD&unit=oz",
+                root => ParseGoldFallback(root, clock.GetUtcNow()), ct);
+        }
+    }
+
+    public static BistMarketQuote ParseGoldFallback(JsonElement root, DateTimeOffset now)
+    {
+        var xau = root.GetProperty("xau");
+        var state = root.GetProperty("data_state");
+        if (xau.GetProperty("currency").GetString() != "USD" ||
+            xau.GetProperty("unit").GetString() != "troy_oz" ||
+            state.GetProperty("status").GetString() is not ("fresh" or "stale"))
+            throw new InvalidDataException("Gold spot identity or availability mismatch");
+        // Use the observation time, never the response generation time or tokenized-gold price.
+        var asOf = state.GetProperty("as_of").GetDateTimeOffset();
+        var price = root.GetProperty("spot_usd_oz").GetDecimal();
+        if (price <= 0 || asOf > now.AddMinutes(1) || now - asOf > TimeSpan.FromDays(4))
+            throw new InvalidDataException("Invalid gold spot fallback");
+        return new("XAUUSD", price, null, asOf, []);
     }
 
     public static BistMarketQuote ParseGold(JsonElement root, DateTimeOffset now)
