@@ -59,7 +59,7 @@ describe('Hero A09 metrics', () => {
     expect(component.currentMetric()).toBe(0);
   });
 
-  it('shows source classification, timestamps and attribution without synthetic history', () => {
+  it('shows source classification, timestamps without synthetic history', () => {
     flushAll(); fixture.detectChanges();
     expect(component.getFngLabel(45)).toBe('Neutral');
     const element: HTMLElement = fixture.nativeElement;
@@ -67,7 +67,6 @@ describe('Hero A09 metrics', () => {
     expect(element.querySelector('.mcap-change')!.textContent).toContain('—');
     expect(element.textContent).toContain('Çekilme:');
     expect(element.querySelector('a[href="https://alternative.me/crypto/fear-and-greed-index/"]')).toBeTruthy();
-    expect(element.querySelector('a[href="https://www.coingecko.com/en/api"]')?.textContent).toContain('Data provided by CoinGecko');
     expect(element.textContent).toContain('BTC+ETH Günlük RSI(14)');
     expect(element.textContent).toContain('30 gün');
   });

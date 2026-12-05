@@ -75,7 +75,8 @@ builder.Services.AddHttpClient("BistIndices", c =>
 });
 builder.Services.AddHttpClient<IAverageRsiClient, BinanceAverageRsiClient>(c =>
 {
-    c.BaseAddress = new Uri("https://api.binance.com/");
+    // Public market data only; no exchange account or API key is required.
+    c.BaseAddress = new Uri("https://data-api.binance.vision/");
     c.Timeout = TimeSpan.FromSeconds(30);
     c.DefaultRequestVersion = new Version(2,0);
     c.DefaultVersionPolicy = HttpVersionPolicy.RequestVersionOrHigher;

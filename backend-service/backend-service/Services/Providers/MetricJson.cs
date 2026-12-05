@@ -29,7 +29,7 @@ public static class MetricJson
         for (var attempt = 0; ; attempt++)
         {
             using var response = await http.GetAsync(url, ct);
-            if (response.StatusCode == HttpStatusCode.TooManyRequests)
+            if (response.StatusCode == HttpStatusCode.TooManyRequests || (int)response.StatusCode == 418)
             {
                 var retry = response.Headers.RetryAfter?.Delta ??
                     (response.Headers.RetryAfter?.Date - clock.GetUtcNow()) ?? TimeSpan.Zero;
@@ -37,7 +37,7 @@ public static class MetricJson
                 throw new MetricRetryAfterException(clock.GetUtcNow() +
                     (retry > TimeSpan.FromMinutes(5) ? retry : TimeSpan.FromMinutes(5)));
             }
-            if (attempt < 2 && (response.StatusCode == HttpStatusCode.TooManyRequests || (int)response.StatusCode >= 500))
+            if (attempt < 2 && (int)response.StatusCode >= 500)
             {
                 var delay = response.Headers.RetryAfter?.Delta ??
                     (response.Headers.RetryAfter?.Date - clock.GetUtcNow()) ?? TimeSpan.FromSeconds(attempt + 1);

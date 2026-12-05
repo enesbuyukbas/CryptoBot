@@ -41,6 +41,29 @@ describe('Account-free metric fallback', () => {
       http.expectOne('/api/metrics/market-cap').flush({value:123});expect(result.value).toBe(123);
       http.expectNone(r=>r.url.startsWith('https://api.coingecko.com'));
     });
+    it('caches successful backend responses across navigation until freshness ends',fakeAsync(()=> {
+      let received=0;
+      service.getMarketCap().subscribe(()=>received++);
+      http.expectOne('/api/metrics/market-cap').flush(parsePublicMetric('marketCap',global()));
+      tick(240000); service.getMarketCap().subscribe(()=>received++);
+      http.expectNone(()=>true); expect(received).toBe(2);
+      tick(60000); service.getMarketCap().subscribe({error:()=>{}});
+      http.expectOne('/api/metrics/market-cap').flush(parsePublicMetric('marketCap',global()));
+    }));
+    it('shares and retains the last valid RSI result without extending hard expiry',fakeAsync(()=> {
+      const start=Date.now(); let result:any;
+      service.getAverageRsi().subscribe(x=>result=x); service.getAverageRsi().subscribe();
+      const card={key:'avgRsi',value:42,freshUntil:new Date(start+3600000).toISOString(),
+        expiresAt:new Date(start+7200000).toISOString(),fetchedAt:new Date(start).toISOString(),stale:false};
+      http.expectOne('/api/metrics/avg-rsi').flush(card);
+      service.getAverageRsi().subscribe();http.expectNone(()=>true);
+      tick(3600000);service.getAverageRsi().subscribe(x=>result=x);
+      fail(http.expectOne('/api/metrics/avg-rsi'));expect(result.value).toBe(42);
+      expect(result.stale).toBeTrue();expect(result.expiresAt).toBe(card.expiresAt);
+      tick(3600000);let rejected=false;service.getAverageRsi().subscribe({error:()=>rejected=true});
+      fail(http.expectOne('/api/metrics/avg-rsi'));expect(rejected).toBeTrue();
+      http.expectNone(r=>r.url.startsWith('https://'));
+    }));
     it('shares a fallback request and caches it across navigation',()=> {
       let count=0;service.getMarketCap().subscribe(()=>count++);service.getMarketCap().subscribe(()=>count++);
       fail(http.expectOne('/api/metrics/market-cap'));
