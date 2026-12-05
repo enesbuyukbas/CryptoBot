@@ -1,4 +1,5 @@
 import { DashboardViewService } from '../../services/dashboard-view.service';
+import { visiblePolling } from '../../services/visible-polling';
 import { CommonModule } from '@angular/common';
 import { HttpClient } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, inject, OnInit, OnDestroy, HostListener } from '@angular/core';
@@ -127,9 +128,15 @@ export class BistPreviewComponent implements OnInit, OnDestroy {
     this.signalsOnly = this.favoritesOnly ? false : saved['signalsOnly'] !== false;
     if (typeof saved['search'] === 'string') this.search = saved['search'].slice(0,100);
     this.unregisterView = this.view.register('bist', () => ({ todayView:this.todayView, favoritesOnly:this.favoritesOnly, signalsOnly:this.signalsOnly, search:this.search }));
-    this.readFavorites(); this.reload(); if (this.todayView) this.loadToday(); this.refresh = timer(60000,60000).subscribe(() => { this.reload(true); if (this.todayView) this.loadToday(true); }); }
+    this.readFavorites();
+    let firstRefresh = true;
+    this.refresh = visiblePolling(60000, () => {
+      this.reload(!firstRefresh); if (this.todayView) this.loadToday(!firstRefresh);
+      firstRefresh = false;
+    }); }
   ngOnDestroy() { this.unregisterView?.(); this.request?.unsubscribe(); this.refresh?.unsubscribe(); this.todayRequest?.unsubscribe(); this.midnight?.unsubscribe(); }
   reload(preserve = false) {
+    if (preserve && this.request && !this.request.closed) return;
     this.request?.unsubscribe();
     this.loading = !preserve; this.failed = false; this.pending = false;
     if (!preserve) { this.snapshot = null; this.expandedSymbol = null; }
@@ -159,6 +166,7 @@ export class BistPreviewComponent implements OnInit, OnDestroy {
     if (today) this.loadToday();
   }
   loadToday(background = false) {
+    if (background && this.todayRequest && !this.todayRequest.closed) return;
     this.todayRequest?.unsubscribe();
     if (!background) this.todayLoading = true; this.todayFailed = false;
     this.todayRequest = this.http.get<{schema:string;venue:string;market:string;currency:string;day:string;preview?:boolean;rows:BistRow[]}>(this.todayUrl).pipe(timeout(15000)).subscribe({
@@ -175,7 +183,7 @@ export class BistPreviewComponent implements OnInit, OnDestroy {
         this.todayRows=data.day===this.dayNow()?data.rows:[];
         this.midnight?.unsubscribe();
         const end=Date.parse(this.dayNow()+'T00:00:00+03:00')+86400000;
-        this.midnight=timer(Math.max(1,end-Date.now())).subscribe(()=> { this.todayRows=[]; this.loadToday(); });
+        this.midnight=timer(Math.max(1,end-Date.now())).subscribe(()=> { this.todayRows=[]; if (!document.hidden && this.todayView) this.loadToday(); });
       },
       error: () => { this.todayLoading=false; this.todayFailed=true; this.todayRows=[]; }
     });

@@ -97,6 +97,19 @@ describe('BIST single-stock local preview', () => {
     expect(component.failed).toBeFalse();
     fixture.destroy(); tick(60000); http.verify();
   }));
+  it('pauses hidden analysis polling and preserves filters and expanded stock on resume', fakeAsync(() => {
+    let hidden=false; spyOnProperty(document,'hidden','get').and.callFake(()=>hidden);
+    const {fixture,http,component}=setup();
+    component.search='BIM'; component.expandedSymbol='BIMAS';
+    hidden=true; document.dispatchEvent(new Event('visibilitychange'));
+    tick(600000); http.expectNone(()=>true);
+    hidden=false; document.dispatchEvent(new Event('visibilitychange'));
+    http.expectOne('/api/dev/bist-preview').flush(snapshot());
+    expect(component.search).toBe('BIM'); expect(component.expandedSymbol).toBe('BIMAS');
+    hidden=true; document.dispatchEvent(new Event('visibilitychange')); tick(1000);
+    hidden=false; document.dispatchEvent(new Event('visibilitychange')); http.expectNone(()=>true);
+    fixture.destroy(); http.verify();
+  }));
   it('uses one list and filters stocks without timeframe controls', () => {
     const {fixture,http,component}=setup();
     expect(component.rows.map(r=>r.symbol)).toEqual(['BIMAS','THYAO']);
