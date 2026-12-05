@@ -214,8 +214,8 @@ describe('Hero A09 metrics', () => {
     const requests = http.match(() => true);
     tick(25_001);
     expect(requests.every(r => r.cancelled)).toBeTrue();
-    const publicRequests = http.match(r => r.url.startsWith("https://api.coingecko.com/"));
-    expect(publicRequests.length).toBe(2);
+    const publicRequests = http.match(r => r.url.startsWith("https://"));
+    expect(publicRequests.length).toBe(4);
     expect(publicRequests.every(r => r.cancelled)).toBeTrue();
     expect(component.loading()).toBeFalse();
     expect(component.error()).toBeTruthy();

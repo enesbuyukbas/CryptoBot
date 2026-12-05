@@ -58,10 +58,10 @@ describe('Account-free metric fallback', () => {
       http.expectOne('/api/metrics/avg-rsi').flush(card);
       service.getAverageRsi().subscribe();http.expectNone(()=>true);
       tick(3600000);service.getAverageRsi().subscribe(x=>result=x);
-      fail(http.expectOne('/api/metrics/avg-rsi'));expect(result.value).toBe(42);
+      fail(http.expectOne('/api/metrics/avg-rsi')); fail(http.match(r=>r.url.startsWith('https://data-api.binance.vision'))[0]); expect(result.value).toBe(42);
       expect(result.stale).toBeTrue();expect(result.expiresAt).toBe(card.expiresAt);
       tick(3600000);let rejected=false;service.getAverageRsi().subscribe({error:()=>rejected=true});
-      fail(http.expectOne('/api/metrics/avg-rsi'));expect(rejected).toBeTrue();
+      fail(http.expectOne('/api/metrics/avg-rsi')); fail(http.match(r=>r.url.startsWith('https://data-api.binance.vision'))[0]); expect(rejected).toBeTrue();
       http.expectNone(r=>r.url.startsWith('https://'));
     }));
     it('shares a fallback request and caches it across navigation',()=> {

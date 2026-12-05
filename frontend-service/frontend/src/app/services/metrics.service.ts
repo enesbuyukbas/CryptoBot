@@ -1,7 +1,8 @@
 import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { Observable, catchError, defer, finalize, map, of, shareReplay, tap, throwError, timeout } from 'rxjs';
+import { Observable, catchError, defer, finalize, forkJoin, map, of, shareReplay, tap, throwError, timeout } from 'rxjs';
 import { parsePublicMetric } from './public-metrics';
+import { lastUtcClose, publicRsi } from './public-rsi';
 import { API_BASE_URL } from '../api-base-url';
 import { MetricCard } from '../models/metric-card.model';
 
@@ -20,10 +21,24 @@ export class MetricsService {
       const running = this.inflight.get(key);
       if (running) return running;
       const request = this.http.get<MetricCard>(`${this.base}/${endpoint}`).pipe(
-        timeout(publicPath ? 8_000 : 22_000),
+        timeout(publicPath || key === 'avgRsi' ? 8_000 : 22_000),
         catchError(error => {
-          if (!publicPath || (key !== 'marketCap' && key !== 'altseason')) return throwError(() => error);
           if (Date.now() < (this.retryAt.get(key) ?? 0)) return throwError(() => error);
+          if (key === 'avgRsi') {
+            this.retryAt.set(key, Date.now() + 300_000);
+            const end = lastUtcClose();
+            const candles = (symbol: string) => this.http.get<unknown>(
+              `https://data-api.binance.vision/api/v3/klines?symbol=${symbol}&interval=1d&timeZone=0&limit=250&endTime=${end}`);
+            return forkJoin([candles('BTCUSDT'), candles('ETHUSDT')]).pipe(
+              timeout(12_000), map(([btc, eth]) => publicRsi(btc, eth, end)),
+              catchError(failure => {
+                const seconds = Number(failure.headers?.get('Retry-After'));
+                if (Number.isFinite(seconds) && seconds > 300) this.retryAt.set(key, Date.now() + seconds * 1000);
+                return throwError(() => failure);
+              })
+            );
+          }
+          if (!publicPath || (key !== 'marketCap' && key !== 'altseason')) return throwError(() => error);
           // Public CORS API: no key, cookies, paid endpoint, or repeated retry loop.
           this.retryAt.set(key, Date.now() + 300_000);
           return this.http.get<unknown>(`https://api.coingecko.com/api/v3/${publicPath}`).pipe(
