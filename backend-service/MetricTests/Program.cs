@@ -247,6 +247,41 @@ await Test("429 without retry header is cached for five minutes", async () => {
     clock.Advance(TimeSpan.FromMinutes(1));
     await Reject(async()=>await cache.GetAsync("marketCap",Fetch,default)); Check(calls==2);
 });
+foreach (var useDate in new[] { false, true }) {
+    await Test("418 honors ban duration and retains valid cached data; date=" + useDate, async () => {
+        var clock=Clock(); var cache=Cache(clock); var calls=0;
+        var original=await cache.GetAsync("avgRsi",_=>Task.FromResult(Card("avgRsi")),default);
+        clock.Advance(TimeSpan.FromHours(1));
+        var retryAt=clock.GetUtcNow().AddHours(2);
+        using var http=Http((_,_)=> {
+            calls++; var response=new HttpResponseMessage((HttpStatusCode)418);
+            response.Headers.RetryAfter=useDate ? new(retryAt) : new(TimeSpan.FromHours(2));
+            return Task.FromResult(response);
+        });
+        async Task<MetricCard> Fetch(CancellationToken ct) {
+            using var doc=await MetricJson.GetAsync(http,"klines",clock,ct); return Card("avgRsi");
+        }
+        var stale=await cache.GetAsync("avgRsi",Fetch,default);
+        Check(stale.Stale && stale.Value==original.Value && stale.ExpiresAt==original.ExpiresAt && calls==1);
+        clock.Advance(TimeSpan.FromMinutes(119));
+        await cache.GetAsync("avgRsi",Fetch,default); Check(calls==1);
+        clock.Advance(TimeSpan.FromMinutes(1));
+        await cache.GetAsync("avgRsi",Fetch,default); Check(calls==2);
+    });
+}
+await Test("418 without Retry-After backs off instead of retrying", async () => {
+    var clock=Clock(); int calls=0;
+    using var http=Http((_,_)=> {calls++;return Task.FromResult(new HttpResponseMessage((HttpStatusCode)418));});
+    try { using var doc=await MetricJson.GetAsync(http,"klines",clock,default); throw new Exception("Expected ban"); }
+    catch(MetricRetryAfterException ex) {Check(ex.RetryAt==now.AddMinutes(5));}
+    Check(calls==1);
+});
+if(args.Contains("--live-rsi")) await Test("official public market-data RSI without account or database",async()=> {
+    using var http=new HttpClient { BaseAddress=new Uri("https://data-api.binance.vision/"), Timeout=TimeSpan.FromSeconds(15) };
+    var value=await new BinanceAverageRsiClient(http,TimeProvider.System).GetAverageRsiAsync(default);
+    Check(value.Value>=0 && value.Value<=100 && value.SampleCount==2);
+    Console.WriteLine($"Public RSI: {value.Value}; closed UTC candle: {value.AsOf:O}");
+});
 await Test("BIST index identity, session change, cache and partial failures", BistIndexChecks.Run);
 if (args.Contains("--live-gold")) await Test("real public spot-gold providers parse without database access", async () => {
     using var http=new HttpClient { Timeout=TimeSpan.FromSeconds(15) };

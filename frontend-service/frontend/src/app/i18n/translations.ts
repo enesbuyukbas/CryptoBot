@@ -154,6 +154,7 @@ export const MESSAGE_PAIRS: readonly (readonly [string, string])[] = [
   ['RSI ≥ 70 Aşırı Alım:', 'RSI ≥ 70 Overbought:'], ['Düzeltme ihtimali artabilir.', 'A correction may become more likely.'],
   ['Yalnız BTC ve ETH kapsamındadır; tüm kripto piyasasını temsil etmez. İki varlığın da verisi gerekir.', 'Covers only BTC and ETH, not the entire crypto market. Data for both assets is required.'],
   ['Kaynak: Alternative.me', 'Source: Alternative.me'],
+  ['Kaynak: CoinGecko', 'Source: CoinGecko'],
   ['Bitcoin Fear & Greed — Açıklamayı aç/kapat', 'Bitcoin Fear & Greed — Toggle explanation'],
   ['Global Market Cap — Açıklamayı aç/kapat', 'Global Market Cap — Toggle explanation'],
   ['Altcoin BTC Üstünlük Oranı — 30 gün — Açıklamayı aç/kapat', 'Altcoin BTC Outperformance — 30 days — Toggle explanation'],

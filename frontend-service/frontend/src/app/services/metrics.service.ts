@@ -13,21 +13,21 @@ export class MetricsService {
   private inflight = new Map<string, Observable<MetricCard>>();
   private retryAt = new Map<string, number>();
 
-  private resilient(key: 'marketCap' | 'altseason', endpoint: string, publicPath: string): Observable<MetricCard> {
+  private resilient(key: MetricCard['key'], endpoint: string, publicPath?: string): Observable<MetricCard> {
     return defer(() => {
       const previous = this.cached.get(key);
-      if (previous && Date.parse(previous.freshUntil) > Date.now()) return of(previous);
+      if (previous && Date.parse(previous.freshUntil) > Date.now() && Date.parse(previous.expiresAt) > Date.now()) return of(previous);
       const running = this.inflight.get(key);
       if (running) return running;
       const request = this.http.get<MetricCard>(`${this.base}/${endpoint}`).pipe(
-        timeout(8_000),
+        timeout(publicPath ? 8_000 : 22_000),
         catchError(error => {
+          if (!publicPath || (key !== 'marketCap' && key !== 'altseason')) return throwError(() => error);
           if (Date.now() < (this.retryAt.get(key) ?? 0)) return throwError(() => error);
           // Public CORS API: no key, cookies, paid endpoint, or repeated retry loop.
           this.retryAt.set(key, Date.now() + 300_000);
           return this.http.get<unknown>(`https://api.coingecko.com/api/v3/${publicPath}`).pipe(
             timeout(12_000), map(data => parsePublicMetric(key, data)),
-            tap(data => this.cached.set(key, data)),
             catchError(failure => {
               const seconds = Number(failure.headers?.get('Retry-After'));
               if (Number.isFinite(seconds) && seconds > 300) this.retryAt.set(key, Date.now() + seconds * 1000);
@@ -35,6 +35,7 @@ export class MetricsService {
             })
           );
         }),
+        tap(data => this.cached.set(key, data)),
         catchError(error => previous && Date.parse(previous.expiresAt) > Date.now()
           ? of({ ...previous, stale: true }) : throwError(() => error)),
         finalize(() => this.inflight.delete(key)),
@@ -46,7 +47,7 @@ export class MetricsService {
   }
 
   getFng(): Observable<MetricCard> {
-    return this.http.get<MetricCard>(`${this.base}/fng`);
+    return this.resilient('fng', 'fng');
   }
 
   getMarketCap() {
@@ -59,7 +60,7 @@ export class MetricsService {
   }
 
   getAverageRsi() {
-    return this.http.get<MetricCard>(`${this.base}/avg-rsi`);
+    return this.resilient('avgRsi', 'avg-rsi');
   }
 
 }
