@@ -20,8 +20,10 @@ from work_budget import checkpoint, current_budget, DeadlineExceeded
 class MinuteHistoryProvider:
     PAGE_MINUTES = 499
 
-    def __init__(self, get_json, *, market=SPOT, clock=None, max_pages=128,
-                 max_requests=240, request_interval=.25, monotonic=time.monotonic,
+    # Accommodate the symbol universe without cache churn. The unchanged 4/s
+    # pacer and invocation deadline remain authoritative; this is a hard ceiling.
+    def __init__(self, get_json, *, market=SPOT, clock=None, max_pages=1024,
+                 max_requests=720, request_interval=.25, monotonic=time.monotonic,
                  sleep=time.sleep):
         self.market = require_binance_market(market)
         self.prefix = '/api/v3' if market == SPOT else '/fapi/v1'
@@ -39,11 +41,14 @@ class MinuteHistoryProvider:
     def clear_cache(self):
         self._pages = OrderedDict()
         self.requests = self.cache_hits = 0
+        self.completed_signals = set()
+        self.queue_as_of = None
         self._next_request = 0.
         self._phase_limit = self.max_requests
 
     @contextmanager
-    def phase(self, allowance=120):
+    def phase(self, allowance=None):
+        allowance = self.max_requests // 2 if allowance is None else allowance
         self._phase_limit = min(self.max_requests, self.requests+allowance)
         try:
             yield
@@ -71,23 +76,26 @@ class MinuteHistoryProvider:
         width = self.PAGE_MINUTES * 60000
         start = minute // width * width
         end = min(start+width, closed_end)
-        key = (symbol, start, end)
+        key = (symbol, start)
         # The market is fixed per provider. It cannot share prices with another market.
         with self._stripes[hash(symbol) % len(self._stripes)]:
             checkpoint()
             with self._lock:
                 cached = self._pages.get(key)
                 if cached is not None:
-                    self.cache_hits += 1
                     self._pages.move_to_end(key)
-                    return cached
-            rows = self._request(symbol, start, end)
+                    if cached[0] >= end:
+                        self.cache_hits += 1
+                        return cached[1]
+            # Closed evidence is immutable: fetch only newly closed tail minutes.
+            request_start = cached[0] if cached else start
+            rows = self._request(symbol, request_start, end)
             require(isinstance(rows, list) and len(rows) <= self.PAGE_MINUTES, 'Invalid candle page')
-            page, previous = {}, None
+            page, previous = dict(cached[1]) if cached else {}, None
             for row in rows:
                 require(isinstance(row, (tuple, list)) and len(row) >= 9, 'Invalid candle')
                 at = row[0]
-                require(type(at) is int and start <= at < end and at % 60000 == 0 and
+                require(type(at) is int and request_start <= at < end and at % 60000 == 0 and
                         row[6] == at+59999 and (previous is None or at > previous),
                         'Invalid candle bounds/order')
                 low, high, opening, close = map(float, (row[3], row[2], row[1], row[4]))
@@ -99,7 +107,7 @@ class MinuteHistoryProvider:
             # Never cache a missing page: a subsequent retry must be able to repair it.
             if len(page) == (end-start)//60000:
                 with self._lock:
-                    self._pages[key] = page
+                    self._pages[key] = (end, page)
                     while len(self._pages) > self.max_pages:
                         self._pages.popitem(last=False)
             return page

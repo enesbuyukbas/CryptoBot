@@ -31,6 +31,8 @@ class SpotDeploymentTests(unittest.TestCase):
     test_spot_revision_guard_preserved = (
         shared.V1PipelineTests.test_concurrent_checkpoint_keeps_revision_guard)
 
+    test_followup_prioritizes_new_records = shared.V1PipelineTests.test_followup_skips_completed_work_but_checks_new_signal_and_next_run_resumes
+
     def test_foreign_replacement_rejected_before_history_request(self):
         self.pipeline.save_analysis(self.analysis, self.calculated)
         spot = self.db.signal_v1.find_one()

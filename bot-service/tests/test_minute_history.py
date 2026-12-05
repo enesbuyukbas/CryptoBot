@@ -203,16 +203,67 @@ class MinuteHistoryTests(TestCase):
         self.assertEqual(repaired['coverage']['checkedThrough'],timestamp(self.now))
 
 
+    def test_cache_extends_only_new_closed_tail_and_earlier_snapshot_stays_closed(self):
+        p=self.provider()
+        p._page('TESTUSDT', self.start, self.start+60000)
+        p._page('TESTUSDT', self.start, self.start+120000)
+        self.assertEqual(self.calls[-1][1]['startTime'],self.start+60000)
+        before=len(self.calls)
+        h=p.load(self.c,through=timestamp(self.start+180000),as_of=timestamp(self.start+60000))
+        self.assertEqual(len(self.calls),before)
+        self.assertTrue(all(millis(i.end)<=self.start+60000 for i in h.intervals))
+
+    def test_missing_tail_is_not_cached_and_repairs_without_refetching_prefix(self):
+        p=self.provider()
+        p._page('TESTUSDT',self.start,self.start+60000)
+        self.missing.add(self.start+60000)
+        p._page('TESTUSDT',self.start,self.start+120000)
+        self.missing.clear()
+        page=p._page('TESTUSDT',self.start,self.start+120000)
+        self.assertIn(self.start+60000,page)
+        self.assertEqual(self.calls[-1][1]['startTime'],self.start+60000)
+
+    def test_cache_retains_large_symbol_universe_across_timeframes(self):
+        p=self.provider()
+        for _ in range(4):
+            for i in range(500):
+                p._page(f'TEST{i}USDT',self.start,self.start+60000)
+        self.assertEqual(p.requests,500)
+        self.assertEqual(p.cache_hits,1500)
+        self.assertLessEqual(len(p._pages),p.max_pages)
+
+
+    def test_long_no_touch_backlog_resumes_and_expires_only_after_full_coverage(self):
+        for market in ('spot','usdt_perpetual'):
+            c=deepcopy(self.c) if market=='spot' else futures_contract(self.c)
+            self.now=millis(c['validUntil'])+60000
+            p=V1Pipeline(MagicMock(),self.get,'a'*40,market=market,clock=lambda:utc(timestamp(self.now)))
+            p.history.request_interval=0
+            previous=c['entry']['observedAt'];turns=0
+            while c['status']=='open':
+                turns+=1
+                self.assertLessEqual(turns,4)
+                p.history.clear_cache()  # Next invocation, no persisted candle cache.
+                c=p.resolve({'contract':c})
+                validate_contract(c)
+                self.assertGreater(c['coverage']['checkedThrough'],previous)
+                previous=c['coverage']['checkedThrough']
+                if c['status']=='open':self.assertLess(previous,c['validUntil'])
+            self.assertEqual(c['status'],'expired')
+            self.assertEqual(previous,c['validUntil'])
+            self.assertEqual(turns,3)
+
+
 class MinuteQueueTests(TestCase):
     def test_old_backlog_and_fresh_signals_both_receive_half_of_full_queue(self):
         for market in ('spot','usdt_perpetual'):
             p=V1Pipeline(MagicMock(),MagicMock(),'a'*40,market=market)
-            old=[{'_id':'old'+str(i),'revision':1,'contract':initial()} for i in range(600)]
-            fresh=[{'_id':'new'+str(i),'revision':1,'contract':initial()} for i in range(600)]
+            old=[{'_id':'old'+str(i),'revision':1,'contract':initial()} for i in range(1200)]
+            fresh=[{'_id':'new'+str(i),'revision':1,'contract':initial()} for i in range(1200)]
             def find(query):
                 self.assertEqual(query['contract.market'],market)
                 cursor=MagicMock()
-                cursor.sort.return_value.limit.return_value=old[:501] if '$lte' in query['contract.validUntil'] else fresh[:501]
+                cursor.sort.return_value.limit.return_value=old[:2001] if '$lte' in query['contract.validUntil'] else fresh[:2001]
                 return cursor
             p.repo.signals.find.side_effect=find
             p.count_delayed_outcomes=lambda:0
@@ -224,10 +275,48 @@ class MinuteQueueTests(TestCase):
             p.repo.commit_evaluation=MagicMock()
             report=p.check_outcomes()
             ids=[c.args[0] for c in p.repo.commit_evaluation.call_args_list]
-            self.assertEqual(len(ids),500)
-            self.assertEqual(sum(i.startswith('old') for i in ids),250)
-            self.assertEqual(sum(i.startswith('new') for i in ids),250)
-            self.assertEqual(report['pending'],1)
+            self.assertEqual(len(ids),2000)
+            self.assertEqual(sum(i.startswith('old') for i in ids),1000)
+            self.assertEqual(sum(i.startswith('new') for i in ids),1000)
+            self.assertEqual(report['pending'],400)
+            self.assertEqual(report['deferred'],400)
             if market!='spot':
                 self.assertTrue(all(c.kwargs['verification']=={'reason':None,'progress':None}
                                     for c in p.repo.commit_evaluation.call_args_list))
+
+    def test_concurrent_progress_beyond_first_horizon_is_not_rewound(self):
+        for market in ('spot','usdt_perpetual'):
+            c=initial() if market=='spot' else futures_contract(initial())
+            start=utc(c['entry']['observedAt'])
+            from datetime import timedelta
+            p=V1Pipeline(MagicMock(),MagicMock(),'a'*40,market=market,clock=lambda:start+timedelta(minutes=5))
+            p.history.queue_as_of=timestamp(millis(c['entry']['observedAt'])+120000)
+            c['coverage'].update(status='complete',checkedThrough=timestamp(millis(c['entry']['observedAt'])+180000),gaps=[])
+            d={'_id':c['signalId'],'revision':3,'contract':c}
+            def find(query):
+                cursor=MagicMock()
+                cursor.sort.return_value.limit.return_value=[] if 'contract.publishedAt' in query or '$lte' in query['contract.validUntil'] else [d]
+                return cursor
+            p.repo.signals.find.side_effect=find
+            p.repo.commit_evaluation=MagicMock()
+            p.resolve=MagicMock(side_effect=AssertionError('must not rewind newer coverage'))
+            p.count_delayed_outcomes=lambda:0
+            report=p.check_outcomes(followup=True)
+            self.assertEqual(report['status'],'ok')
+            p.repo.commit_evaluation.assert_not_called()
+
+    def test_quota_defers_untouched_records_without_writing_artificial_gaps(self):
+        p=V1Pipeline(MagicMock(),MagicMock(),'a'*40)
+        p.history.max_requests=p.history.requests=1
+        p.repo.commit_evaluation=MagicMock()
+        rows=[{'_id':str(i),'revision':1,'contract':initial()} for i in range(20)]
+        def find(query):
+            cursor=MagicMock();cursor.sort.return_value.limit.return_value=[] if '$lte' in query['contract.validUntil'] else rows
+            return cursor
+        p.repo.signals.find.side_effect=find
+        p.count_delayed_outcomes=lambda:0
+        report=p.check_outcomes()
+        self.assertEqual(report['deferred'],20)
+        self.assertEqual(report['pending'],20)
+        self.assertEqual(report['waiting_reasons'],{'request_budget':20})
+        p.repo.commit_evaluation.assert_not_called()

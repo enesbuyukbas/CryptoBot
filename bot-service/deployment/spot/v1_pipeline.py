@@ -36,7 +36,7 @@ class V1Pipeline:
             ('contract.validUntil', 1)], name='v1_active_validity')
         self.repo.signals.create_index([('contract.status', 1), ('lastEvaluationAttemptAt', 1), ('_id', 1)], name='v1_evaluation_queue')
 
-    def resolve(self, document, *, replacement=None, verification=None):
+    def resolve(self, document, *, replacement=None, verification=None, as_of=None):
         contract = document['contract']
         require(contract.get('venue') == 'binance' and contract.get('market') == 'spot',
                 'Spot pipeline cannot process another market')
@@ -44,7 +44,7 @@ class V1Pipeline:
             require(replacement.get('venue') == 'binance' and replacement.get('market') == 'spot',
                     'Spot replacement cannot use another market')
         cursor = utc(contract['coverage']['checkedThrough'] or contract['entry']['observedAt'])
-        now = self.clock()
+        now = min(self.clock(), utc(as_of)) if as_of else self.clock()
         through = min(now, utc(contract['validUntil']), cursor + timedelta(minutes=500))
         if replacement:
             through = min(through, utc(replacement['entry']['observedAt']))
@@ -61,8 +61,9 @@ class V1Pipeline:
             verification.update(reason=history.failure_reason, progress=None)
         return evaluate(contract, history, through=stamp(through), evaluated_at=stamp(now), replacement=replacement)
 
-    def check_outcomes(self):
-        return check_minute_outcomes(self)
+    def check_outcomes(self, *, followup=False):
+        return (check_minute_outcomes(self, followup=True) if followup
+                else check_minute_outcomes(self))
 
     def count_delayed_outcomes(self):
         """Count all unresolved old intervals, including rows beyond this run's queue limit.

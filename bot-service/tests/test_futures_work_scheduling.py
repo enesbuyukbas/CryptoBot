@@ -194,7 +194,7 @@ class FuturesWorkSchedulingTests(TestCase):
         self.assertEqual(pipeline.repo.commit_evaluation.call_count,4)
         self.assertEqual(pipeline.repo.signals.find.call_args.args[0]['contract.market'],'spot')
 
-    def test_four_workers_share_budget_and_drain_before_next_batch(self):
+    def test_eight_workers_share_budget_and_drain_before_next_batch(self):
         from threading import Barrier, Lock
         pipeline = V1Pipeline(MagicMock(), MagicMock(), 'a'*40, market='usdt_perpetual',
                               clock=lambda: utc(timestamp(self.end)))
@@ -202,7 +202,7 @@ class FuturesWorkSchedulingTests(TestCase):
         self.queue(pipeline, rows)
         pipeline.count_delayed_outcomes = lambda: 0
         pipeline.repo.commit_evaluation = MagicMock()
-        barrier = Barrier(4); lock = Lock(); active = [0,0]
+        barrier = Barrier(8); lock = Lock(); active = [0,0]
         def resolve(document, **kwargs):
             self.assertIs(current_budget(), self.budget)
             with lock:
@@ -214,7 +214,7 @@ class FuturesWorkSchedulingTests(TestCase):
             return result
         pipeline.resolve=resolve
         with self.budget.activate(): result=pipeline.check_outcomes()
-        self.assertEqual(active[1],4)
+        self.assertEqual(active[1],8)
         self.assertEqual(result['checked'],8)
         self.assertEqual(result['awaiting_close'],8)
         self.assertFalse(result['budget_exhausted'])
@@ -229,7 +229,7 @@ class FuturesWorkSchedulingTests(TestCase):
             self.budget = WorkBudget(240, clock=lambda:self.time, sleep=self.advance)
             pipeline = MagicMock(market=market)
             order = []
-            def outcomes():
+            def outcomes(**kwargs):
                 order.append('outcomes')
                 self.advance(10)
                 return {'status':'partial', 'checked':20, 'pending':30,
@@ -266,3 +266,27 @@ class FuturesWorkSchedulingTests(TestCase):
              patch.object(runner,'run_job_for_all_timeframes',side_effect=scan):
             runner.execute_run('15m',pipeline=pipeline,mode='v1',market='usdt_perpetual')
         pipeline.check_outcomes.assert_called_once()
+
+    def test_successful_first_pass_still_checks_new_signals_with_all_spare_time(self):
+        import runner
+        for market in ('spot','usdt_perpetual'):
+            self.time=0
+            self.budget=WorkBudget(240,clock=lambda:self.time,sleep=self.advance)
+            pipeline=MagicMock(market=market)
+            def outcomes(*,followup=False):
+                if followup:
+                    self.assertGreater(current_budget().remaining(),100)
+                    self.advance(75)  # Exceeds the previous fixed 60-second ceiling.
+                    checkpoint()
+                else:self.advance(10)
+                return {'status':'ok','checked':1,'pending':0,'candle_requests':1}
+            pipeline.check_outcomes.side_effect=outcomes
+            def scan(*args,**kwargs):
+                self.advance(100)
+                return {'15m':{'status':'ok','successful':100}}
+            with patch.object(runner,'WorkBudget',return_value=self.budget), patch.object(runner,'persist_run'), patch.object(runner,'run_job_for_all_timeframes',side_effect=scan):
+                result=runner.execute_run('15m',pipeline=pipeline,mode='v1',market=market)
+            self.assertEqual(result['status'],'ok')
+            self.assertEqual(result['outcomes']['checked'],2)
+            pipeline.check_outcomes.assert_called_with(followup=True)
+            self.assertGreater(self.budget.remaining(),0)

@@ -271,8 +271,13 @@ class V1PipelineTests(unittest.TestCase):
         self.assertIsNone(waiting['contract']['outcome'])
         self.assertEqual(SignalMigration(self.db).inspect(now=stamp(self.now))['blockers'],[])
         self.market.mode = 'quiet'
-        self.pipeline.check_outcomes()
-        self.assertEqual(self.db.signal_v1.find_one({'_id':old['_id']})['contract']['status'],'expired')
+        with patch.object(self.pipeline.repo, 'commit_evaluation', wraps=self.pipeline.repo.commit_evaluation) as commit:
+            self.pipeline.check_outcomes()
+        # Zero-day expiry may be collected by the real TTL monitor immediately.
+        committed = [call.args[2] for call in commit.call_args_list if call.args[0] == str(old['_id'])]
+        self.assertEqual([c['status'] for c in committed], ['expired'])
+        remaining = self.db.signal_v1.find_one({'_id':old['_id']})
+        if remaining is not None:self.assertEqual(remaining['contract']['status'],'expired')
         self.assertEqual(self.pipeline.repo.get_active(old['contract'])['_id'],active['_id'])
 
     def test_complete_same_interval_skips_writes_but_new_time_is_checked(self):
@@ -387,3 +392,23 @@ class V1PipelineTests(unittest.TestCase):
         self.assertEqual(report['pending'], 0)
         self.assertEqual(self.db.signal_v1.find_one()['contract']['coverage']['status'], 'awaiting_close')
         self.assertEqual(self.pipeline.check_outcomes()['status'], 'ok')
+
+    def test_followup_skips_completed_work_but_checks_new_signal_and_next_run_resumes(self):
+        from copy import deepcopy
+        self.pipeline.save_analysis(self.analysis,self.calculated)
+        self.now += timedelta(minutes=2)
+        self.assertEqual(self.pipeline.check_outcomes()['checked'],1)
+        old=self.db.signal_v1.find_one()
+        self.now += timedelta(minutes=1)
+        analysis=deepcopy(self.analysis);analysis['symbol']='NEWUSDT'
+        self.pipeline.save_analysis(analysis,self.calculated)
+        new=self.db.signal_v1.find_one({'contract.symbol':'NEWUSDT'})
+        self.now += timedelta(minutes=1)
+        result=self.pipeline.check_outcomes(followup=True)
+        self.assertEqual(result['checked'],1)
+        self.assertEqual(self.db.signal_v1.find_one({'_id':old['_id']}),old)
+        updated=self.db.signal_v1.find_one({'_id':new['_id']})
+        self.assertGreater(updated['revision'],new['revision'])
+        self.assertGreater(updated['contract']['coverage']['checkedThrough'],new['contract']['entry']['observedAt'])
+        self.now += timedelta(minutes=1)
+        self.assertEqual(self.pipeline.check_outcomes()['checked'],2)
