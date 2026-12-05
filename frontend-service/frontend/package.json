@@ -5,6 +5,8 @@
     "ng": "ng",
     "start": "ng serve --proxy-config proxy.conf.json --open",
     "build": "ng build",
+    "build:hosting": "node scripts/hosting-config.mjs --check && ng build --configuration production && node scripts/hosting-config.mjs",
+    "test:hosting": "node --test scripts/hosting-config.test.mjs",
     "watch": "ng build --watch --configuration development",
     "test": "ng test"
   },

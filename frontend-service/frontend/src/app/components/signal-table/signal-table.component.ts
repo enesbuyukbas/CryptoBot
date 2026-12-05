@@ -1,4 +1,5 @@
 import { DashboardViewService } from '../../services/dashboard-view.service';
+import { visiblePolling } from '../../services/visible-polling';
 import { CoinSymbolComponent } from '../coin-symbol/coin-symbol.component';
 import { TranslatePipe } from '../../i18n/translate.pipe';
 import { Component, HostListener, inject, OnDestroy, OnInit, DoCheck, ChangeDetectionStrategy } from '@angular/core';
@@ -121,7 +122,8 @@ export class SignalTableComponent implements OnInit, OnDestroy, DoCheck {
 
   // Binance güncel fiyatları
   currentPrices: Map<string, number> = new Map();
-  private priceRefreshInterval: ReturnType<typeof setInterval> | null = null;
+  private priceRefreshInterval?: Subscription;
+  private lastAvailabilityRefresh = 0;
   private readonly PRICE_REFRESH_MS = 30_000;
 
   // Popover state for reasons display
@@ -151,16 +153,15 @@ export class SignalTableComponent implements OnInit, OnDestroy, DoCheck {
     this.unregisterView = this.view.register('crypto', () => ({ selectedMarket:this.selectedMarket, bistPreview:this.bistPreview, activeTab:this.activeTab,
       selectedTimeframe:this.selectedTimeframe, symbolSearch:this.symbolSearch, selectedDirection:this.selectedDirection, minStrength:this.minStrength,
       pageSize:this.pageSize, historyPageSize:this.historyPageSize, currentPage:this.currentPage, historyCurrentPage:this.historyCurrentPage }));
-    if (!this.bistPreview) {
-      this.loadFilteredSignals(); this.loadHistorySignals(); this.loadMultiTimeframeData();
-    }
-    this.priceRefreshInterval = setInterval(() => {
+    let firstRefresh = true;
+    this.priceRefreshInterval = visiblePolling(this.PRICE_REFRESH_MS, () => {
       if (this.bistPreview) return;
-      this.loadFilteredSignals(true);
-      this.loadHistorySignals(true);
-      this.loadMultiTimeframeData(true);
-      this.refreshPrices(true);
-    }, this.PRICE_REFRESH_MS);
+      this.loadFilteredSignals(!firstRefresh);
+      this.loadHistorySignals(!firstRefresh);
+      if (firstRefresh || Date.now() - this.lastAvailabilityRefresh >= 60_000)
+        this.loadMultiTimeframeData(!firstRefresh);
+      firstRefresh = false;
+    });
   }
 
   ngOnDestroy(): void {
@@ -169,13 +170,12 @@ export class SignalTableComponent implements OnInit, OnDestroy, DoCheck {
     this.requests.forEach(request => request.unsubscribe());
     this.requests.clear();
     this.closeReasonPopover();
-    if (this.priceRefreshInterval) {
-      clearInterval(this.priceRefreshInterval);
-    }
+    this.priceRefreshInterval?.unsubscribe();
   }
 
   loadMultiTimeframeData(background = false): void {
     if (this.destroyed) return;
+    this.lastAvailabilityRefresh = Date.now();
     if (!background) this.allTimeframeSignals.clear();
     if (!background) { this.availabilityIssues.clear(); this.availabilityError = null; }
     // Load all timeframes to show availability badges on symbols
@@ -236,7 +236,7 @@ export class SignalTableComponent implements OnInit, OnDestroy, DoCheck {
       this.signals = data.items ?? [];
       if (this.activeTab === 'open') this.reconcilePopover(this.signals);
       this.isLoading = false;
-      this.refreshPrices();
+      if (!document.hidden) this.refreshPrices(background);
     }, () => {
       this.signalsError = 'Signals could not be updated. Any displayed data is from the last successful request.';
       this.isLoading = false;

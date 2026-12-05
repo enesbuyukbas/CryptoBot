@@ -58,7 +58,7 @@ export class HeroComponent implements OnDestroy {
   private timer: ReturnType<typeof setInterval>;
   private readonly visibilityChanged = () => {
     this.expireValues();
-    if (!document.hidden) this.refresh();
+    if (!document.hidden && (!this.lastRefresh || Date.now() - this.lastRefresh >= 300_000)) this.refresh();
   };
 
   constructor(private metrics: MetricsService) {
@@ -79,7 +79,7 @@ export class HeroComponent implements OnDestroy {
   }
 
   private refresh() {
-    if (this.destroyed) return;
+    if (this.destroyed || document.hidden) return;
     this.lastRefresh = Date.now();
     this.load('fng', this.metrics.getFng(), this.fng, this.loading, this.error);
     this.load('marketCap', this.metrics.getMarketCap(), this.market, this.loadingMcap, this.errorMcap);

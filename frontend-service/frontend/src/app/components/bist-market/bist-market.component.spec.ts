@@ -5,6 +5,18 @@ import { BistMarketComponent } from './bist-market.component';
 
 describe('BIST index cards', () => {
   beforeEach(()=>TestBed.configureTestingModule({imports:[BistMarketComponent],providers:[provideHttpClient(),provideHttpClientTesting()]}));
+  it('waits for visibility and does not refetch fresh quotes on quick tab switches',fakeAsync(()=>{
+    let hidden=true; spyOnProperty(document,'hidden','get').and.callFake(()=>hidden);
+    const f=TestBed.createComponent(BistMarketComponent), http=TestBed.inject(HttpTestingController);
+    f.detectChanges(); tick(600000); http.expectNone(()=>true);
+    hidden=false; document.dispatchEvent(new Event('visibilitychange'));
+    http.expectOne('/api/metrics/bist').flush([]);
+    hidden=true; document.dispatchEvent(new Event('visibilitychange')); tick(1000);
+    hidden=false; document.dispatchEvent(new Event('visibilitychange')); http.expectNone(()=>true);
+    hidden=true; document.dispatchEvent(new Event('visibilitychange')); tick(600000); http.expectNone(()=>true);
+    hidden=false; document.dispatchEvent(new Event('visibilitychange')); http.expectOne('/api/metrics/bist').flush([]);
+    f.destroy(); http.verify();
+  }));
   it('renders three independent indices and preserves missing values',fakeAsync(()=>{
     const f=TestBed.createComponent(BistMarketComponent), http=TestBed.inject(HttpTestingController);
     f.detectChanges(); tick(0);

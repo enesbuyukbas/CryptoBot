@@ -5,6 +5,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { BistPreviewComponent } from './bist-preview.component';
 import { BIST_ANALYSIS_SOURCE } from '../../bist-analysis-source';
+import { LanguageService, LANGUAGE_STORAGE_KEY } from '../../i18n/language.service';
 
 const row = (symbol: string, signal = true) => ({
   symbol, basisTimeframe:'1h', decision:signal ? 'signal' : 'no_signal', publishable:false,
@@ -23,10 +24,14 @@ class MarketStub {}
 
 describe('BIST single-stock local preview', () => {
   beforeEach(() => localStorage.removeItem('trendiepilot.bist.favorites.v1'));
-  afterEach(() => localStorage.removeItem('trendiepilot.bist.favorites.v1'));
+  afterEach(() => {
+    localStorage.removeItem('trendiepilot.bist.favorites.v1');
+    localStorage.removeItem(LANGUAGE_STORAGE_KEY);
+  });
   beforeEach(() => TestBed.configureTestingModule({imports:[BistPreviewComponent],
     providers:[provideHttpClient(), provideHttpClientTesting(), {provide:BIST_ANALYSIS_SOURCE,useValue:'preview'}]}).overrideComponent(BistPreviewComponent, {remove:{imports:[BistMarketComponent]},add:{imports:[MarketStub]}}));
   function setup() {
+    TestBed.inject(LanguageService).setLanguage('tr');
     const fixture=TestBed.createComponent(BistPreviewComponent);
     const http=TestBed.inject(HttpTestingController);
     fixture.detectChanges();
@@ -91,6 +96,19 @@ describe('BIST single-stock local preview', () => {
     http.expectOne('/api/dev/bist-preview').flush(snapshot());
     expect(component.failed).toBeFalse();
     fixture.destroy(); tick(60000); http.verify();
+  }));
+  it('pauses hidden analysis polling and preserves filters and expanded stock on resume', fakeAsync(() => {
+    let hidden=false; spyOnProperty(document,'hidden','get').and.callFake(()=>hidden);
+    const {fixture,http,component}=setup();
+    component.search='BIM'; component.expandedSymbol='BIMAS';
+    hidden=true; document.dispatchEvent(new Event('visibilitychange'));
+    tick(600000); http.expectNone(()=>true);
+    hidden=false; document.dispatchEvent(new Event('visibilitychange'));
+    http.expectOne('/api/dev/bist-preview').flush(snapshot());
+    expect(component.search).toBe('BIM'); expect(component.expandedSymbol).toBe('BIMAS');
+    hidden=true; document.dispatchEvent(new Event('visibilitychange')); tick(1000);
+    hidden=false; document.dispatchEvent(new Event('visibilitychange')); http.expectNone(()=>true);
+    fixture.destroy(); http.verify();
   }));
   it('uses one list and filters stocks without timeframe controls', () => {
     const {fixture,http,component}=setup();

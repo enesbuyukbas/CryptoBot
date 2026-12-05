@@ -116,6 +116,25 @@ describe('SignalTableComponent A08 data lifecycle', () => {
     flushLists([sample('4h')]); flushPrices();
   }));
 
+  it('stops hidden-tab requests and refreshes badges less often without duplicate price requests', fakeAsync(() => {
+    let hidden = false;
+    spyOnProperty(document, 'hidden', 'get').and.callFake(() => hidden);
+    fixture.detectChanges(); flushLists([sample()]); flushPrices();
+    tick(30000);
+    const first = queries();
+    expect(first.length).toBe(3); // active page, history count/page and ranked top
+    for (const request of first) request.flush(request.request.url.endsWith('/signals/top') ? [] :
+      {items:[sample()],totalCount:1,page:1,pageSize:10,totalPages:1});
+    const prices = http.match(r=>r.url.includes('/ticker/price'));
+    expect(prices.length).toBe(1);
+    prices[0].flush([{symbol:'TESTUSDT',price:'102'}]);
+    hidden = true; document.dispatchEvent(new Event('visibilitychange'));
+    tick(300000); http.expectNone(()=>true);
+    hidden = false; document.dispatchEvent(new Event('visibilitychange'));
+    expect(queries().length).toBe(7);
+    fixture.destroy();
+  }));
+
   it('requests server-ranked top signals with every filter and preserves server order', () => {
     fixture.detectChanges(); flushLists();
     component.selectedTimeframe = '4h';
@@ -281,7 +300,7 @@ describe('SignalTableComponent A08 data lifecycle', () => {
     component.historyCurrentPage = 2;
     tick(30_000);
     const requests = queries();
-    expect(requests.length).toBe(7);
+    expect(requests.length).toBe(3); // badge snapshots refresh at 60 seconds
     for (const request of requests) {
       if (request.request.url.endsWith('/signals/top')) { request.flush([]); continue; }
       const params = new URL(request.request.url, 'http://localhost').searchParams;
