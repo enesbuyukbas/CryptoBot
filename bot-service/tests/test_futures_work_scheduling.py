@@ -385,3 +385,47 @@ class FuturesWorkSchedulingTests(TestCase):
         self.assertEqual(pipeline.repo.commit_evaluation.call_count,8)
         query=pipeline.repo.signals.find.call_args.args[0]
         self.assertEqual(query['contract.market'],'usdt_perpetual')
+
+    def test_spare_time_reconciles_after_discovery_without_resetting_quota(self):
+        import runner
+        for market in ('spot', 'usdt_perpetual'):
+            self.time = 0
+            self.budget = WorkBudget(240, clock=lambda:self.time, sleep=self.advance)
+            pipeline = MagicMock(market=market)
+            order = []
+            def outcomes():
+                order.append('outcomes')
+                self.advance(10)
+                return {'status':'partial', 'checked':20, 'pending':30,
+                        'budget_exhausted':False, 'delayed_over_24h':2} if len(order)==1 else {
+                        'status':'ok','checked':30,'pending':0,'budget_exhausted':False,
+                        'delayed_over_24h':0}
+            pipeline.check_outcomes.side_effect = outcomes
+            def scan(*args, **kwargs):
+                order.append('scan')
+                self.assertGreater(kwargs['budget'].remaining(),200)
+                self.advance(100)
+                return {'15m':{'status':'ok','successful':100}}
+            with patch.object(runner,'WorkBudget',return_value=self.budget), \
+                 patch.object(runner,'persist_run'), \
+                 patch.object(runner,'run_job_for_all_timeframes',side_effect=scan):
+                result=runner.execute_run('15m',pipeline=pipeline,mode='v1',market=market)
+            self.assertEqual(order,['outcomes','scan','outcomes'])
+            pipeline.initialize.assert_called_once()
+            self.assertEqual(result['outcomes']['checked'],50)
+            self.assertEqual(result['outcomes']['pending'],0)
+            self.assertEqual(result['outcomes']['initial_pending'],30)
+            self.assertEqual(result['status'],'ok')
+
+    def test_no_followup_when_scan_uses_remaining_invocation_budget(self):
+        import runner
+        pipeline=MagicMock(market='usdt_perpetual')
+        pipeline.check_outcomes.return_value={'status':'partial','pending':3}
+        def scan(*args,**kwargs):
+            self.advance(232)
+            return {'15m':{'status':'ok','successful':100}}
+        with patch.object(runner,'WorkBudget',return_value=self.budget), \
+             patch.object(runner,'persist_run'), \
+             patch.object(runner,'run_job_for_all_timeframes',side_effect=scan):
+            runner.execute_run('15m',pipeline=pipeline,mode='v1',market='usdt_perpetual')
+        pipeline.check_outcomes.assert_called_once()

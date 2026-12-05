@@ -1,5 +1,7 @@
 """Small, signal-scoped raw-page checkpoints; never terminal before reconciliation."""
 from contextvars import ContextVar
+from collections import deque
+import time
 from copy import deepcopy
 import hashlib
 import json
@@ -18,11 +20,19 @@ class FuturesEvidence(BinanceHistoryProvider):
     def clear_cache(self):
         super().clear_cache()
         self._lane_remaining = None
+        self._weight_spent = deque()
+        self.weight_clock = time.monotonic
 
     def reserve_tracking_weight(self, has_resumable):
         # Keep the existing total ceiling. A single old minute must not consume
         # the allowance needed to start tracking fresh signals.
         with self._lock:
+            # Reuse quota only after the requests that consumed it are at least
+            # a minute old. Calling this again must never reset an active window.
+            now = self.weight_clock()
+            while self._weight_spent and self._weight_spent[0][0] <= now - 60:
+                _, weight = self._weight_spent.popleft()
+                self._trade_weight_remaining = min(1200, self._trade_weight_remaining + weight)
             resume = min(800, self._trade_weight_remaining) if has_resumable else 0
             self._lane_remaining = {'resume': resume,
                                     'fresh': self._trade_weight_remaining - resume}
@@ -56,6 +66,7 @@ class FuturesEvidence(BinanceHistoryProvider):
                     (self._lane_remaining is None or self._lane_remaining[lane] >= weight-from_hold),
                     'Trade history weight allowance exhausted')
             self._trade_weight_remaining -= weight
+            self._weight_spent.append((self.weight_clock(), weight))
             if self._lane_remaining is not None:
                 self._lane_remaining[lane] -= weight-from_hold
             if state:

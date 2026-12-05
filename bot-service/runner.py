@@ -101,6 +101,22 @@ def execute_run(timeframe, *, seconds=DEFAULT_RUN_SECONDS, show_top=None, mode=N
             selected = TIMEFRAMES if timeframe == 'all' else [timeframe]
             report['timeframes'] = (run_job_for_all_timeframes(selected, budget=budget, writer=pipeline.save_analysis, **options)
                                     if pipeline else run_job_for_all_timeframes(selected, budget=budget))
+            # Discovery has already completed. Spend only spare invocation time
+            # on the rotating verification queue; never borrow from the next scan
+            # or reset evidence/quota caches between the two passes.
+            first = report['outcomes']
+            if pipeline and first.get('status') == 'partial' and budget.remaining() > 10:
+                try:
+                    with budget.child(min(60, budget.remaining() - 1)).activate():
+                        followup = pipeline.check_outcomes()
+                    report['outcomes'] = {**followup,
+                        'checked': first.get('checked', 0) + followup.get('checked', 0),
+                        'passes': 2, 'initial_pending': first.get('pending'),
+                        'initial_budget_exhausted': first.get('budget_exhausted', False)}
+                except DeadlineExceeded:
+                    first['followup_reason'] = 'time_budget'
+                except Exception as exc:
+                    first['followup_reason'] = type(exc).__name__
             scans = list(report['timeframes'].values())
             all_ok = scans and all(s.get('status') == 'ok' for s in scans)
             some_ok = any(s.get('successful', 0) > 0 for s in scans)

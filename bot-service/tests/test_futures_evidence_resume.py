@@ -287,3 +287,67 @@ class FuturesResumeTests(TestCase):
         with budget.activate():
             _, saved = self.run_page(get=fail)
         self.assertEqual(saved['reason'], 'provider_rate_limit')
+
+    def test_second_pass_reuses_only_expired_request_weight(self):
+        provider = FuturesEvidence(self.get, market='usdt_perpetual')
+        ticks = [0.0]
+        provider.weight_clock = lambda: ticks[0]
+        provider.reserve_tracking_weight(False)
+        # Raw calls have no lease; exhaust the same 1,200 weight ceiling.
+        for _ in range(3):
+            provider._trade_json('/fapi/v1/historicalTrades', {'fromId':0})
+        ticks[0] = 30
+        for _ in range(3):
+            provider._trade_json('/fapi/v1/historicalTrades', {'fromId':0})
+        provider.reserve_tracking_weight(True)
+        self.assertEqual(provider._trade_weight_remaining, 0)
+        ticks[0] = 59.99
+        provider.reserve_tracking_weight(False)
+        self.assertEqual(provider._trade_weight_remaining, 0)
+        ticks[0] = 60
+        provider.reserve_tracking_weight(True)
+        self.assertEqual(provider._trade_weight_remaining, 600)
+        provider.release_resume_weight()
+        for _ in range(3):
+            provider._trade_json('/fapi/v1/historicalTrades', {'fromId':0})
+        with self.assertRaisesRegex(ValueError, 'allowance exhausted'):
+            provider._trade_json('/fapi/v1/historicalTrades', {'fromId':0})
+        ticks[0] = 90
+        provider.reserve_tracking_weight(False)
+        self.assertEqual(provider._trade_weight_remaining, 600)
+        self.assertEqual(sum(w for _, w in provider._weight_spent), 600)
+
+    def test_same_invocation_replenishes_old_and_new_evidence_without_replaying_pages(self):
+        self.raw = [dict(id=i, time=self.start+i, price=str(self.target if i==5 else self.price))
+                    for i in range(1501)] + [dict(id=1501,time=self.end,price=str(self.price))]
+        def get(path, params):
+            if path.endswith('klines'):
+                return [[self.start,self.price,self.target,self.price,self.price,'1',self.end-1,'1',1501]]
+            return self.get(path,params)
+        contracts=[deepcopy(self.c) for _ in range(3)]
+        for i,c in enumerate(contracts):c['signalId']=str(i+1)*24
+        saved=[None]*3
+        for i in range(2):_,saved[i]=self.run_page(get=get,contract=contracts[i])
+        provider=FuturesEvidence(get,market='usdt_perpetual',clock=lambda:utc(timestamp(self.end)))
+        ticks=[0.0];provider.weight_clock=lambda:ticks[0]
+        done=set();new_progress=[]
+        for phase in range(4):
+            ticks[0]=phase*60
+            provider.reserve_tracking_weight(any(i not in done for i in range(2)))
+            for i in range(2):
+                if i in done:continue
+                history,saved[i]=provider.load_resumable(contracts[i],through=timestamp(self.end),saved=saved[i],lane='resume')
+                contracts[i]=evaluate(contracts[i],history,through=timestamp(self.end),evaluated_at=timestamp(self.end))
+                if contracts[i]['status']=='tp_hit':done.add(i)
+            provider.release_resume_weight()
+            if 2 not in done:
+                history,saved[2]=provider.load_resumable(contracts[2],through=timestamp(self.end),saved=saved[2],lane='fresh')
+                contracts[2]=evaluate(contracts[2],history,through=timestamp(self.end),evaluated_at=timestamp(self.end))
+                if contracts[2]['status']=='tp_hit':done.add(2)
+                new_progress.append((saved[2]['progress'] or {}).get('count',1501))
+            self.assertLessEqual(sum(weight for _,weight in provider._weight_spent),1200)
+            if len(done)==3:break
+        self.assertEqual(done,{0,1,2})
+        self.assertGreater(new_progress[0],0)
+        self.assertEqual(new_progress,sorted(new_progress))
+        self.assertTrue(all(c['outcome']['touchAt']==timestamp(self.start+5) for c in contracts))

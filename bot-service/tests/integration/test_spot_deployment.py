@@ -81,3 +81,12 @@ class SpotDeploymentTests(unittest.TestCase):
         self.assertEqual(result['pending'], 1)
         self.assertEqual(result['status'], 'partial')
         self.assertEqual(self.db.signal_v1.find_one(), before)
+
+    def test_runner_phase_is_not_divided_a_second_time(self):
+        from work_budget import WorkBudget, current_budget
+        parent=WorkBudget(235)
+        phase=parent.child(60)
+        with phase.activate(), patch.object(self.pipeline,'_check_spot_outcomes') as check:
+            check.side_effect=lambda progress:self.assertIs(current_budget(),phase)
+            self.pipeline.check_outcomes()
+        check.assert_called_once()
