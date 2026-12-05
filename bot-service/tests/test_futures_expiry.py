@@ -32,7 +32,7 @@ class FuturesExpiryTests(TestCase):
         pipeline=V1Pipeline(MagicMock(),self.candles,'a'*40,market='usdt_perpetual',clock=lambda:self.now)
         document={'contract':self.c}
         for expected in ('open','open','expired'):
-            document['contract']=pipeline.resolve(document, verification={})
+            document['contract']=pipeline.resolve(document)
             self.assertEqual(document['contract']['status'],expected)
         result=document['contract']
         self.assertEqual(result['endedAt'],self.c['validUntil'])
@@ -40,22 +40,21 @@ class FuturesExpiryTests(TestCase):
         self.assertEqual(result['coverage']['checkedThrough'],self.c['validUntil'])
         self.assertEqual(result['retentionUntil'],timestamp(self.end))
 
-    def test_overdue_signal_with_missing_or_quota_limited_touch_stays_open(self):
-        for missing in (True,False):
+    def test_missing_candle_does_not_expire_and_raw_quota_is_no_longer_needed(self):
+        for missing in (True, False):
             def get(path, params):
-                if not path.endswith('klines'):
-                    self.fail('Zero trade allowance must not issue a trade request')
-                rows=self.candles(path,params)
+                rows=self.candles(path, params)
                 if missing:
-                    return rows[1:]
-                rows[0][2]=self.c['entry']['levels']['targetPrice']
+                    return [r for r in rows if r[0]!=self.start]
+                for row in rows:
+                    if row[0]==self.start: row[2]=self.c['entry']['levels']['targetPrice']
                 return rows
             pipeline=V1Pipeline(MagicMock(),get,'a'*40,market='usdt_perpetual',clock=lambda:self.now)
-            pipeline.history._trade_weight_remaining=0
-            state={}
-            result=pipeline.resolve({'contract':self.c},verification=state)
-            self.assertEqual(result['status'],'open')
-            self.assertEqual(result['coverage']['status'],'gap')
-            self.assertIsNone(result['outcome'])
-            self.assertIsNone(result['retentionUntil'])
-            self.assertEqual(state['reason'],'missing_history' if missing else 'request_budget')
+            result=pipeline.resolve({'contract':self.c})
+            self.assertEqual(result['status'], 'open' if missing else 'tp_hit')
+            if missing:
+                self.assertEqual(result['coverage']['status'], 'gap')
+                self.assertIsNone(result['retentionUntil'])
+            else:
+                self.assertIsNone(result['outcome']['touchAt'])
+                self.assertEqual(result['outcome']['reason'],'target_touched_1m')

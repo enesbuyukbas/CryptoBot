@@ -83,10 +83,10 @@ class FuturesCloseWaitTests(TestCase):
         self.missing = True
         self.assertEqual(self.run_check(waiting)['coverage']['status'], 'gap')
 
-    def test_wait_cannot_be_assigned_to_spot(self):
+    def test_spot_can_wait_for_closed_candle_without_claiming_missing_history(self):
         spot = deepcopy(EXAMPLES['open'])
         spot['coverage'] = self.run_check()['coverage']
-        with self.assertRaisesRegex(ValueError, 'Invalid close wait'): validate_contract(spot)
+        validate_contract(spot)
 
     def test_expiry_inside_unfinished_minute_waits_for_evidence(self):
         self.c['entry']['observedAt'] = timestamp(self.start+20000)
@@ -113,8 +113,12 @@ class FuturesCloseWaitTests(TestCase):
         from v1_pipeline import V1Pipeline
         pipeline = V1Pipeline(MagicMock(), self.get, 'a'*40,
                               clock=lambda: utc(timestamp(self.now)), market='usdt_perpetual')
-        pipeline.repo.signals.find.return_value.sort.return_value.limit.return_value = [
-            {'_id': self.c['signalId'], 'revision': 1, 'contract': self.c}]
+        def find(query):
+            cursor=MagicMock()
+            cursor.sort.return_value.limit.return_value=[] if '$lte' in query['contract.validUntil'] else [
+                {'_id':self.c['signalId'],'revision':1,'contract':self.c}]
+            return cursor
+        pipeline.repo.signals.find.side_effect=find
         pipeline.repo.commit_evaluation = MagicMock()
         pipeline.resolve = lambda document, **kwargs: self.run_check()
         pipeline.count_delayed_outcomes = lambda: 0

@@ -113,6 +113,9 @@ def execute_run(timeframe, *, seconds=DEFAULT_RUN_SECONDS, show_top=None, mode=N
                         'checked': first.get('checked', 0) + followup.get('checked', 0),
                         'passes': 2, 'initial_pending': first.get('pending'),
                         'initial_budget_exhausted': first.get('budget_exhausted', False)}
+                    if 'candle_requests' in first:
+                        report['outcomes']['candle_requests'] = (
+                            first['candle_requests'] + followup.get('candle_requests', 0))
                 except DeadlineExceeded:
                     first['followup_reason'] = 'time_budget'
                 except Exception as exc:

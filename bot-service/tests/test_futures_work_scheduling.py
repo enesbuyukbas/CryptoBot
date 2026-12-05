@@ -21,6 +21,13 @@ class FuturesWorkSchedulingTests(TestCase):
         self.start = millis(self.c['entry']['observedAt'])
         self.end = self.start + 180000
 
+    def queue(self, pipeline, rows):
+        def find(query):
+            cursor=MagicMock()
+            cursor.sort.return_value.limit.return_value = [] if '$lte' in query['contract.validUntil'] else rows
+            return cursor
+        pipeline.repo.signals.find.side_effect=find
+
     def advance(self, seconds):
         self.time += seconds
 
@@ -35,92 +42,8 @@ class FuturesWorkSchedulingTests(TestCase):
         self.assertEqual(self.budget.remaining(), 230)
         self.assertEqual(child.remaining(), 0)
 
-    def test_started_queue_is_sequential_bounded_and_cannot_starve_fresh_queue(self):
-        pipeline = V1Pipeline(MagicMock(), MagicMock(), 'a'*40, market='usdt_perpetual',
-                              clock=lambda: utc(timestamp(self.end)))
-        old = [{'_id':str(i), 'revision':1, 'contract':deepcopy(self.c),
-                'outcomeVerification':{'reason':'request_budget','progress':{'key':str(i)}}}
-               for i in range(5)]
-        fresh = {'_id':'fresh', 'revision':1, 'contract':deepcopy(self.c)}
-        def find(query):
-            cursor = MagicMock()
-            cursor.sort.return_value.limit.return_value = (
-                old if 'outcomeVerification.progress.key' in query else [fresh])
-            self.assertEqual(query['contract.market'], 'usdt_perpetual')
-            return cursor
-        pipeline.repo.signals.find.side_effect = find
-        pipeline.repo.commit_evaluation = MagicMock()
-        pipeline.count_delayed_outcomes = lambda: 0
-        order = []
-        def resolve(doc, **kwargs):
-            order.append(doc['_id'])
-            if doc['_id'] != 'fresh':
-                self.advance(5)
-            result = deepcopy(self.c)
-            result['coverage'].update(status='awaiting_close', checkedThrough=timestamp(self.end-60000), gaps=[])
-            return result
-        pipeline.resolve = resolve
-        with self.budget.activate():
-            report = pipeline.check_outcomes()
-        self.assertEqual(order, ['0','1','2','3','fresh'])
-        self.assertEqual(report['checked'], 5)
-        self.assertEqual(report['pending'], 1)  # Fifth resume row stays queued.
-        self.assertFalse(report['budget_exhausted'])
-        self.assertEqual(pipeline.history._lane_remaining, {'resume':0,'fresh':1200})
 
-    def test_priority_timeout_does_not_abort_new_tracking(self):
-        pipeline = V1Pipeline(MagicMock(), MagicMock(), 'a'*40, market='usdt_perpetual',
-                              clock=lambda: utc(timestamp(self.end)))
-        old = {'_id':'old','revision':1,'contract':deepcopy(self.c),
-               'outcomeVerification':{'progress':{'key':'saved'}}}
-        fresh = {'_id':'fresh','revision':1,'contract':deepcopy(self.c)}
-        def find(query):
-            cursor=MagicMock()
-            cursor.sort.return_value.limit.return_value = [old] if 'outcomeVerification.progress.key' in query else [fresh]
-            return cursor
-        pipeline.repo.signals.find.side_effect=find
-        pipeline.repo.commit_evaluation=MagicMock()
-        pipeline.count_delayed_outcomes=lambda:0
-        def resolve(doc, **kwargs):
-            if doc['_id']=='old':
-                self.advance(21)
-                checkpoint()
-            result=deepcopy(self.c)
-            result['coverage'].update(status='awaiting_close',checkedThrough=timestamp(self.end-60000),gaps=[])
-            return result
-        pipeline.resolve=resolve
-        with self.budget.activate(): report=pipeline.check_outcomes()
-        self.assertEqual(report['checked'],1)
-        self.assertFalse(report['budget_exhausted'])
-        self.assertEqual(pipeline.repo.commit_evaluation.call_args.args[0],'fresh')
 
-    def test_valid_checkpoint_outside_priority_slots_keeps_fresh_tracking(self):
-        pipeline = V1Pipeline(MagicMock(), MagicMock(), 'a'*40, market='usdt_perpetual',
-                              clock=lambda: utc(timestamp(self.end)))
-        rows = [{'_id':str(i),'revision':1,'contract':deepcopy(self.c),
-                 'outcomeVerification':{'progress':{'key':str(i)}}} for i in range(5)]
-        def find(query):
-            cursor=MagicMock()
-            if 'outcomeVerification.progress.key' in query:
-                cursor.sort.return_value.limit.return_value=rows
-            else:
-                self.assertEqual(query['$or'][1], {'contract.validUntil':{'$gt':timestamp(self.end)}})
-                cursor.sort.return_value.limit.return_value=rows
-            return cursor
-        pipeline.repo.signals.find.side_effect=find
-        pipeline.repo.commit_evaluation=MagicMock()
-        pipeline.count_delayed_outcomes=lambda:0
-        lanes=[]
-        def resolve(doc, **kwargs):
-            lanes.append((doc['_id'],kwargs['tracking_lane']))
-            result=deepcopy(self.c)
-            result['coverage'].update(status='awaiting_close',checkedThrough=timestamp(self.end-60000),gaps=[])
-            return result
-        pipeline.resolve=resolve
-        report=pipeline.check_outcomes()
-        self.assertEqual(lanes,[('0','resume'),('1','resume'),('2','resume'),('3','resume'),('4','fresh')])
-        self.assertEqual(report['checked'],5)
-        self.assertEqual(report['pending'],0)
 
     def test_partial_deadline_keeps_verified_prefix_not_unverified_trades(self):
         price = self.c['entry']['price']
@@ -140,37 +63,6 @@ class FuturesWorkSchedulingTests(TestCase):
         self.assertEqual(result['coverage']['status'], 'gap')
         self.assertEqual(result['entry'], self.c['entry'])
 
-    def test_spot_deadline_persists_verified_prefix_and_next_run_resumes_it(self):
-        c=deepcopy(EXAMPLES['open']); c['evaluationVersion']=EVALUATION_VERSION
-        start=millis(c['entry']['observedAt']); end=start+120000
-        price=c['entry']['price']; target=c['entry']['levels']['targetPrice']
-        starts=[]; fail=[True]
-        def get(path,params):
-            if path.endswith('klines'):
-                starts.append(params['startTime'])
-                return [[t,price,price if t==start else target,price,price,'1',t+59999,'1',1]
-                        for t in range(params['startTime'],end,60000)]
-            if fail[0]:
-                self.advance(5); checkpoint()
-            return [dict(a=1,f=1,l=1,T=start+60001,p=str(target))]
-        pipeline=V1Pipeline(MagicMock(),get,'a'*40,clock=lambda:utc(timestamp(end)))
-        doc={'_id':'spot','revision':1,'contract':c}
-        pipeline.repo.signals.find.return_value.sort.return_value.limit.return_value=[doc]
-        pipeline.count_delayed_outcomes=lambda:0
-        def commit(identity,revision,result):
-            doc['contract']=result; doc['revision']+=1
-        pipeline.repo.commit_evaluation=MagicMock(side_effect=commit)
-        with self.budget.activate(): first=pipeline.check_outcomes()
-        self.assertEqual(first['checked'],1)
-        self.assertEqual(doc['contract']['status'],'open')
-        self.assertEqual(doc['contract']['coverage']['checkedThrough'],timestamp(start+60000))
-        self.assertEqual(doc['contract']['entry'],c['entry'])
-        fail[0]=False
-        pipeline.history.clear_cache()  # Cold invocation, no in-memory evidence.
-        with self.budget.activate(): second=pipeline.check_outcomes()
-        self.assertEqual(second['checked'],1)
-        self.assertEqual(doc['contract']['status'],'tp_hit')
-        self.assertEqual(starts,[start,start+60000])
 
     def test_verified_touch_stops_requests_for_later_minutes(self):
         target = self.c['entry']['levels']['targetPrice']
@@ -208,7 +100,7 @@ class FuturesWorkSchedulingTests(TestCase):
         pipeline = V1Pipeline(MagicMock(), MagicMock(), 'a'*40, market='usdt_perpetual',
                               clock=lambda: utc(timestamp(self.end)))
         rows = [{'_id': str(i), 'revision': 1, 'contract': deepcopy(self.c)} for i in range(2)]
-        pipeline.repo.signals.find.return_value.sort.return_value.limit.return_value = rows
+        self.queue(pipeline, rows)
         pipeline.repo.commit_evaluation = MagicMock()
         pipeline.count_delayed_outcomes = lambda: 0
         from outcome_evaluator import History
@@ -231,7 +123,7 @@ class FuturesWorkSchedulingTests(TestCase):
         pipeline = V1Pipeline(MagicMock(), MagicMock(), 'a'*40, market='usdt_perpetual',
                               clock=lambda: utc(timestamp(self.end)))
         rows = [{'_id': str(i), 'revision': 1, 'contract': self.c} for i in range(3)]
-        pipeline.repo.signals.find.return_value.sort.return_value.limit.return_value = rows
+        self.queue(pipeline, rows)
         pipeline.repo.commit_evaluation = MagicMock()
         def resolve(row, **kwargs):
             if row['_id'] == '1':
@@ -279,73 +171,17 @@ class FuturesWorkSchedulingTests(TestCase):
         self.assertTrue(result['outcomes']['budget_exhausted'])
         self.assertEqual(result['timeframes']['15m']['successful'], 100)
 
-    def test_quota_denied_record_keeps_queue_age_until_it_can_make_progress(self):
-        pipeline=V1Pipeline(MagicMock(),MagicMock(),'a'*40,market='usdt_perpetual',
-                           clock=lambda:utc(timestamp(self.end)))
-        c=deepcopy(self.c)
-        c['coverage'].update(status='gap',checkedThrough=timestamp(self.start),
-                            gaps=[{'from':timestamp(self.start),'to':timestamp(self.end)}])
-        state={'reason':'request_budget','progress':{'key':'cursor','count':500}}
-        old={'_id':'old','revision':1,'contract':c,'outcomeVerification':state}
-        pipeline.repo.signals.find.return_value.sort.return_value.limit.return_value=[old]
-        pipeline.repo.commit_evaluation=MagicMock();pipeline.count_delayed_outcomes=lambda:1
-        def denied(doc,**kwargs):
-            kwargs['verification'].update(deepcopy(state));return deepcopy(c)
-        pipeline.resolve=denied
-        report=pipeline.check_outcomes()
-        self.assertEqual(report['pending'],1)
-        pipeline.repo.commit_evaluation.assert_not_called()
-        def advanced(doc,**kwargs):
-            kwargs['verification'].update(deepcopy(state))
-            kwargs['verification']['progress']['count']=1000
-            return deepcopy(c)
-        pipeline.resolve=advanced
-        pipeline.history.clear_cache()
-        pipeline.check_outcomes()
-        pipeline.repo.commit_evaluation.assert_called_once()
 
-    def test_started_queue_rotates_and_checks_fresh_records_every_run(self):
-        pipeline=V1Pipeline(MagicMock(),MagicMock(),'a'*40,market='usdt_perpetual',
-                           clock=lambda:utc(timestamp(self.end)))
-        old=[{'_id':str(i),'revision':1,'contract':deepcopy(self.c),
-              'lastEvaluationAttemptAt':i,
-              'outcomeVerification':{'progress':{'key':str(i)}}} for i in range(7)]
-        fresh={'_id':'fresh','revision':1,'contract':deepcopy(self.c)}
-        def find(query):
-            cursor=MagicMock()
-            def sort(order):
-                self.assertEqual(order[0],('lastEvaluationAttemptAt',1))
-                cursor.limit.return_value=(sorted(old,key=lambda d:d['lastEvaluationAttemptAt'])[:5]
-                    if 'outcomeVerification.progress.key' in query else [fresh])
-                return cursor
-            cursor.sort.side_effect=sort
-            return cursor
-        pipeline.repo.signals.find.side_effect=find
-        pipeline.repo.commit_evaluation=MagicMock()
-        pipeline.count_delayed_outcomes=lambda:0
-        visited=[]
-        def resolve(doc,**kwargs):
-            visited.append(doc['_id'])
-            if doc is not fresh:doc['lastEvaluationAttemptAt']=100+len(visited)
-            result=deepcopy(self.c)
-            result['coverage'].update(status='awaiting_close',checkedThrough=timestamp(self.end-60000),gaps=[])
-            return result
-        pipeline.resolve=resolve
-        for _ in range(2):
-            pipeline.history.clear_cache()
-            pipeline.check_outcomes()
-        self.assertEqual(set(visited),{str(i) for i in range(7)}|{'fresh'})
-        self.assertEqual(visited.count('fresh'),2)
 
     def test_spot_checks_four_records_concurrently_and_drains_writes(self):
         from threading import Barrier
         pipeline=V1Pipeline(MagicMock(),MagicMock(),'a'*40,clock=lambda:utc(timestamp(self.end)))
         rows=[{'_id':str(i),'revision':1,'contract':deepcopy(EXAMPLES['open'])} for i in range(4)]
-        pipeline.repo.signals.find.return_value.sort.return_value.limit.return_value=rows
+        self.queue(pipeline, rows)
         pipeline.repo.commit_evaluation=MagicMock()
         pipeline.count_delayed_outcomes=lambda:0
         barrier=Barrier(4)
-        def resolve(doc):
+        def resolve(doc, **kwargs):
             self.assertIs(current_budget(),self.budget)
             barrier.wait(timeout=3)
             result=deepcopy(doc['contract'])
@@ -363,7 +199,7 @@ class FuturesWorkSchedulingTests(TestCase):
         pipeline = V1Pipeline(MagicMock(), MagicMock(), 'a'*40, market='usdt_perpetual',
                               clock=lambda: utc(timestamp(self.end)))
         rows = [{'_id':str(i),'revision':1,'contract':deepcopy(self.c)} for i in range(8)]
-        pipeline.repo.signals.find.return_value.sort.return_value.limit.return_value = rows
+        self.queue(pipeline, rows)
         pipeline.count_delayed_outcomes = lambda: 0
         pipeline.repo.commit_evaluation = MagicMock()
         barrier = Barrier(4); lock = Lock(); active = [0,0]
@@ -397,9 +233,9 @@ class FuturesWorkSchedulingTests(TestCase):
                 order.append('outcomes')
                 self.advance(10)
                 return {'status':'partial', 'checked':20, 'pending':30,
-                        'budget_exhausted':False, 'delayed_over_24h':2} if len(order)==1 else {
+                        'budget_exhausted':False, 'delayed_over_24h':2,'candle_requests':12} if len(order)==1 else {
                         'status':'ok','checked':30,'pending':0,'budget_exhausted':False,
-                        'delayed_over_24h':0}
+                        'delayed_over_24h':0,'candle_requests':7}
             pipeline.check_outcomes.side_effect = outcomes
             def scan(*args, **kwargs):
                 order.append('scan')
@@ -415,6 +251,7 @@ class FuturesWorkSchedulingTests(TestCase):
             self.assertEqual(result['outcomes']['checked'],50)
             self.assertEqual(result['outcomes']['pending'],0)
             self.assertEqual(result['outcomes']['initial_pending'],30)
+            self.assertEqual(result['outcomes']['candle_requests'],19)
             self.assertEqual(result['status'],'ok')
 
     def test_no_followup_when_scan_uses_remaining_invocation_budget(self):

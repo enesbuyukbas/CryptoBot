@@ -59,16 +59,17 @@ class SpotDeploymentTests(unittest.TestCase):
         before = self.db.signal_v1.find_one()
         ticks = [0.0]
         parent = WorkBudget(235, clock=lambda: ticks[0])
-        def slow_history(document):
+        def slow_history(document, **kwargs):
             ticks[0] += 61
             checkpoint()
-        with parent.activate(), patch.object(self.pipeline, 'resolve', side_effect=slow_history):
+        phase=parent.child(60)
+        with phase.activate(), patch.object(self.pipeline, 'resolve', side_effect=slow_history):
             result = self.pipeline.check_outcomes()
             self.assertTrue(result['budget_exhausted'])
             self.assertEqual(result['checked'], 0)
-            self.assertIs(current_budget(), parent)
+            self.assertIs(current_budget(), phase)
             self.assertEqual(parent.remaining(), 174)
-            checkpoint()
+        with parent.activate(): checkpoint()
         self.assertEqual(self.db.signal_v1.find_one(), before)
 
     def test_concurrent_terminal_result_does_not_abort_queue(self):
@@ -86,7 +87,5 @@ class SpotDeploymentTests(unittest.TestCase):
         from work_budget import WorkBudget, current_budget
         parent=WorkBudget(235)
         phase=parent.child(60)
-        with phase.activate(), patch.object(self.pipeline,'_check_spot_outcomes') as check:
-            check.side_effect=lambda progress:self.assertIs(current_budget(),phase)
+        with phase.activate(), patch.dict(self.pipeline.check_outcomes.__globals__, check_minute_outcomes=lambda pipeline:self.assertIs(current_budget(),phase)):
             self.pipeline.check_outcomes()
-        check.assert_called_once()

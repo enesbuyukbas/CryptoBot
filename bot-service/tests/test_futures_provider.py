@@ -13,19 +13,17 @@ from work_budget import DeadlineExceeded
 
 
 class FuturesProviderTests(TestCase):
-    def test_api_key_is_only_sent_to_futures_raw_history(self):
+    def test_candle_verification_uses_public_endpoints_without_api_key(self):
         import os
         from v1_pipeline import configured_pipeline
         with patch.dict(os.environ, {'SIGNAL_IMPLEMENTATION_REVISION': 'a'*40}), \
              patch('repository.get_db', return_value=MagicMock()), \
              patch('config.BINANCE_API_KEY', 'offline-fixture-key'), patch('http_client.get') as get:
             pipeline = configured_pipeline(market=FUTURES)
-            pipeline.get_json('/fapi/v1/historicalTrades', {'symbol': 'BTCUSDT'})
-            self.assertEqual(get.call_args.kwargs['headers'], {'X-MBX-APIKEY': 'offline-fixture-key'})
-            pipeline.get_json('/fapi/v1/aggTrades', {'symbol': 'BTCUSDT'})
+            pipeline.get_json('/fapi/v1/klines', {'symbol': 'BTCUSDT', 'interval':'1m'})
             self.assertNotIn('headers', get.call_args.kwargs)
             pipeline = configured_pipeline(market='spot')
-            pipeline.get_json('/api/v3/aggTrades', {'symbol': 'BTCUSDT'})
+            pipeline.get_json('/api/v3/klines', {'symbol': 'BTCUSDT', 'interval':'1m'})
             self.assertNotIn('headers', get.call_args.kwargs)
 
     def test_configured_pipeline_binds_the_selected_host(self):
